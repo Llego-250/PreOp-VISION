@@ -238,6 +238,13 @@ class Command(BaseCommand):
             )
             systems[sid] = sys_obj
 
+        # Clean up legacy pre-integration seed structures whose slug collides
+        # with canonical hyphenated IDs (e.g. old underscore ID 'hepatic_lymph_nodes').
+        canonical_ids = {item["id"] for item in STRUCTURES_SPEC}
+        AnatomyStructure.objects.filter(slug__in=canonical_ids).exclude(
+            id__in=canonical_ids
+        ).delete()
+
         # Pass 1: create/update all structures without parent FK ordering issues
         for item in STRUCTURES_SPEC:
             state = item.get("review_state", ContentState.PUBLISHED)
@@ -406,6 +413,16 @@ class Command(BaseCommand):
                 review_date=REVIEW_DATE,
             )
             publish_model_asset(asset=fused, actor=admin)
+
+        # Retire any legacy pre-integration profiles/assets pinned to underscore model_id='fullbody_ref'
+        OrganStudyProfile.objects.filter(
+            model_asset__model_id="fullbody_ref",
+            state=ContentState.PUBLISHED,
+        ).update(state=ContentState.RETIRED)
+        ModelAsset.objects.filter(
+            model_id="fullbody_ref",
+            publication_status=ContentState.PUBLISHED,
+        ).update(publication_status=ContentState.RETIRED)
 
         return {"fullbody": fullbody, "fused": fused}
 

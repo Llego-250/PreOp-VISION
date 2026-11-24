@@ -164,6 +164,35 @@ def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
 
 @pytest.mark.integration
 @pytest.mark.django_db
+def test_seed_preop_data_upgrades_legacy_colliding_structure_slugs():
+    """Re-seeding an older database with underscore structure IDs upgrades cleanly without slug collisions."""
+    from apps.anatomy.models import AnatomyStructure, AnatomySystem
+    from apps.common.constants import ContentState
+
+    digestive = AnatomySystem.objects.create(
+        id="digestive",
+        name="Digestive",
+        display_order=1,
+        publication_status=ContentState.PUBLISHED,
+    )
+    AnatomyStructure.objects.create(
+        id="hepatic_lymph_nodes",
+        system=digestive,
+        name="Hepatic lymph nodes",
+        slug="hepatic-lymph-nodes",
+        review_state=ContentState.DRAFT,
+    )
+
+    call_command("seed_preop_data")
+
+    assert not AnatomyStructure.objects.filter(id="hepatic_lymph_nodes").exists()
+    assert AnatomyStructure.objects.filter(
+        id="hepatic-lymph-nodes", slug="hepatic-lymph-nodes"
+    ).exists()
+
+
+@pytest.mark.integration
+@pytest.mark.django_db
 def test_end_to_end_admin_http_authoring_pipeline(
     content_admin_user, system_admin_user, learner_user
 ):
