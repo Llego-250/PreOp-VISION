@@ -22,7 +22,15 @@ function safeStorage(kind: 'local' | 'session'): Storage | null {
   }
 }
 
-export const tokenStore = {
+interface TokenStore {
+  getAccess(): string | null;
+  getRefresh(): string | null;
+  isPersistent(): boolean;
+  set(tokens: { access: string; refresh: string }, persist?: boolean): void;
+  clear(): void;
+}
+
+export const tokenStore: TokenStore = {
   getAccess: () => accessToken,
   getRefresh(): string | null {
     return safeStorage('session')?.getItem(REFRESH_KEY) ?? safeStorage('local')?.getItem(REFRESH_KEY) ?? null;

@@ -62,7 +62,8 @@ export const systemIcon = (systemId: string): OrganIconName => SYSTEM_ICON[syste
 
 /** Icon for a structure: specific organ glyph, else by structure group, else by system. */
 export function structureIcon(structureId: string, structureGroup?: string, systemId?: string): OrganIconName {
-  return STRUCTURE_ICON[structureId] ?? (structureGroup && GROUP_ICON[structureGroup]) ?? (systemId ? systemIcon(systemId) : 'region');
+  const byGroup = structureGroup ? GROUP_ICON[structureGroup] : undefined;
+  return STRUCTURE_ICON[structureId] ?? byGroup ?? (systemId ? systemIcon(systemId) : 'region');
 }
 
 /** PreOp Vision brand mark: a clinical cross with a focal point. */
