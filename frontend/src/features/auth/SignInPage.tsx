@@ -8,7 +8,7 @@ import { Button, Checkbox, TextField, Tooltip } from '@/components/ui';
 import { DEMO_EMAIL, DEMO_PASSWORD } from '@/mocks/data/seed';
 import { AuthLayout } from './AuthLayout';
 import { authErrorKey, type AuthErrorKey } from './authErrors';
-import { safeNext } from './guards';
+import { safeNext } from './safeNext';
 import { useSession } from './session';
 import styles from './AuthForm.module.css';
 

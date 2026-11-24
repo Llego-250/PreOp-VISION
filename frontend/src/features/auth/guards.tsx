@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router';
 import { paths } from '@/app/paths';
 import { Spinner } from '@/components/ui';
 import { useTranslation } from 'react-i18next';
+import { safeNext } from './safeNext';
 import { useSession } from './session';
 
 function useBootstrapped() {
@@ -35,15 +36,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Sign-in / sign-up: send authenticated users to the dashboard. */
+/** Sign-in / sign-up: send authenticated users on to `next` (or the dashboard). */
 export function PublicOnly({ children }: { children: ReactNode }) {
   const status = useBootstrapped();
+  const location = useLocation();
   if (status === 'unknown') return <FullPageSpinner />;
-  if (status === 'authenticated') return <Navigate to={paths.dashboard} replace />;
+  if (status === 'authenticated') return <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace />;
   return <>{children}</>;
-}
-
-/** Only allow same-origin relative redirects after sign-in (prevents open redirects). */
-export function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : paths.dashboard;
 }

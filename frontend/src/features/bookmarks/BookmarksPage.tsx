@@ -156,7 +156,7 @@ export function BookmarksPage() {
               type="button"
               role="tab"
               id={`bm-tab-${key}`}
-              aria-controls={`bm-panel-${key}`}
+              aria-controls={tab === key ? `bm-panel-${key}` : undefined}
               aria-selected={tab === key}
               tabIndex={tab === key ? 0 : -1}
               className={segmentedClasses.item}
