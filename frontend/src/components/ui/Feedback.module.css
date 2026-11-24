@@ -1,0 +1,84 @@
+/* Tooltip (used for disabled-control reasons, FR-034) */
+.tipWrap { position: relative; display: inline-flex; }
+.tip {
+  position: absolute;
+  z-index: 50;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translate(-50%, 4px);
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-dark);
+  color: #fff;
+  font-size: var(--pv-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--pv-dur-fast), transform var(--pv-dur-fast), visibility var(--pv-dur-fast);
+  box-shadow: var(--pv-shadow-dark);
+}
+.tipBottom { bottom: auto; top: calc(100% + 8px); transform: translate(-50%, -4px); }
+.tipWrap:hover .tip, .tipWrap:focus-within .tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+/* Segmented tabs */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-sm);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding-inline: 14px;
+  border-radius: var(--pv-radius-sm);
+  font-size: var(--pv-text-sm);
+  font-weight: 500;
+  color: var(--pv-ink-2);
+  white-space: nowrap;
+  transition: background var(--pv-dur), color var(--pv-dur), box-shadow var(--pv-dur);
+}
+.segment:hover { color: var(--pv-ink); }
+.segment[aria-selected='true'], .segment[aria-current='page'], .segment[aria-pressed='true'] { background: var(--pv-brand); color: #fff; box-shadow: var(--pv-shadow-brand); }
+
+/* Notice */
+.notice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--pv-radius-md); font-size: var(--pv-text-sm); line-height: 1.45; color: var(--pv-ink-2); background: var(--pv-surface-raised); border: 1px solid var(--pv-border-light); box-shadow: var(--pv-shadow-raised-sm); }
+.notice svg { flex-shrink: 0; color: var(--pv-brand); margin-top: 1px; }
+.noticeInset { background: var(--pv-surface-sunken); box-shadow: var(--pv-shadow-inset-sm); border-color: transparent; }
+.noticeWarn svg { color: var(--pv-warn); }
+
+/* Skeleton / spinner */
+.skeleton { border-radius: var(--pv-radius-sm); background: linear-gradient(90deg, #e6dcde 0%, #f3eeef 50%, #e6dcde 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+.spinner { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--pv-brand-soft); border-top-color: var(--pv-brand); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Empty / error */
+.state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--pv-space-3); padding: var(--pv-space-8) var(--pv-space-4); text-align: center; color: var(--pv-ink-2); }
+.stateTitle { font-size: var(--pv-text-base); font-weight: 600; color: var(--pv-ink); }
+.stateIcon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--pv-radius-md); background: var(--pv-surface-raised); box-shadow: var(--pv-shadow-raised-sm); color: var(--pv-brand); }
+
+/* Avatar */
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--pv-radius-sm); background: var(--pv-surface-raised); border: 1px solid var(--pv-border-light); box-shadow: var(--pv-shadow-raised-sm); color: var(--pv-brand-text); font-weight: 700; font-size: var(--pv-text-sm); letter-spacing: 0.02em; }
+.avatarLg { width: 72px; height: 72px; border-radius: var(--pv-radius-lg); font-size: var(--pv-text-2xl); font-weight: 400; }
+
+/* Typography helpers */
+.eyebrow { display: inline-block; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pv-brand-text); }
+.pageTitle { font-size: var(--pv-text-4xl); font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+.pageTitle strong { font-weight: 700; }
+.lead { margin-top: var(--pv-space-2); color: var(--pv-ink-2); font-size: var(--pv-text-md); }

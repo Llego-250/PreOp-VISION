@@ -8,6 +8,7 @@ from apps.anatomy.urls import admin_anatomy_urlpatterns, anatomy_urlpatterns
 from apps.assets.urls import admin_models_urlpatterns, models_urlpatterns
 from apps.common.views import HealthCheckView, WorkspaceMetaView
 from apps.governance.urls import admin_governance_urlpatterns
+from apps.learning.urls import educator_urlpatterns, user_learning_urlpatterns
 from apps.study.urls import admin_study_urlpatterns, study_urlpatterns
 
 urlpatterns = [
@@ -16,6 +17,8 @@ urlpatterns = [
     path("api/v1/meta/", WorkspaceMetaView.as_view(), name="workspace-meta"),
     path("api/v1/auth/", include(auth_urlpatterns)),
     path("api/v1/users/", include(user_urlpatterns)),
+    path("api/v1/users/", include(user_learning_urlpatterns)),
+    path("api/v1/educator/", include(educator_urlpatterns)),
     path("api/v1/anatomy/", include(anatomy_urlpatterns)),
     path("api/v1/models/", include(models_urlpatterns)),
     path("api/v1/", include(study_urlpatterns)),
