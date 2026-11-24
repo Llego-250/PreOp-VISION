@@ -14,8 +14,11 @@ import type {
 } from '@/api/schemas';
 import { REVIEWER, REVIEW_DATE } from './catalogue';
 
-export const MODEL_ID = 'fullbody-ref';
-export const MODEL_VERSION = '3.2';
+import study3d from './study3d.open-anatomy.json';
+
+/** Study content targets the Open Anatomy 3D reference model (exact version, ASSET-010). */
+export const MODEL_ID = study3d.model_id;
+export const MODEL_VERSION = study3d.model_version;
 export const EDUCATIONAL_NOTICE =
   'Educational anatomy study tool · Generic reference anatomy · Not for patient-specific planning';
 
@@ -96,177 +99,32 @@ function buildSections(
   });
 }
 
-const preset = (
-  id: string,
-  name: string,
-  camera: { position: [number, number, number]; target: [number, number, number] },
-  opts: Partial<Pick<ViewPreset, 'visibleIds' | 'isolatedGroup' | 'opacity' | 'selectedId'>> = {},
-): ViewPreset => ({
+type PresetSpec = (typeof study3d.presets)[keyof typeof study3d.presets];
+
+/** View presets authored in backend/apps/study/data/open_anatomy_study_3d.json (cameras from mesh bounds). */
+export const presetFromSpec = (id: string, p: PresetSpec): ViewPreset => ({
   id,
-  name,
+  name: p.name,
   modelId: MODEL_ID,
   modelVersion: MODEL_VERSION,
-  camera,
-  visibleIds: opts.visibleIds ?? null,
-  isolatedGroup: opts.isolatedGroup ?? null,
-  opacity: opts.opacity ?? [],
-  selectedId: opts.selectedId ?? null,
+  camera: { position: p.camera.position as [number, number, number], target: p.camera.target as [number, number, number] },
+  visibleIds: p.visible_ids,
+  isolatedGroup: p.isolated_group,
+  opacity: p.opacity.map((o) => ({ anatomyId: o.anatomy_id, opacity: o.opacity })),
+  selectedId: p.selected_id,
 });
 
-const LIVER_SURFACE = [
-  'liver-right-lobe',
-  'liver-left-lobe',
-  'liver-caudate-lobe',
-  'falciform-ligament',
-];
-const fade = (ids: string[], opacity: number) => ids.map((anatomyId) => ({ anatomyId, opacity }));
-const LIVER_GROUP = 'Liver and hepatobiliary';
+export const allPresets: Record<string, ViewPreset> = Object.fromEntries(
+  Object.entries(study3d.presets).map(([id, p]) => [id, presetFromSpec(id, p as PresetSpec)]),
+);
 
-export const liverPresets: ViewPreset[] = [
-  preset(
-    'liver-anterior',
-    'Anterior surface',
-    { position: [-0.02, 1.15, 0.44], target: [-0.02, 1.12, 0.02] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [...LIVER_SURFACE, 'gallbladder'],
-      selectedId: 'liver-right-lobe',
-    },
-  ),
-  preset(
-    'liver-visceral',
-    'Visceral surface',
-    { position: [-0.03, 0.86, 0.3], target: [-0.02, 1.1, 0.0] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [
-        ...LIVER_SURFACE,
-        'gallbladder',
-        'hepatic-portal-vein',
-        'hepatic-artery-proper',
-        'common-bile-duct',
-        'inferior-vena-cava',
-      ],
-      selectedId: 'liver-caudate-lobe',
-    },
-  ),
-  preset(
-    'liver-portal-triad',
-    'Portal triad',
-    { position: [0.14, 1.06, 0.3], target: [-0.025, 1.095, 0.01] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [
-        ...LIVER_SURFACE,
-        'hepatic-portal-vein',
-        'hepatic-artery-proper',
-        'common-hepatic-artery',
-        'right-hepatic-artery',
-        'left-hepatic-artery',
-        'common-bile-duct',
-        'common-hepatic-duct',
-        'cystic-duct',
-        'gallbladder',
-      ],
-      opacity: fade(['liver-right-lobe', 'liver-left-lobe', 'liver-caudate-lobe'], 0.3),
-      selectedId: 'hepatic-portal-vein',
-    },
-  ),
-  preset(
-    'liver-hepatic-veins',
-    'Hepatic veins → IVC',
-    { position: [-0.02, 1.22, 0.36], target: [-0.03, 1.15, -0.01] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [...LIVER_SURFACE, 'hepatic-veins', 'inferior-vena-cava'],
-      opacity: [
-        ...fade(['liver-right-lobe', 'liver-left-lobe', 'liver-caudate-lobe'], 0.25),
-        { anatomyId: 'hepatic-veins', opacity: 0.8 },
-      ],
-      selectedId: 'hepatic-veins',
-    },
-  ),
-  preset(
-    'liver-segments',
-    'Segments I–VIII',
-    { position: [-0.02, 1.15, 0.44], target: [-0.02, 1.12, 0.02] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [...LIVER_SURFACE, 'couinaud-segments', 'hepatic-portal-vein', 'hepatic-veins'],
-      opacity: [
-        ...fade(['liver-right-lobe', 'liver-left-lobe', 'liver-caudate-lobe'], 0.35),
-        { anatomyId: 'couinaud-segments', opacity: 0.6 },
-      ],
-      selectedId: 'couinaud-segments',
-    },
-  ),
-  preset(
-    'liver-arteries',
-    'Hepatic arteries',
-    { position: [0.1, 1.12, 0.36], target: [-0.02, 1.1, 0.0] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [
-        ...LIVER_SURFACE,
-        'coeliac-trunk',
-        'common-hepatic-artery',
-        'gastroduodenal-artery',
-        'hepatic-artery-proper',
-        'right-hepatic-artery',
-        'left-hepatic-artery',
-        'cystic-artery',
-        'gallbladder',
-      ],
-      opacity: fade(['liver-right-lobe', 'liver-left-lobe', 'liver-caudate-lobe'], 0.3),
-      selectedId: 'hepatic-artery-proper',
-    },
-  ),
-  preset(
-    'liver-biliary',
-    'Biliary tree',
-    { position: [-0.12, 1.02, 0.32], target: [-0.035, 1.075, 0.03] },
-    {
-      isolatedGroup: LIVER_GROUP,
-      visibleIds: [
-        ...LIVER_SURFACE,
-        'gallbladder',
-        'cystic-duct',
-        'common-hepatic-duct',
-        'common-bile-duct',
-      ],
-      opacity: fade(['liver-right-lobe', 'liver-left-lobe', 'liver-caudate-lobe'], 0.3),
-      selectedId: 'gallbladder',
-    },
-  ),
-  preset(
-    'liver-portal-systemic',
-    'Portal–systemic anastomoses',
-    { position: [0.0, 1.15, 0.7], target: [0.0, 1.1, 0.0] },
-    {
-      visibleIds: [
-        'hepatic-portal-vein',
-        'inferior-vena-cava',
-        'oesophagus',
-        'stomach',
-        'liver-right-lobe',
-        'liver-left-lobe',
-        'large-intestine',
-      ],
-      opacity: fade(['liver-right-lobe', 'liver-left-lobe', 'stomach', 'large-intestine'], 0.3),
-      selectedId: 'hepatic-portal-vein',
-    },
-  ),
-];
+export const liverPresets: ViewPreset[] = Object.values(allPresets).filter((p) => p.id.startsWith('liver-'));
 
-export const liverLayers: StudyLayer[] = [
-  { label: 'Liver surface', groupName: 'Liver surface', color: 'surface' },
-  { label: 'Couinaud segments', groupName: 'Couinaud segments', color: 'couinaud' },
-  { label: 'Hepatic arteries', groupName: 'Hepatic arteries', color: 'artery' },
-  { label: 'Portal vein', groupName: 'Portal vein', color: 'portal' },
-  { label: 'Hepatic veins', groupName: 'Hepatic veins', color: 'hepvein' },
-  { label: 'Biliary tree', groupName: 'Biliary tree', color: 'biliary' },
-  { label: 'Hepatic plexus', groupName: null, color: 'nerve' },
-];
+export const liverLayers: StudyLayer[] = study3d.profiles.liver.layers.map((l) => ({
+  label: l.label,
+  groupName: l.group_name,
+  color: l.color,
+}));
 
 const textbookRefs = [
   {
@@ -703,7 +561,7 @@ export const liverProfile: StudyProfile = {
     { aspect: 'Left', text: 'Stomach, oesophagus' },
   ],
   layers: liverLayers,
-  hotspotIds: ['falciform-ligament', 'liver-right-lobe', 'liver-left-lobe', 'gallbladder'],
+  hotspotIds: study3d.profiles.liver.hotspot_ids,
   presets: liverPresets,
   tourIds: ['tour-liver'],
   educationalUseNotice: EDUCATIONAL_NOTICE,
@@ -965,7 +823,8 @@ export const stomachProfile = partialProfile(
     estimatedMinutes: 40,
     learnerLevel: 'beginner',
     // Targets an older model version: 3D actions are disabled with a reason (FR-047, TC-21).
-    modelVersion: '3.1',
+    // Pinned to the superseded v0.1.0-pv1 (retired): 3D falls back to the latest version and is disabled with a reason (FR-047).
+    modelVersion: '0.1.0-pv1',
     functions: [{ title: 'Storage and mixing', text: 'Holds food and mixes it into chyme.' }],
     location: { text: 'Left upper quadrant and epigastrium.', regionLabel: 'LUQ · Epigastrium' },
   },

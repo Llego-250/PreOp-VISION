@@ -98,13 +98,16 @@ def test_openapi_schema_endpoint_publishes_all_srs_v1_paths():
         assert any(p.startswith(prefix) for p in paths), f"Missing OpenAPI path for {prefix}"
 
 
-@pytest.mark.integration
-@pytest.mark.django_db
 def liver_profile_model_is(asset) -> bool:
+    from apps.common.constants import ContentState
+    from apps.study.models import OrganStudyProfile
+
     profile = OrganStudyProfile.objects.get(structure_id="liver", state=ContentState.PUBLISHED)
     return profile.model_asset_id == asset.pk
 
 
+@pytest.mark.integration
+@pytest.mark.django_db
 def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
     """Test Plan §4 & SRS AC-02 / AC-07: Seed data satisfies all testing & acceptance baselines."""
     from apps.accounts.models import User

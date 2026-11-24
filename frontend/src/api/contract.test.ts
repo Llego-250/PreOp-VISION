@@ -21,7 +21,7 @@ describe('API contract (mock)', () => {
     expect(
       tree.systems.find((s) => s.id === 'digestive')?.structures.some((n) => n.id === 'liver'),
     ).toBe(true);
-    const manifest = await modelApi.manifest('fullbody-ref');
+    const manifest = await modelApi.manifest('open-anatomy-3d-male');
     expect(manifest.components.length).toBeGreaterThanOrEqual(20);
     const profile = await studyApi.profile('prof-liver');
     expect(profile.sections.map((s) => s.order)).toEqual([

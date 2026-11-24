@@ -58,15 +58,18 @@ class TestFrontendBackendContractIntegration:
         assert len(terms) >= 5
         assert {"term", "definition", "structure_id"} <= set(terms[0].keys())
 
-        # 2. Default 3D model manifest ('fullbody-ref' v3.2 pointing to /models/fullbody-ref-v3.2.glb)
-        manifest_resp = client.get("/api/v1/models/fullbody-ref/manifest/")
+        # 2. Default 3D model manifest: Open Anatomy 3D (the generated placeholder is retired)
+        from apps.assets.open_anatomy import load_spec
+
+        spec = load_spec()
+        manifest_resp = client.get("/api/v1/models/open-anatomy-3d-male/manifest/")
         assert manifest_resp.status_code == 200
         manifest = manifest_resp.json()
-        assert manifest["model_id"] == "fullbody-ref"
-        assert manifest["model_version"] == "3.2"
-        assert manifest["asset_uri"] == "/models/fullbody-ref-v3.2.glb"
-        assert len(manifest["components"]) == 37
-        assert len(manifest["visibility_groups"]) == 15
+        assert manifest["model_id"] == spec["model_id"]
+        assert manifest["model_version"] == spec["model_version"]
+        assert manifest["asset_uri"] == spec["asset_uri"]
+        assert len(manifest["components"]) == len(spec["components"]) >= 20
+        assert client.get("/api/v1/models/fullbody-ref/manifest/").status_code == 404
 
         # 3. Study profiles & detail with rich blocks, overview, layers, presets, surroundings, tours
         profiles_resp = client.get("/api/v1/study-profiles/?page_size=100")

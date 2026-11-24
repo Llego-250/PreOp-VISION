@@ -6,12 +6,10 @@
  */
 import { http, HttpResponse, delay } from 'msw';
 import { snakeizeKeys } from '@/api/case';
-import manifestJson from './data/manifest.fullbody-ref.json';
 import openAnatomyManifest from './data/manifest.open-anatomy-3d-male.json';
 
 /** Published model manifests by model_id (latest version each). */
 const MANIFESTS: Record<string, { model_version: string }> = {
-  [manifestJson.model_id]: manifestJson,
   [openAnatomyManifest.model_id]: openAnatomyManifest,
 };
 import {
@@ -383,7 +381,7 @@ export const handlers = [
     const s = structureById.get(String(params.id));
     if (!isPublished(s))
       return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
-    const components = (manifestJson.components as { anatomy_id: string }[]).filter(
+    const components = (openAnatomyManifest.components as { anatomy_id: string }[]).filter(
       (c) => c.anatomy_id === s.id,
     );
     return json({

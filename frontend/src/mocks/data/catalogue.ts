@@ -438,6 +438,35 @@ export const structures: MockStructure[] = [
     function: 'Contracts to increase thoracic volume during inspiration.',
     relations: [{ type: 'superior_to', targetId: 'liver' }],
   }),
+  // Structures segmented separately in the Open Anatomy 3D reference model (demo content).
+  S('vermiform-appendix', 'Vermiform appendix', 'digestive', 'Abdomen', 'organ', {
+    synonyms: ['appendix'],
+    description: 'A narrow blind-ended tube arising from the posteromedial wall of the caecum.',
+    location: "Right iliac fossa; its base lies deep to McBurney's point.",
+  }),
+  S('ureter-left', 'Left ureter', 'urinary', 'Abdomen', 'duct', { description: 'Muscular tube carrying urine from the left renal pelvis to the bladder.' }),
+  S('ureter-right', 'Right ureter', 'urinary', 'Abdomen', 'duct', { description: 'Muscular tube carrying urine from the right renal pelvis to the bladder.' }),
+  S('main-bronchi', 'Main bronchi', 'respiratory', 'Thorax', 'organ', {
+    synonyms: ['principal bronchi'],
+    description: 'Right and left main bronchi arising at the tracheal bifurcation (carina).',
+  }),
+  S('larynx', 'Larynx', 'respiratory', 'Head and neck', 'organ', {
+    synonyms: ['voice box'],
+    description: 'Cartilaginous airway segment containing the vocal folds, from about C3 to C6.',
+  }),
+  S('cerebellum', 'Cerebellum', 'nervous', 'Head and neck', 'organ', { description: 'Posterior cranial fossa structure coordinating movement and balance.' }),
+  S('brainstem', 'Brainstem', 'nervous', 'Head and neck', 'organ', {
+    synonyms: ['brain stem'],
+    description: 'Midbrain, pons and medulla, connecting the cerebrum with the spinal cord.',
+  }),
+  S('superior-vena-cava', 'Superior vena cava', 'cardiovascular', 'Thorax', 'vessel', {
+    synonyms: ['SVC'],
+    description: 'Returns blood from the head, neck and upper limbs to the right atrium.',
+  }),
+  S('coronary-arteries', 'Coronary arteries', 'cardiovascular', 'Thorax', 'vessel', {
+    parentId: 'heart',
+    description: 'Right and left coronary arteries and their branches supplying the myocardium.',
+  }),
 ];
 
 export const structureById = new Map(structures.map((s) => [s.id, s]));

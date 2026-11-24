@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ModelManifestSchema } from '@/api/schemas';
 import { camelizeKeys } from '@/api/case';
-import manifestJson from '@/mocks/data/manifest.fullbody-ref.json';
+import manifestJson from '@/mocks/data/manifest.open-anatomy-3d-male.json';
 import {
   buildCapabilityIndex,
   checkCapability,
@@ -20,10 +20,11 @@ describe('capability gating (05-capability-gating.md)', () => {
   });
 
   it('resolves a mesh only through the manifest and never guesses (FR-023, FR-024 / TC-09)', () => {
-    expect(resolveNode(index, 'z_hep_rl')).toBe('liver-right-lobe');
-    expect(resolveNode(index, 'cv_pv_r')).toBe('hepatic-portal-vein'); // one ID → many meshes
-    expect(resolveNode(index, 'ctx_body_shell')).toBeNull(); // unmapped context mesh
-    expect(resolveNode(index, 'liver')).toBeNull(); // an anatomy-looking name is not a mapping
+    expect(resolveNode(index, 'liver')).toBe('liver');
+    expect(resolveNode(index, 'lung_l')).toBe('lung-left');
+    expect(resolveNode(index, 'skin')).toBeNull(); // unmapped context mesh
+    expect(resolveNode(index, 'spleen')).toBeNull(); // a mesh with no catalogue mapping
+    expect(resolveNode(index, 'kidney-left')).toBeNull(); // an anatomy ID is not a node name
   });
 
   it('disables every 3D action for text-only structures with a reason (TC-13)', () => {
@@ -36,29 +37,42 @@ describe('capability gating (05-capability-gating.md)', () => {
   });
 
   it('uses the manifest-declared reason when a capability is not declared (FR-034)', () => {
-    const check = checkCapability(index, 'falciform-ligament', 'hide');
+    const locked = buildCapabilityIndex({
+      ...manifest,
+      components: manifest.components.map((c) =>
+        c.anatomyId === 'gallbladder'
+          ? {
+              ...c,
+              capabilities: { ...c.capabilities, hideable: false },
+              disabledReasons: { hideable: "Capability 'hideable' is not declared in model manifest." },
+            }
+          : c,
+      ),
+    });
+    const check = checkCapability(locked, 'gallbladder', 'hide');
     expect(check.allowed).toBe(false);
     expect(check).toMatchObject({ reason: 'not-declared' });
     expect((check as { message?: string }).message).toMatch(/hideable/);
-    expect(checkCapability(index, 'falciform-ligament', 'select').allowed).toBe(true);
+    expect(checkCapability(locked, 'gallbladder', 'select').allowed).toBe(true);
   });
 
   it('disables everything on a fused mesh (§7.3 hard limitation)', () => {
     const fused = { ...index, isFusedMesh: true };
-    expect(checkCapability(fused, 'liver-right-lobe', 'select')).toEqual({
+    expect(checkCapability(fused, 'liver', 'select')).toEqual({
       allowed: false,
       reason: 'fused-mesh',
     });
   });
 
   it('isolates using the smallest declared visibility group (FR-030)', () => {
-    expect(isolationGroupFor(index, 'hepatic-portal-vein')).toBe('Portal vein');
+    expect(isolationGroupFor(index, 'liver')).toBe('Liver');
+    expect(isolationGroupFor(index, 'kidney-left')).toBe('Kidneys');
     expect(isolationGroupFor(index, 'heart')).toBe('Heart and great vessels');
     expect(isolationGroupFor(index, 'hepatic-plexus')).toBeNull();
   });
 
   it('allows hiding a layer that contains a follow-the-layer ligament', () => {
-    expect(checkGroupCapability(index, 'Liver surface', 'hide').allowed).toBe(true);
+    expect(checkGroupCapability(index, 'Hepatobiliary', 'hide').allowed).toBe(true);
     expect(checkGroupCapability(index, 'Not a group', 'hide').allowed).toBe(false);
   });
 

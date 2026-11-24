@@ -29,7 +29,7 @@ Sign in with the demo account `learner@example.org` / `preop-demo-2026` (seeded 
 | `npm run test:e2e` | Playwright journey and responsive tests against the mock API. Use `PW_CHROMIUM_PATH=…` to reuse an installed Chromium. |
 | `npm run test:e2e:live` | Playwright journey and responsive tests against the live Django API (`E2E_LIVE_BACKEND=1`). |
 | `npm run lint` / `npm run typecheck` | ESLint (including jsx-a11y and react-hooks) / TypeScript. |
-| `npm run model:placeholder` | Regenerates the placeholder GLB and its manifest. |
+| `npm run model:open-anatomy` | Rebuilds the Open Anatomy 3D GLB (materials) and resolves preset cameras from mesh bounds. |
 
 ## Screens and routes
 
@@ -87,7 +87,7 @@ The frontend is integrated end-to-end with `/backend` over `/api/v1/` (proxied b
 - **Auth & profile:** `auth/login`, `auth/register`, `auth/logout`, `auth/token/refresh`, `users/me`, `users/me/change-password`.
 - **Errors & pagination:** unified `{error: {code, message, details}}` envelope with stable SRS §8.4 codes and DRF page pagination.
 - **Catalogue:** `anatomy/systems`, `anatomy/structures`, `anatomy/structures/{id}`, `anatomy/tree`, `anatomy/terms`.
-- **Manifests:** `models/{id}/manifest` (referencing `/models/fullbody-ref-v3.2.glb` served directly by Vite/CDN, never streamed by Django).
+- **Manifests:** `models/{id}/manifest` (referencing the GLB under `/models/`, served directly by Vite/CDN, never streamed by Django).
 - **Organ study & tours:** `study-profiles`, `study-profiles/{id}`, `tours`, `tours/{id}`, `learning-resources`.
 - **Learner workspace (`/users/me/*`):** `study-progress`, `study-progress/{profile_id}`, `bookmarks`, `notes`, `activity`, `study-time`, `recommendations`.
 
@@ -97,14 +97,16 @@ Recommended backend follow-up: issue the refresh token as an HttpOnly cookie and
 
 ## Placeholders and open decisions
 
-- **3D models (D-02).** The viewer shows two models:
-  - **Body view:** the default reference model, **Open Anatomy 3D · male** (`open-anatomy-3d-male` v0.1.0-pv1, CC BY 4.0). It has 19 catalogue structures mapped. Its organs are whole meshes only, so liver lobes, vessels and ducts are text-only there.
-  - **Study views (organ viewer, guide):** each study profile's **exact pinned version**, which is `fullbody-ref` v3.2, the generated placeholder with liver lobes, vessels and ducts (ASSET-010). If a pinned version isn't published, the viewer falls back to the latest version of that model and disables 3D with a reason (FR-047).
+- **3D model (D-02).** The only model is **Open Anatomy 3D · male** (`open-anatomy-3d-male` v0.1.0-pv2, CC BY 4.0). The generated placeholder has been removed. Every view uses it: the body view, the organ viewer and the study guide; all study profiles and tours are pinned to that exact version (ASSET-010).
+  - **What's mapped:** 28 catalogue structures. Organs are whole meshes, so liver lobes, the portal vein, the hepatic arteries, the bile ducts and the plexuses are text-only. Layers and tour steps say "not separately modelled" for those rather than faking them.
+  - **Single source:**
+    - Mapping: `backend/apps/assets/data/open_anatomy_3d_male.json`.
+    - Study 3D content (presets, liver layers and hotspots): `backend/apps/study/data/open_anatomy_study_3d.json`.
   - **Rebuilding:**
-    1. Run `npm run model:open-anatomy`. It reads `asset-intake/open-anatomy-3d/`, adds materials, writes `public/models/open-anatomy-3d-male-v0.1.0-pv1.glb`, and fills the checksum and bounds into `backend/apps/assets/data/open_anatomy_3d_male.json`.
-    2. Register it with `python manage.py register_open_anatomy_model`, which leaves the model as a draft for review. In development only, add `--dev-publish`.
-    3. Published versions are immutable, so any GLB change needs a new `model_version`.
-  - **Override the default model:** set `VITE_DEFAULT_MODEL_ID`.
+    1. Run `npm run model:open-anatomy`. It rebuilds the GLB from `asset-intake/open-anatomy-3d/`, fills in the checksum and bounds, computes preset cameras from mesh bounds, and mirrors both files into `src/mocks/data/`.
+    2. Run `python manage.py seed_preop_data`, or `register_open_anatomy_model [--dev-publish]`.
+    3. Any change to the GLB or its mapping needs a new `model_version`; published versions are immutable.
+  - **FR-047:** if a profile pins an unpublished version, the viewer falls back to the latest version and disables 3D with a reason.
 - **Organ images.** `src/assets/anatomy/*.png` are the supplied renders. Organs without art fall back to an icon.
 - **Clinical content (D-06).** The mock study content is demo text and is **not clinically reviewed**. The reviewer shows as `[Clinical reviewer]`.
 - **Not built.**

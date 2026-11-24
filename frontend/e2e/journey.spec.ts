@@ -44,12 +44,12 @@ test('study an organ end to end: explorer → profile → preset → tour → re
   // 3D organ viewer: apply and revert the Portal triad preset (TC-16).
   await page.getByRole('link', { name: /open 3d viewer/i }).click();
   // Presets stay disabled (with a reason) until the model is ready.
-  const portalTriad = page.getByRole('button', { name: 'Portal triad' });
+  const portalTriad = page.getByRole('button', { name: 'Porta hepatis region' });
   await expect(portalTriad).not.toHaveAttribute('aria-disabled', 'true', { timeout: 30_000 });
   await portalTriad.click();
-  await expect(page.getByText(/Preset: Portal triad/)).toBeVisible();
+  await expect(page.getByText(/Preset: Porta hepatis region/)).toBeVisible();
   await page.getByRole('button', { name: /revert preset/i }).click();
-  await expect(page.getByText(/Preset: Portal triad/)).toBeHidden();
+  await expect(page.getByText(/Preset: Porta hepatis region/)).toBeHidden();
 
   // Guided tour: next, previous, exit — unscored (TC-17).
   await page.getByRole('button', { name: /start guided tour/i }).click();

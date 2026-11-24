@@ -25,7 +25,7 @@ describe('BookmarksPage', () => {
     // Notes appear as quotes; text-only structures say so (FR-047 wording on the card).
     expect(await screen.findByText(/Formed by SMV \+ splenic vein/)).toBeInTheDocument();
     // LAD, the hepatic vagal branch and the cystic artery have no separate mesh in the default model.
-    expect(await screen.findAllByText('Text only in model v0.1.0-pv1')).toHaveLength(3);
+    expect(await screen.findAllByText('Text only in model v0.1.0-pv2')).toHaveLength(3);
 
     await user.click(screen.getByRole('button', { name: 'Remove bookmark for Cystic artery' }));
 

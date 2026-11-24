@@ -6,8 +6,10 @@ import { useStudyStore } from '@/stores/studyStore';
 
 /**
  * GuidedTourRunner state machine (06-state-machines.md 6b): each step sets text,
- * target IDs and camera. Steps whose targets aren't mapped in the loaded model
- * version keep their text and disable 3D (StepDisabled3D). Never scored.
+ * target IDs and camera. Targets that aren't mapped in the loaded model keep their
+ * text and are reported as not separately modelled (StepDisabled3D); the step's
+ * authored preset still frames the region so the learner keeps anatomical context.
+ * With an incompatible model version nothing is applied (FR-047). Never scored.
  */
 export function useTourRunner(
   tour: GuidedTour | undefined,
@@ -22,16 +24,17 @@ export function useTourRunner(
   const disabled3d = Boolean(step) && (!compatible || mappedTargets.length === 0);
 
   useEffect(() => {
-    if (!step || !tour || disabled3d) return;
+    if (!step || !tour || !compatible) return;
     const store = useAnatomyStore.getState();
     const preset = [...tour.presets, ...extraPresets].find((p) => p.id === step.viewPresetId);
     if (preset) store.applyPreset(preset);
-    else store.sendCamera({ kind: 'frame', ids: mappedTargets });
+    else if (mappedTargets.length) store.sendCamera({ kind: 'frame', ids: mappedTargets });
+    // Only manifest-mapped targets are highlighted or selected (FR-023/024).
     store.setEmphasis(mappedTargets);
-    store.setSelected(mappedTargets[0] ?? null, 'tour');
+    if (mappedTargets.length) store.setSelected(mappedTargets[0] ?? null, 'tour');
     // mappedTargets is derived from step; re-run only when the step changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, tour, disabled3d]);
+  }, [step, tour, compatible]);
 
   return { step, stepIndex, disabled3d, running: stepIndex !== null };
 }

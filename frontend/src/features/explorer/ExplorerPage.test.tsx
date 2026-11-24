@@ -130,7 +130,7 @@ describe('Anatomy Explorer workspace', () => {
   it('loads the exact model version a study profile is pinned to (ASSET-010)', async () => {
     await signInDemo();
     renderExplorer('?view=guide&structure=liver&profile=prof-liver&section=liver-s05');
-    await waitFor(() => expect(useAnatomyStore.getState().model).toMatchObject({ modelId: 'fullbody-ref', modelVersion: '3.2' }));
+    await waitFor(() => expect(useAnatomyStore.getState().model).toMatchObject({ modelId: 'open-anatomy-3d-male', modelVersion: '0.1.0-pv2' }));
   });
 });
 
@@ -160,18 +160,20 @@ describe('Organ study guide view', () => {
       'References',
     ]);
 
-    const article = screen.getByRole('article');
-    await waitFor(() => expect(useAnatomyStore.getState().capabilities).not.toBeNull());
-    const [mapped] = within(article).getAllByRole('button', {
-      name: /select proper hepatic artery and highlight it in 3d/i,
-    }); // in the prose and the branching tree
+    // Arterial supply: none of these vessels is segmented in the reference model → text-only chips.
+    const arterial = screen.getByRole('article');
+    await waitFor(() => expect(useAnatomyStore.getState().model?.modelId).toBe('open-anatomy-3d-male'));
+    expect(within(arterial).getAllByText('proper hepatic artery')[0]).toHaveAttribute('data-mapped', 'false');
+
+    // Venous drainage: the inferior vena cava is mapped (3D), the hepatic veins are text-only.
+    await user.click(screen.getByRole('button', { name: /next section: venous drainage/i }));
+    const venous = await screen.findByRole('article');
+    const mapped = await within(venous).findByRole('button', { name: /select inferior vena cava and highlight it in 3d/i });
     expect(mapped).toHaveAttribute('data-mapped', 'true');
-    if (!mapped) throw new Error('chip missing');
-    const textOnly = within(article).getByText('superior mesenteric artery');
-    expect(textOnly).toHaveAttribute('data-mapped', 'false');
+    expect(within(venous).getByText('hepatic veins')).toHaveAttribute('data-mapped', 'false');
 
     await user.click(mapped);
-    expect(useAnatomyStore.getState().selectedId).toBe('hepatic-artery-proper');
+    expect(useAnatomyStore.getState().selectedId).toBe('inferior-vena-cava');
   });
 
   it('marks a section reviewed and updates coverage (FR-043 / TC-18)', async () => {
@@ -201,7 +203,7 @@ describe('Organ study guide view', () => {
     expect(within(article).getByText(/reviewed by \[clinical reviewer\]/i)).toHaveTextContent(
       'Content v2.1',
     );
-    await waitFor(() => expect(useAnatomyStore.getState().model?.modelVersion).toBe('3.2'));
+    await waitFor(() => expect(useAnatomyStore.getState().model?.modelVersion).toBe('0.1.0-pv2'));
     expect(within(article).getByText(/lesser curvature/i)).toBeInTheDocument();
   });
 });

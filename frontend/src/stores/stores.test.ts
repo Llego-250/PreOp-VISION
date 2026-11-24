@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ModelManifestSchema } from '@/api/schemas';
 import { camelizeKeys } from '@/api/case';
-import manifestJson from '@/mocks/data/manifest.fullbody-ref.json';
+import manifestJson from '@/mocks/data/manifest.open-anatomy-3d-male.json';
 import { liverPresets } from '@/mocks/data/profiles';
 import { buildCapabilityIndex } from '@/features/viewer/capabilities';
 import { isComponentVisible, useAnatomyStore } from './anatomyStore';
@@ -13,7 +13,7 @@ const anterior = liverPresets.find((p) => p.id === 'liver-anterior')!;
 
 beforeEach(() => {
   useAnatomyStore.setState({
-    selectedId: 'liver-right-lobe',
+    selectedId: 'liver',
     hiddenIds: [],
     isolatedGroup: null,
     visibleSet: null,
@@ -27,24 +27,32 @@ beforeEach(() => {
 describe('AnatomyStore', () => {
   it('hides only the target and restores on toggle (FR-029 / TC-11)', () => {
     const s = useAnatomyStore.getState();
-    expect(s.toggleHidden('hepatic-portal-vein')).toBe(true);
+    expect(s.toggleHidden('inferior-vena-cava')).toBe(true);
     const state = useAnatomyStore.getState();
-    expect(isComponentVisible(state, 'hepatic-portal-vein')).toBe(false);
-    expect(isComponentVisible(state, 'liver-right-lobe')).toBe(true);
-    useAnatomyStore.getState().toggleHidden('hepatic-portal-vein');
-    expect(isComponentVisible(useAnatomyStore.getState(), 'hepatic-portal-vein')).toBe(true);
+    expect(isComponentVisible(state, 'inferior-vena-cava')).toBe(false);
+    expect(isComponentVisible(state, 'liver')).toBe(true);
+    useAnatomyStore.getState().toggleHidden('inferior-vena-cava');
+    expect(isComponentVisible(useAnatomyStore.getState(), 'inferior-vena-cava')).toBe(true);
   });
 
   it('refuses to hide a text-only or non-hideable structure (FR-034)', () => {
     expect(useAnatomyStore.getState().toggleHidden('hepatic-plexus')).toBe(false);
-    expect(useAnatomyStore.getState().toggleHidden('falciform-ligament')).toBe(false);
+    // A component whose manifest does not declare `hideable` cannot be hidden on its own.
+    const locked = {
+      ...manifest,
+      components: manifest.components.map((c) =>
+        c.anatomyId === 'liver' ? { ...c, capabilities: { ...c.capabilities, hideable: false } } : c,
+      ),
+    };
+    useAnatomyStore.setState({ capabilities: buildCapabilityIndex(locked) });
+    expect(useAnatomyStore.getState().toggleHidden('liver')).toBe(false);
     expect(useAnatomyStore.getState().hiddenIds).toEqual([]);
   });
 
   it('isolation keeps prior hidden state and exiting restores it (FR-031)', () => {
     const s = useAnatomyStore.getState();
     s.toggleHidden('gallbladder');
-    s.setSelected('hepatic-portal-vein', 'tree');
+    s.setSelected('inferior-vena-cava', 'tree');
     expect(useAnatomyStore.getState().isolateSelected()).toBe(true);
     expect(isComponentVisible(useAnatomyStore.getState(), 'heart')).toBe(false);
     useAnatomyStore.getState().exitIsolation();
@@ -56,8 +64,8 @@ describe('AnatomyStore', () => {
   it('Restore Full Body clears isolation, hiding and opacity (FR-025 / AC-14)', () => {
     const s = useAnatomyStore.getState();
     s.toggleHidden('gallbladder');
-    s.setOpacity(['liver-right-lobe'], 0.3);
-    s.isolate('Portal vein');
+    s.setOpacity(['liver'], 0.3);
+    s.isolate('Hepatobiliary');
     useAnatomyStore.getState().restoreFullBody();
     const after = useAnatomyStore.getState();
     expect(after).toMatchObject({
@@ -69,9 +77,9 @@ describe('AnatomyStore', () => {
   });
 
   it('changes opacity only for the given component (FR-032)', () => {
-    useAnatomyStore.getState().setOpacity(['liver-right-lobe'], 0.45);
-    expect(useAnatomyStore.getState().opacity).toEqual({ 'liver-right-lobe': 0.5 });
-    useAnatomyStore.getState().setOpacity(['liver-right-lobe'], 1);
+    useAnatomyStore.getState().setOpacity(['liver'], 0.45);
+    expect(useAnatomyStore.getState().opacity).toEqual({ liver: 0.5 });
+    useAnatomyStore.getState().setOpacity(['liver'], 1);
     expect(useAnatomyStore.getState().opacity).toEqual({});
   });
 });
@@ -81,10 +89,10 @@ describe('StudyStore presets and tours (FR-040–042)', () => {
     const before = useAnatomyStore.getState().snapshot();
     useStudyStore.getState().applyPreset(portalTriad);
     const applied = useAnatomyStore.getState();
-    expect(applied.selectedId).toBe('hepatic-portal-vein');
-    expect(applied.isolatedGroup).toBe('Liver and hepatobiliary');
+    expect(applied.selectedId).toBe('gallbladder');
+    expect(applied.isolatedGroup).toBe('Upper abdominal organs');
     expect(isComponentVisible(applied, 'heart')).toBe(false);
-    expect(applied.opacity['liver-right-lobe']).toBe(0.3);
+    expect(applied.opacity.liver).toBe(0.4); // 0.35 authored, clamped to a 10 % step (FR-033)
 
     useStudyStore.getState().revertPreset();
     const restored = useAnatomyStore.getState().snapshot();

@@ -30,13 +30,14 @@ def test_mapping_only_references_nodes_present_in_the_glb():
         assert set(group["component_ids"]) <= mapped
 
 
-def test_registers_as_draft_by_default():
+def test_seed_publishes_the_reference_model_and_command_is_idempotent():
     call_command("seed_preop_data")
-    call_command("register_open_anatomy_model")
     asset = ModelAsset.objects.get(model_id=SPEC["model_id"], model_version=SPEC["model_version"])
-    assert asset.publication_status != ContentState.PUBLISHED
+    assert asset.publication_status == ContentState.PUBLISHED
     assert asset.components.count() == len(SPEC["components"])
     assert asset.checksum == SPEC["checksum"]
+    call_command("register_open_anatomy_model")  # already published: no new version, no error
+    assert ModelAsset.objects.filter(model_id=SPEC["model_id"]).count() == 1
 
 
 def test_dev_publish_is_refused_without_debug(settings):

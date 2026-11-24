@@ -313,6 +313,17 @@ class Command(BaseCommand):
                 defaults={"definition": definition},
             )
 
+    @staticmethod
+    def _next_profile_version(structure_id: str, declared: int) -> int:
+        """Profiles are immutable per (structure, version): re-pinning creates the next version."""
+        latest = (
+            OrganStudyProfile.objects.filter(structure_id=structure_id)
+            .order_by("-version")
+            .values_list("version", flat=True)
+            .first()
+        )
+        return declared if latest is None else max(declared, latest + 1)
+
     def _seed_model_assets(self, admin: User) -> dict[str, ModelAsset]:
         # Retire the generated placeholder and anything pinned to legacy model IDs first, so the
         # profiles/tours below are recreated against the Open Anatomy 3D model (ASSET-010).
@@ -455,7 +466,7 @@ class Command(BaseCommand):
                 model_asset=reference,
                 title="Liver — complete profile",
                 subtitle="Hepar · the body's largest internal organ and gland",
-                version=3,
+                version=self._next_profile_version("liver", 3),
                 content_version="2.1",
                 learner_level=LearnerLevel.INTERMEDIATE,
                 estimated_study_minutes=60,
@@ -1082,7 +1093,7 @@ class Command(BaseCommand):
                 model_asset=reference,
                 title=title,
                 subtitle=subtitle,
-                version=ver,
+                version=self._next_profile_version(sid, ver),
                 content_version="2.1",
                 learner_level=LearnerLevel.INTERMEDIATE,
                 estimated_study_minutes=mins,

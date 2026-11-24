@@ -1,57 +1,13 @@
 /** Mock guided tours (FR-041) — authored, ordered, unscored. DEMO CONTENT. */
 import type { GuidedTour, LearningResource, Term, ViewPreset } from '@/api/schemas';
-import { MODEL_ID, MODEL_VERSION, liverPresets } from './profiles';
+import { MODEL_ID, MODEL_VERSION, allPresets } from './profiles';
 
-const presetById = new Map(liverPresets.map((p) => [p.id, p]));
+const presetById = new Map(Object.entries(allPresets));
 const pick = (...ids: string[]): ViewPreset[] =>
   ids.map((id) => presetById.get(id)).filter((p): p is ViewPreset => Boolean(p));
 
-const kidneyPresets: ViewPreset[] = [
-  {
-    id: 'kidney-anterior',
-    name: 'Kidneys anterior',
-    modelId: MODEL_ID,
-    modelVersion: MODEL_VERSION,
-    camera: { position: [0, 1.06, 0.6], target: [0, 1.04, -0.06] },
-    visibleIds: ['kidney-right', 'kidney-left', 'aorta', 'inferior-vena-cava', 'urinary-bladder'],
-    isolatedGroup: null,
-    opacity: [],
-    selectedId: 'kidney-right',
-  },
-  {
-    id: 'kidney-hilum',
-    name: 'Renal hilum',
-    modelId: MODEL_ID,
-    modelVersion: MODEL_VERSION,
-    camera: { position: [0.18, 1.05, 0.25], target: [-0.06, 1.035, -0.06] },
-    visibleIds: ['kidney-right', 'inferior-vena-cava', 'aorta', 'liver-right-lobe'],
-    isolatedGroup: null,
-    opacity: [{ anatomyId: 'liver-right-lobe', opacity: 0.2 }],
-    selectedId: 'kidney-right',
-  },
-];
-
-const pancreasPresets: ViewPreset[] = [
-  {
-    id: 'pancreas-anterior',
-    name: 'Pancreas and duodenum',
-    modelId: MODEL_ID,
-    modelVersion: MODEL_VERSION,
-    camera: { position: [0.03, 1.08, 0.42], target: [0.03, 1.04, 0.0] },
-    visibleIds: [
-      'pancreas',
-      'duodenum',
-      'hepatic-portal-vein',
-      'common-bile-duct',
-      'coeliac-trunk',
-      'aorta',
-      'stomach',
-    ],
-    isolatedGroup: null,
-    opacity: [{ anatomyId: 'stomach', opacity: 0.25 }],
-    selectedId: 'pancreas',
-  },
-];
+const kidneyPresets = pick('kidney-anterior', 'kidney-hilum');
+const pancreasPresets = pick('pancreas-anterior');
 
 export const tours: GuidedTour[] = [
   {
