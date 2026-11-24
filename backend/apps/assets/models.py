@@ -1,4 +1,4 @@
-"""3D ModelAsset, ModelComponent, and VisibilityGroup models (SRS §7.2, §7.5, 03-data-model.md)."""
+"""3D ModelAsset, ModelComponent, and VisibilityGroup entities (SRS §7.2, §7.5, 03-data-model.md)."""
 from __future__ import annotations
 
 from typing import Any
@@ -30,7 +30,7 @@ class Laterality(models.TextChoices):
     NOT_APPLICABLE = "not_applicable", "Not applicable"
 
 
-CAPABILITY_KEYS = (
+BOOLEAN_CAPABILITY_KEYS = (
     "selectable",
     "highlightable",
     "hideable",
@@ -40,47 +40,52 @@ CAPABILITY_KEYS = (
 
 
 class ModelAsset(UUIDTimeStampedModel):
-    """Curated, immutable-once-published 3D anatomy asset record (SRS §7.5, ASSET-001..010).
+    """Curated, immutable-versioned 3D anatomical model record (SRS §7.5, ASSET-001..010).
 
-    3D binary assets (GLB/glTF) are hosted in S3-compatible object storage + CDN via asset_uri.
-    Django NEVER streams GLB files through application workers (SRS §8.2, NFR-013).
+    Note: Binary GLB/glTF files are hosted on S3-compatible object storage + CDN
+    and referenced via `asset_uri`; Django NEVER serves GLB bytes through app workers.
     """
 
     model_id = models.SlugField(max_length=128, db_index=True)
     model_version = models.CharField(max_length=64, db_index=True)
     display_name = models.CharField(max_length=200)
-    anatomical_scope = models.CharField(max_length=100)
+    anatomical_scope = models.CharField(max_length=64, default="full_body")
     asset_uri = models.URLField(max_length=500)
 
-    # Provenance & Licensing (ASSET-001, ASSET-002, ASSET-003)
+    # Provenance (ASSET-001)
     source_name = models.CharField(max_length=200)
     source_url = models.URLField(max_length=500)
     source_version_or_commit = models.CharField(max_length=128)
     creator = models.CharField(max_length=200)
     acquisition_date = models.DateField()
     original_format = models.CharField(max_length=32)
-    published_format = models.CharField(max_length=32, default="glb")
-    file_size = models.PositiveBigIntegerField(help_text="Published GLB/glTF file size in bytes.")
+    published_format = models.CharField(max_length=16, default="glb")
+    file_size = models.BigIntegerField()
     size_exception_approved = models.BooleanField(default=False)
     checksum = models.CharField(max_length=128)
+
+    # License & redistribution (ASSET-002, ASSET-003)
     license_identifier = models.CharField(max_length=128)
     license_url = models.URLField(max_length=500)
     attribution_text = models.TextField()
     modification_summary = models.TextField(blank=True)
     redistribution_notes = models.TextField()
 
-    # Manifest spatial & camera metadata (SRS §7.2)
+    # Spatial manifest metadata (SRS §7.2)
     units_and_scale = models.JSONField(default=dict)
     coordinate_system = models.JSONField(default=dict)
     default_camera = models.JSONField(default=dict)
     bounds = models.JSONField(default=dict)
 
-    # Capability & QA gates (SRS §7.3, ASSET-007)
-    is_fused_mesh = models.BooleanField(
-        default=False,
-        help_text="Fused meshes have no semantic submeshes; all component controls stay disabled.",
-    )
+    # Segmentation & QA status (SRS §7.3, ASSET-007)
+    is_fused_mesh = models.BooleanField(default=False)
     manual_interaction_tested = models.BooleanField(default=False)
+    technical_review_status = models.CharField(
+        max_length=20,
+        choices=ReviewStatus.choices,
+        default=ReviewStatus.PENDING,
+        db_index=True,
+    )
     clinical_review_status = models.CharField(
         max_length=20,
         choices=ReviewStatus.choices,
@@ -89,12 +94,6 @@ class ModelAsset(UUIDTimeStampedModel):
     )
     clinical_reviewer = models.CharField(max_length=150, blank=True)
     clinical_review_date = models.DateField(null=True, blank=True)
-    technical_review_status = models.CharField(
-        max_length=20,
-        choices=ReviewStatus.choices,
-        default=ReviewStatus.PENDING,
-        db_index=True,
-    )
     publication_status = models.CharField(
         max_length=20,
         choices=ContentState.choices,
@@ -108,16 +107,16 @@ class ModelAsset(UUIDTimeStampedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["model_id", "model_version"],
-                name="uniq_model_asset_id_version",
+                name="uniq_model_id_version",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.model_id}@{self.model_version} ({self.publication_status})"
+        return f"{self.model_id}@{self.model_version}"
 
 
 class ModelComponent(UUIDTimeStampedModel):
-    """Explicit manifest mapping from a PreOp Vision anatomy_id to scene nodes/meshes (SRS §7.5)."""
+    """Semantic mapping from stable PreOp Vision anatomy ID to scene nodes/meshes (SRS §7.5)."""
 
     model_asset = models.ForeignKey(
         ModelAsset,
@@ -136,7 +135,7 @@ class ModelComponent(UUIDTimeStampedModel):
         choices=Laterality.choices,
         default=Laterality.NOT_APPLICABLE,
     )
-    anatomical_system = models.CharField(max_length=64, blank=True)
+    anatomical_system = models.CharField(max_length=100, blank=True)
     region = models.CharField(max_length=100, blank=True)
     parent_anatomy_id = models.CharField(max_length=128, blank=True)
     capability_flags = models.JSONField(default=dict)
@@ -153,65 +152,56 @@ class ModelComponent(UUIDTimeStampedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["model_asset", "anatomy"],
-                name="uniq_model_component_anatomy",
+                name="uniq_model_asset_anatomy",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.model_asset.model_id}@{self.model_asset.model_version}:{self.anatomy_id}"
+        return f"{self.model_asset} -> {self.anatomy_id}"
 
-    @property
-    def model_id(self) -> str:
-        return self.model_asset.model_id
-
-    @property
-    def model_version(self) -> str:
-        return self.model_asset.model_version
-
-    def has_mapped_geometry(self) -> bool:
+    def has_geometry_mapping(self) -> bool:
         return bool(self.scene_node_ids or self.mesh_ids)
 
     def effective_capabilities(self) -> dict[str, Any]:
-        """Compute strictly gated runtime capabilities (FR-035, ASSET-007, 05-capability-gating.md)."""
-        declared = self.capability_flags or {}
-        can_advertise = (
+        """Enforce manifest-only & ASSET-007/fused-mesh capability gating (05-capability-gating.md)."""
+        raw = self.capability_flags or {}
+        layers = list(raw.get("layer_membership", []))
+        can_enable_3d = (
             not self.model_asset.is_fused_mesh
-            and self.has_mapped_geometry()
-            and self.validation_status == ValidationStatus.PASSED
             and self.model_asset.manual_interaction_tested
+            and self.validation_status == ValidationStatus.PASSED
+            and self.has_geometry_mapping()
         )
-        result: dict[str, Any] = {
-            key: bool(can_advertise and declared.get(key, False))
-            for key in CAPABILITY_KEYS
+        return {
+            **{key: bool(raw.get(key, False)) and can_enable_3d for key in BOOLEAN_CAPABILITY_KEYS},
+            "layer_membership": layers,
         }
-        result["layer_membership"] = list(declared.get("layer_membership", []))
-        return result
 
-    def disabled_reasons(self) -> dict[str, str]:
-        """Return explicit user-facing reasons for every disabled 3D capability (FR-034, TC-13)."""
-        caps = self.effective_capabilities()
+    def capability_disabled_reasons(self) -> dict[str, str]:
+        """Return explicit UI tooltip reasons for every unsupported 3D capability (FR-034, TC-13)."""
+        effective = self.effective_capabilities()
+        raw = self.capability_flags or {}
         reasons: dict[str, str] = {}
-        for key in CAPABILITY_KEYS:
-            if caps[key]:
-                continue
-            if self.model_asset.is_fused_mesh:
-                reasons[key] = (
-                    "This whole-body model is a fused mesh without separate submeshes; "
-                    "component controls are disabled."
-                )
-            elif not self.has_mapped_geometry():
-                reasons[key] = TEXT_ONLY_UNAVAILABLE_REASON
-            elif self.validation_status != ValidationStatus.PASSED or not self.model_asset.manual_interaction_tested:
-                reasons[key] = "Mesh mapping has not completed automated validation and interaction QA."
-            elif key == "isolatable":
-                reasons[key] = "No valid isolation visibility group is declared for this structure."
-            else:
-                reasons[key] = f"The '{key}' control is not supported for this structure in this model version."
+        for key in BOOLEAN_CAPABILITY_KEYS:
+            if not effective[key]:
+                if self.model_asset.is_fused_mesh:
+                    reasons[key] = (
+                        "Fused whole-body reference asset does not support individual component controls."
+                    )
+                elif not self.has_geometry_mapping():
+                    reasons[key] = TEXT_ONLY_UNAVAILABLE_REASON
+                elif self.validation_status != ValidationStatus.PASSED or not self.model_asset.manual_interaction_tested:
+                    reasons[key] = "Component capability has not passed automated validation and manual interaction QA."
+                elif not raw.get(key, False):
+                    reasons[key] = (
+                        f"Capability '{key}' is not declared in model manifest "
+                        f"{self.model_asset.model_id} v{self.model_asset.model_version}."
+                    )
         return reasons
 
 
 class VisibilityGroup(UUIDTimeStampedModel):
-    """Named visibility and isolation group declared in a model manifest (SRS §7.2, FR-030)."""
+    """Named layer/isolation group declared in the model manifest (SRS §7.2, FR-030)."""
 
     model_asset = models.ForeignKey(
         ModelAsset,
@@ -228,9 +218,9 @@ class VisibilityGroup(UUIDTimeStampedModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["model_asset", "name"],
-                name="uniq_model_visibility_group_name",
+                name="uniq_model_visibility_group",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.model_asset.model_id}:{self.name}"
+        return f"{self.model_asset}:{self.name}"
