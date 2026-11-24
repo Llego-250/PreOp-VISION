@@ -124,10 +124,10 @@ def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
     assert AnatomyStructure.objects.filter(review_state=ContentState.DRAFT).exists()
     assert AnatomyStructure.objects.filter(review_state=ContentState.RETIRED).exists()
 
-    # Validated full-body, abdomen, and deliberately fused-mesh negative-test assets
-    full_body = ModelAsset.objects.get(model_id="full_body_ref", model_version="3.2.0")
+    # Validated fullbody-ref v3.2 (37 GLB components) + deliberately fused-mesh negative-test asset
+    full_body = ModelAsset.objects.get(model_id="fullbody-ref", model_version="3.2")
     assert full_body.publication_status == ContentState.PUBLISHED
-    assert full_body.components.count() >= 20
+    assert full_body.components.count() == 37
 
     fused = ModelAsset.objects.get(model_id="fused_body_ref", model_version="1.0.0")
     assert fused.is_fused_mesh is True
@@ -139,7 +139,7 @@ def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
     assert liver_profile.sections.exclude(body_text="").count() == 13
 
     kidney_profile = OrganStudyProfile.objects.get(
-        structure_id="right_kidney", state=ContentState.PUBLISHED
+        structure_id="kidney-right", state=ContentState.PUBLISHED
     )
     assert kidney_profile.sections.filter(body_text="").exists()
 

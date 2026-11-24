@@ -62,6 +62,7 @@ def create_view_preset(
     visible_ids: list[str] | None = None,
     isolated_group: str = "",
     opacity_by_component: dict[str, Any] | None = None,
+    selected_id: str = "",
 ) -> ViewPreset:
     """Create a validated ViewPreset pinned to an exact immutable ModelAsset (ASSET-010, FR-033)."""
     if not isinstance(camera, dict) or "position" not in camera or "target" not in camera:
@@ -91,9 +92,10 @@ def create_view_preset(
         name=name.strip(),
         model_asset=model_asset,
         camera=camera,
-        visible_ids=list(visible_ids or []),
+        visible_ids=list(visible_ids) if visible_ids is not None else None,
         isolated_group=isolated_group.strip(),
         opacity_by_component=cleaned_opacity,
+        selected_id=selected_id.strip(),
     )
     record_audit_event(
         actor=actor,
@@ -115,6 +117,14 @@ def create_study_profile(
     estimated_study_minutes: int = 30,
     references: list[dict[str, Any]] | None = None,
     educational_use_notice: str = EDUCATIONAL_USE_NOTICE,
+    title: str = "",
+    subtitle: str = "",
+    content_version: str = "2.1",
+    overview_data: dict[str, Any] | None = None,
+    surroundings: list[dict[str, Any]] | None = None,
+    layers: list[dict[str, Any]] | None = None,
+    hotspot_ids: list[str] | None = None,
+    version: int | None = None,
 ) -> OrganStudyProfile:
     """Create a draft OrganStudyProfile pre-populated with all 13 fixed-order sections."""
     latest_version = (
@@ -124,16 +134,23 @@ def create_study_profile(
         .first()
         or 0
     )
-    next_version = latest_version + 1
+    next_version = version if version is not None else latest_version + 1
     profile = OrganStudyProfile.objects.create(
         structure=structure,
         model_asset=model_asset,
+        title=title.strip() or f"{structure.name} — study profile",
+        subtitle=subtitle.strip(),
         version=next_version,
+        content_version=content_version,
         state=ContentState.DRAFT,
         learner_level=learner_level,
         estimated_study_minutes=estimated_study_minutes,
         educational_use_notice=educational_use_notice or EDUCATIONAL_USE_NOTICE,
         references=list(references or []),
+        overview_data=dict(overview_data or {}),
+        surroundings=list(surroundings or []),
+        layers=list(layers or []),
+        hotspot_ids=list(hotspot_ids or []),
     )
     # Materialize all 13 canonical sections in fixed order (§6.2, FR-037)
     StudySection.objects.bulk_create(
@@ -169,6 +186,7 @@ def upsert_study_section(
     section_type: str,
     body_text: str,
     actor: User,
+    blocks: list[dict[str, Any]] | None = None,
     linked_structure_ids: list[str] | None = None,
     view_preset: ViewPreset | None = None,
     references: list[dict[str, Any]] | None = None,
@@ -207,6 +225,7 @@ def upsert_study_section(
         defaults={
             "order": SECTION_ORDER_MAP[section_type],
             "body_text": body_text,
+            "blocks": list(blocks or []),
             "linked_structure_ids": linked_ids,
             "view_preset": view_preset,
             "references": list(references or []),
@@ -294,12 +313,19 @@ def create_new_profile_version(
     new_profile = OrganStudyProfile.objects.create(
         structure=profile.structure,
         model_asset=target_asset,
+        title=profile.title,
+        subtitle=profile.subtitle,
         version=latest_version + 1,
+        content_version=profile.content_version,
         state=ContentState.DRAFT,
         learner_level=profile.learner_level,
         estimated_study_minutes=profile.estimated_study_minutes,
         educational_use_notice=profile.educational_use_notice,
         references=list(profile.references or []),
+        overview_data=dict(profile.overview_data or {}),
+        surroundings=list(profile.surroundings or []),
+        layers=list(profile.layers or []),
+        hotspot_ids=list(profile.hotspot_ids or []),
     )
     same_asset = target_asset.id == profile.model_asset_id
     StudySection.objects.bulk_create(
@@ -309,6 +335,7 @@ def create_new_profile_version(
                 section_type=sec.section_type,
                 order=sec.order,
                 body_text=sec.body_text,
+                blocks=list(sec.blocks or []),
                 linked_structure_ids=list(sec.linked_structure_ids or []),
                 view_preset=sec.view_preset if same_asset else None,
                 references=list(sec.references or []),
@@ -336,6 +363,9 @@ def create_guided_tour(
     profile: OrganStudyProfile,
     title: str,
     description: str = "",
+    headline: str = "",
+    estimated_minutes: int = 15,
+    version: int | None = None,
     model_asset: ModelAsset | None = None,
 ) -> GuidedTour:
     target_asset = model_asset or profile.model_asset
@@ -350,8 +380,10 @@ def create_guided_tour(
         profile=profile,
         model_asset=target_asset,
         title=title.strip(),
+        headline=headline.strip() or title.strip(),
         description=description.strip(),
-        version=latest_version + 1,
+        version=version if version is not None else latest_version + 1,
+        estimated_minutes=estimated_minutes,
         state=ContentState.DRAFT,
         educational_use_notice=EDUCATIONAL_USE_NOTICE,
     )

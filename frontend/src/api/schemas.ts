@@ -266,7 +266,15 @@ export const ModelManifestSchema = z.object({
 export type ModelManifest = z.infer<typeof ModelManifestSchema>;
 
 // --- Organ study [SRS §6, §8.3] ---------------------------------------------------
-export const SectionType = z.enum([
+const SECTION_TYPE_ALIASES: Record<string, string> = {
+  location_and_surface_anatomy: 'location',
+  parts_and_subdivisions: 'parts',
+  anatomical_variations: 'variations',
+  surgical_anatomy_notes: 'surgical_anatomy',
+  key_facts_summary: 'key_facts',
+};
+
+const SectionTypeEnum = z.enum([
   'overview',
   'location',
   'parts',
@@ -281,7 +289,12 @@ export const SectionType = z.enum([
   'key_facts',
   'references',
 ]);
-export type SectionType = z.infer<typeof SectionType>;
+
+export const SectionType = z.preprocess(
+  (value) => (typeof value === 'string' ? (SECTION_TYPE_ALIASES[value] ?? value) : value),
+  SectionTypeEnum,
+);
+export type SectionType = z.infer<typeof SectionTypeEnum>;
 
 export const SegmentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), text: z.string() }),

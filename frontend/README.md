@@ -9,18 +9,25 @@ A browser workspace for studying generic human anatomy in 3D, one organ at a tim
 ```bash
 cd frontend
 npm install
-npm run dev            # http://localhost:5173, served by the in-browser mock API
+npm run dev            # http://localhost:5173, proxied to the live Django API at http://127.0.0.1:8000
 ```
 
-Sign in with the demo account `learner@example.org` / `preop-demo-2026`, or create an account.
+To run standalone without the Django backend (in-browser MSW mock API):
+
+```bash
+npm run dev:mock
+```
+
+Sign in with the demo account `learner@example.org` / `preop-demo-2026` (seeded by `python manage.py seed_preop_data`), or create an account.
 
 | Script | Purpose |
 |---|---|
-| `npm run dev` | Dev server. Mocking is on via `.env.development` (`VITE_API_MOCKING=enabled`). |
-| `VITE_API_MOCKING=disabled VITE_API_PROXY=http://localhost:8000 npm run dev` | Dev server against the Django API. |
+| `npm run dev` | Dev server connected to the live Django backend via Vite proxy (`VITE_API_MOCKING=disabled`, `VITE_API_PROXY=http://127.0.0.1:8000`). |
+| `npm run dev:mock` | Dev server using the in-browser MSW mock API (`VITE_API_MOCKING=enabled`). |
 | `npm run build` | Typecheck and production build. MSW and the mock data are excluded. |
 | `npm test` | Unit, component and contract tests (Vitest). |
-| `npm run test:e2e` | Playwright journey and responsive tests. Use `PW_CHROMIUM_PATH=…` to reuse an installed Chromium. |
+| `npm run test:e2e` | Playwright journey and responsive tests against the mock API. Use `PW_CHROMIUM_PATH=…` to reuse an installed Chromium. |
+| `npm run test:e2e:live` | Playwright journey and responsive tests against the live Django API (`E2E_LIVE_BACKEND=1`). |
 | `npm run lint` / `npm run typecheck` | ESLint (including jsx-a11y and react-hooks) / TypeScript. |
 | `npm run model:placeholder` | Regenerates the placeholder GLB and its manifest. |
 
@@ -75,36 +82,18 @@ src/
 
 ## Backend alignment
 
-The client matches `/backend` as it is today:
-- **Auth:** `auth/login|register|logout|token/refresh`, plus `users/me` and `users/me/change-password`.
-- **Errors:** the `{error: {code, message, details}}` envelope and its stable codes.
-- **Lists:** DRF page pagination.
-- **Catalogue:** `anatomy/systems|structures|tree`.
-- **Manifests:** `models/{id}/manifest` in `build_manifest_document()` shape.
+The frontend is integrated end-to-end with `/backend` over `/api/v1/` (proxied by Vite in development):
+- **Meta & health:** `GET /health/`, `GET /api/v1/meta/` (including `content_set_version`).
+- **Auth & profile:** `auth/login`, `auth/register`, `auth/logout`, `auth/token/refresh`, `users/me`, `users/me/change-password`.
+- **Errors & pagination:** unified `{error: {code, message, details}}` envelope with stable SRS §8.4 codes and DRF page pagination.
+- **Catalogue:** `anatomy/systems`, `anatomy/structures`, `anatomy/structures/{id}`, `anatomy/tree`, `anatomy/terms`.
+- **Manifests:** `models/{id}/manifest` (referencing `/models/fullbody-ref-v3.2.glb` served directly by Vite/CDN, never streamed by Django).
+- **Organ study & tours:** `study-profiles`, `study-profiles/{id}`, `tours`, `tours/{id}`, `learning-resources`.
+- **Learner workspace (`/users/me/*`):** `study-progress`, `study-progress/{profile_id}`, `bookmarks`, `notes`, `activity`, `study-time`, `recommendations`.
 
 **JWT storage (§11.2).** The access token is kept in memory only. The refresh token goes in `sessionStorage`, or `localStorage` when "Keep me signed in" is ticked. Refreshes are rotated and single-flight, and the refresh token is revoked on sign-out.
 
-Recommended backend follow-up: issue the refresh token as an HttpOnly cookie.
-
-### Endpoints the backend still needs
-
-These are mocked in `src/mocks/handlers.ts`, and their schemas are in `src/api/schemas.ts`.
-
-- **SRS §8.3 (not built yet):**
-  - `GET /study-profiles`, `GET /study-profiles/{id}`
-  - `GET /tours?structure=`, `GET /tours/{id}`
-  - `GET|PUT /users/me/study-progress[/{profile_id}]`
-  - `GET|POST|DELETE /users/me/bookmarks`
-  - `GET|POST|PATCH|DELETE /users/me/notes`
-- **Proposed, needed by the accepted mockups but not defined in the SRS:**
-  - `GET|DELETE /users/me/activity` (history)
-  - `GET /users/me/study-time?range=week`
-  - `GET /users/me/recommendations`
-  - `GET /learning-resources`
-  - `GET /anatomy/terms?structure=`
-  - `content_set_version` in `/meta`
-  - An active-sessions endpoint
-  - Allowed values for `default_view_preference`
+Recommended backend follow-up: issue the refresh token as an HttpOnly cookie and add an active-sessions listing endpoint.
 
 ## Placeholders and open decisions
 

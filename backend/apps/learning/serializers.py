@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from apps.common.constants import PII_NOTE_WARNING
-from apps.learning.models import Bookmark, StudyNote
+from apps.learning.models import Bookmark, StudyNote, UserActivity
 from apps.study.models import GuidedTour, OrganStudyProfile
 
 
@@ -48,16 +48,33 @@ class BookmarkSerializer(serializers.ModelSerializer):
 
 class StudyNoteCreateSerializer(serializers.Serializer):
     structure_id = serializers.CharField(max_length=128)
-    note_text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+    note_text = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
+    text = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        raw = attrs.get("note_text") if "note_text" in attrs else attrs.get("text")
+        if raw is None:
+            raise serializers.ValidationError({"text": ["This field is required."]})
+        attrs["resolved_text"] = raw
+        return attrs
 
 
 class StudyNoteUpdateSerializer(serializers.Serializer):
-    note_text = serializers.CharField(allow_blank=True, trim_whitespace=False)
+    note_text = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
+    text = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        raw = attrs.get("note_text") if "note_text" in attrs else attrs.get("text")
+        if raw is None:
+            raise serializers.ValidationError({"text": ["This field is required."]})
+        attrs["resolved_text"] = raw
+        return attrs
 
 
 class StudyNoteSerializer(serializers.ModelSerializer):
     structure_id = serializers.CharField(source="structure.id", read_only=True)
     structure_name = serializers.CharField(source="structure.name", read_only=True)
+    text = serializers.CharField(source="note_text", read_only=True)
     content_format = serializers.SerializerMethodField()
     pii_warning = serializers.SerializerMethodField()
 
@@ -67,6 +84,7 @@ class StudyNoteSerializer(serializers.ModelSerializer):
             "id",
             "structure_id",
             "structure_name",
+            "text",
             "note_text",
             "content_format",
             "pii_warning",
@@ -80,6 +98,22 @@ class StudyNoteSerializer(serializers.ModelSerializer):
 
     def get_pii_warning(self, obj: StudyNote) -> str:
         return PII_NOTE_WARNING
+
+
+class UserActivitySerializer(serializers.ModelSerializer):
+    target = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserActivity
+        fields = ["id", "kind", "title", "detail", "occurred_at", "target"]
+        read_only_fields = fields
+
+    def get_target(self, obj: UserActivity) -> dict[str, str | None]:
+        return {
+            "type": obj.target_type,
+            "id": obj.target_id,
+            "section_id": obj.target_section_id,
+        }
 
 
 class EducatorRecommendationCreateSerializer(serializers.Serializer):

@@ -56,6 +56,8 @@ export function NoteEditor({
         onError: (err) => {
           if (isApiError(err) && err.code === ErrorCode.NOTE_TOO_LONG)
             setError(t('notes.tooLong', { max: format(max), over: format(Math.max(over, 1)) }));
+          else if (isApiError(err) && err.code === ErrorCode.HTML_NOT_ALLOWED)
+            setError(err.message);
           else setError(t('errors.action'));
         },
       },

@@ -13,7 +13,15 @@ from apps.accounts.models import User
 from apps.anatomy.models import AnatomyStructure
 from apps.common.constants import PII_NOTE_WARNING, ContentState, ErrorCode
 from apps.common.exceptions import DomainError
-from apps.learning.models import Bookmark, StudyNote, StudyProgress
+from apps.learning.models import (
+    ActivityKind,
+    ActivityTargetType,
+    Bookmark,
+    StudyNote,
+    StudyProgress,
+    UserActivity,
+)
+from apps.study.constants import SECTION_LABELS, TOTAL_STANDARD_SECTIONS
 from apps.study.models import OrganStudyProfile
 
 # Matches HTML/XML opening or closing tags like <script>, <b>, <img src=x>, </div>
@@ -113,6 +121,9 @@ def upsert_study_progress(
             details={"invalid_section_ids": invalid},
         )
 
+    existing_progress = StudyProgress.objects.filter(user=user, profile=profile).first()
+    previous_ids = set(existing_progress.reviewed_section_ids or []) if existing_progress else set()
+
     progress, _ = StudyProgress.objects.update_or_create(
         user=user,
         profile=profile,
@@ -122,6 +133,21 @@ def upsert_study_progress(
             "last_opened": timezone.now(),
         },
     )
+
+    newly_reviewed = [sid for sid in unique_requested if sid not in previous_ids]
+    if newly_reviewed:
+        first_added = profile.sections.filter(id=newly_reviewed[0]).first()
+        if first_added is not None:
+            completed = len(unique_requested) >= TOTAL_STANDARD_SECTIONS
+            UserActivity.objects.create(
+                user=user,
+                kind=ActivityKind.COMPLETED_PROFILE if completed else ActivityKind.STUDIED,
+                title=f"{profile.structure.name} · {SECTION_LABELS.get(first_added.section_type, first_added.section_type)}",
+                detail="Studied · Completed profile" if completed else "Studied · Marked reviewed",
+                target_type=ActivityTargetType.PROFILE_SECTION,
+                target_id=str(profile.id),
+                target_section_id=str(first_added.id),
+            )
     return progress
 
 

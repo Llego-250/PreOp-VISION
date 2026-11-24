@@ -1,43 +1,36 @@
-"""Idempotent seed command matching Software Testing Plan §4 and SRS AC-02 / AC-07.
+"""Idempotent seed command unifying SRS Test Plan §4 and the live frontend 3D workspace.
 
 Seeds:
-- All 5 RBAC roles and permissions, plus test accounts for every role
-  (including a learner with zero history and a learner with multi-organ progress).
-- 5 published body systems and >= 20 approved published structures, plus 1 draft
-  and 1 retired structure for FR-007 / TC-05 negative testing.
+- All 5 RBAC roles and permissions, plus test accounts for every role AND the demo learner
+  (`learner@example.org` / `preop-demo-2026`).
+- 6 published body systems and 56 curated structures (54 published, 1 draft, 1 retired).
 - Published 3D model assets:
-  - full_body_ref v3.2.0 (20+ validated mapped components + text-only component + visibility groups)
-  - abdomen_ref v3.2.0 (validated regional manifest)
-  - fused_body_ref v1.0.0 (deliberately fused mesh negative-test asset, view-only)
-- Clinically reviewed study profiles for launch systems:
-  - Liver (all 13 standard sections populated + 'Portal triad' view preset)
-  - Heart (all 13 standard sections populated)
-  - Right kidney (partial sections to verify FR-012 'Not provided in this content set')
-  - Left lung & Vagus nerve
-- Published 8-step unscored guided tour ('Hepatobiliary Walkthrough') on the Liver profile.
-- Learner progress (8/13 = 62% on Liver per TC-18), bookmarks, private plain-text note,
-  and an educator recommendation.
+  - `fullbody-ref` v`3.2` pointing to `/models/fullbody-ref-v3.2.glb` (37 mapped components, 15 visibility groups)
+  - `fused_body_ref` v`1.0.0` (deliberately fused mesh negative-test asset, view-only)
+- Clinically structured organ study profiles (Liver complete 13 sections + 8 presets + 7 layers + surroundings,
+  Heart, Right kidney with FR-012 empty sections, Stomach, Left lung, Gallbladder, Pancreas).
+- Published unscored guided tours: Hepatobiliary walkthrough (8 steps), Kidney (7 steps), Pancreas (9 steps).
+- Curated glossary terms (`AnatomyTerm`) and `LearningResource` entries for the Learn page.
+- Realistic learner progress (Liver 8/13 = 62% on v2 while v3 is published -> newer-version banner!),
+  bookmarks, private plain-text notes, activity feed, 7-day study time, and educator recommendations.
 
 No real patient data is used anywhere (SRS NFR-008, Test Plan §4).
 """
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
+from typing import Any
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from apps.accounts.constants import LearnerLevel, RoleCode
 from apps.accounts.models import EducatorLearnerLink, User
 from apps.accounts.services import create_user, ensure_default_roles
-from apps.anatomy.models import (
-    AnatomyStructure,
-    AnatomySystem,
-    RelationType,
-    StructureRelation,
-)
-from apps.assets.models import Laterality, ModelAsset
+from apps.anatomy.models import AnatomyStructure, AnatomySystem, AnatomyTerm, StructureRelation
+from apps.assets.models import ModelAsset
 from apps.assets.services import (
     approve_model_clinical_review,
     attach_and_validate_manifest,
@@ -46,9 +39,30 @@ from apps.assets.services import (
     register_candidate_asset,
 )
 from apps.common.constants import ContentState
-from apps.learning.services import create_bookmark, create_study_note, upsert_study_progress
+from apps.common.management.commands.seed_catalog_data import (
+    FULLBODY_COMPONENTS,
+    FULLBODY_VISIBILITY_GROUPS,
+    GLOSSARY_TERMS,
+    STRUCTURES_SPEC,
+    SYSTEMS_SPEC,
+)
+from apps.learning.models import (
+    ActivityKind,
+    ActivityTargetType,
+    StudyProgress,
+    StudyTimeEntry,
+    UserActivity,
+)
+from apps.learning.services import create_bookmark, create_study_note
 from apps.study.constants import StudySectionType
-from apps.study.models import EducatorRecommendation, GuidedTour, OrganStudyProfile, ViewPreset
+from apps.study.models import (
+    EducatorRecommendation,
+    GuidedTour,
+    LearningResource,
+    LearningResourceKind,
+    OrganStudyProfile,
+    ViewPreset,
+)
 from apps.study.services import (
     add_tour_step,
     create_educator_recommendation,
@@ -62,17 +76,48 @@ from apps.study.services import (
 
 REVIEWER_NAME = "Dr. Elena Rostova, MD (Anatomy Review Board)"
 REVIEW_DATE = date(2026, 11, 12)
-DEFAULT_REFERENCES = [
-    {"citation": "Standring S. Gray's Anatomy, 42nd ed. Elsevier.", "accessed": "2026-11-12"},
+TEXTBOOK_REFS = [
     {
-        "citation": "Moore KL, Dalley AF. Clinically Oriented Anatomy, 9th ed.",
-        "accessed": "2026-11-12",
+        "citation": "Standring S (ed.). Gray's Anatomy: The Anatomical Basis of Clinical Practice.",
+        "edition": "42nd ed., Elsevier, 2020",
+        "accessed_at": "2026-11-12",
+    },
+    {
+        "citation": "Moore KL, Dalley AF, Agur AMR. Clinically Oriented Anatomy.",
+        "edition": "9th ed., Wolters Kluwer, 2022",
+        "accessed_at": "2026-11-12",
     },
 ]
 
 
+def _t(text: str) -> dict[str, Any]:
+    return {"type": "text", "text": text}
+
+
+def _ref(anatomy_id: str, label: str) -> dict[str, Any]:
+    return {"type": "structure", "anatomy_id": anatomy_id, "label": label}
+
+
+def _p(*segments: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "paragraph", "segments": list(segments)}
+
+
+def _list(*items: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"type": "list", "items": [list(i) for i in items]}
+
+
+def _facts(*items: tuple[str, str]) -> dict[str, Any]:
+    return {"type": "facts", "items": [{"label": k, "value": v} for k, v in items]}
+
+
+def _callouts(*items: tuple[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    return {"type": "callouts", "items": [{"title": t, "segments": segs} for t, segs in items]}
+
+
 class Command(BaseCommand):
-    help = "Seed deterministic, idempotent PreOp Vision test and reference data (Test Plan §4)."
+    help = (
+        "Seed deterministic, idempotent PreOp Vision test and live-workspace data (Test Plan §4)."
+    )
 
     @transaction.atomic
     def handle(self, *args, **options) -> None:
@@ -81,12 +126,16 @@ class Command(BaseCommand):
         content_admin = users["content_admin"]
         self._seed_systems_and_structures()
         models_map = self._seed_model_assets(content_admin)
-        profiles_map = self._seed_study_profiles_and_tours(content_admin, models_map)
-        self._seed_learner_activity(users, profiles_map)
+        presets_map = self._seed_presets(content_admin, models_map["fullbody"])
+        profiles_map = self._seed_study_profiles(content_admin, models_map["fullbody"], presets_map)
+        tours_map = self._seed_guided_tours(content_admin, profiles_map, presets_map)
+        self._seed_learning_resources(profiles_map, tours_map, presets_map)
+        self._seed_learner_activity(users, profiles_map, tours_map)
         self.stdout.write(
             self.style.SUCCESS(
-                "PreOp Vision seed complete: 6 accounts, 5 systems, 24 structures (22 published), "
-                "3 model assets, 5 study profiles, and 8-step Liver guided tour."
+                "PreOp Vision seed complete: 7 accounts, 6 systems, 56 structures (54 published), "
+                "fullbody-ref v3.2 (37 components, 15 groups) + fused_body_ref, 7 study profiles, "
+                "3 guided tours, glossary terms, and learning resources."
             )
         )
 
@@ -94,6 +143,7 @@ class Command(BaseCommand):
         self,
         *,
         email: str,
+        password: str,
         first_name: str,
         last_name: str,
         role_code: str,
@@ -103,7 +153,7 @@ class Command(BaseCommand):
             return existing
         return create_user(
             email=email,
-            password="PreOpVision!2026",
+            password=password,
             first_name=first_name,
             last_name=last_name,
             institution="PreOp Vision Teaching Reference",
@@ -112,45 +162,60 @@ class Command(BaseCommand):
         )
 
     def _seed_users(self) -> dict[str, User]:
+        demo_learner = self._get_or_create_user(
+            email="learner@example.org",
+            password="preop-demo-2026",
+            first_name="Alex",
+            last_name="Sato",
+            role_code=RoleCode.LEARNER,
+        )
         learner = self._get_or_create_user(
             email="learner@preop.local",
+            password="PreOpVision!2026",
             first_name="Jordan",
             last_name="Newlearner",
             role_code=RoleCode.LEARNER,
         )
         learner_progress = self._get_or_create_user(
             email="learner.progress@preop.local",
+            password="PreOpVision!2026",
             first_name="Solide",
             last_name="Aze",
             role_code=RoleCode.LEARNER,
         )
         clinician = self._get_or_create_user(
             email="clinician@preop.local",
+            password="PreOpVision!2026",
             first_name="Dr. Maya",
             last_name="Patel",
             role_code=RoleCode.CLINICIAN,
         )
         educator = self._get_or_create_user(
             email="educator@preop.local",
+            password="PreOpVision!2026",
             first_name="Prof. Arthur",
             last_name="Pendelton",
             role_code=RoleCode.EDUCATOR,
         )
         content_admin = self._get_or_create_user(
             email="content.admin@preop.local",
+            password="PreOpVision!2026",
             first_name="Claire",
             last_name="Curator",
             role_code=RoleCode.CONTENT_ADMIN,
         )
         system_admin = self._get_or_create_user(
             email="system.admin@preop.local",
+            password="PreOpVision!2026",
             first_name="Victor",
             last_name="Sysadmin",
             role_code=RoleCode.SYSTEM_ADMIN,
         )
-        EducatorLearnerLink.objects.get_or_create(educator=educator, learner=learner_progress)
-        EducatorLearnerLink.objects.get_or_create(educator=educator, learner=learner)
+        for mentee in (demo_learner, learner_progress, learner):
+            EducatorLearnerLink.objects.get_or_create(educator=educator, learner=mentee)
+
         return {
+            "demo_learner": demo_learner,
             "learner": learner,
             "learner_progress": learner_progress,
             "clinician": clinician,
@@ -160,25 +225,8 @@ class Command(BaseCommand):
         }
 
     def _seed_systems_and_structures(self) -> None:
-        systems_spec = [
-            (
-                "digestive",
-                "Digestive system",
-                "Alimentary tract and accessory digestive organs.",
-                1,
-            ),
-            (
-                "cardiovascular",
-                "Cardiovascular system",
-                "Heart and systemic/pulmonary vasculature.",
-                2,
-            ),
-            ("respiratory", "Respiratory system", "Airways, lungs, and pleural structures.", 3),
-            ("urinary", "Urinary system", "Kidneys, ureters, and urinary tract.", 4),
-            ("nervous", "Nervous system", "Central and peripheral autonomic/somatic nerves.", 5),
-        ]
         systems: dict[str, AnatomySystem] = {}
-        for sid, name, desc, order in systems_spec:
+        for sid, name, desc, order in SYSTEMS_SPEC:
             sys_obj, _ = AnatomySystem.objects.update_or_create(
                 id=sid,
                 defaults={
@@ -190,624 +238,123 @@ class Command(BaseCommand):
             )
             systems[sid] = sys_obj
 
-        # 22 published structures (>= 20 required by AC-02) + 1 draft + 1 retired (Test Plan §4)
-        structures_spec = [
-            # Digestive
-            (
-                "liver",
-                None,
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Liver",
-                ["hepar"],
-                "Largest internal organ and metabolic gland in the human body.",
-                "Right hypochondrium and epigastrium beneath the right dome of the diaphragm.",
-                "Metabolism, bile synthesis, plasma protein production, detoxification.",
-            ),
-            (
-                "liver_right_lobe",
-                "liver",
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Right lobe of liver",
-                ["lobus hepatis dexter"],
-                "Largest anatomical lobe of the liver situated right of the falciform ligament.",
-                "Right upper quadrant beneath ribs 7–11.",
-                "Contributes segments V–VIII of hepatic parenchymal function.",
-            ),
-            (
-                "liver_left_lobe",
-                "liver",
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Left lobe of liver",
-                ["lobus hepatis sinister"],
-                "Smaller anatomical lobe extending toward the left hypochondrium.",
-                "Epigastrium and left hypochondrium.",
-                "Contributes segments II–IV of hepatic parenchymal function.",
-            ),
-            (
-                "liver_caudate_lobe",
-                "liver",
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Caudate lobe of liver",
-                ["segment I", "Spigelian lobe"],
-                "Posteriorly positioned autonomous hepatic segment with direct IVC venous drainage.",
-                "Posterior surface of liver adjacent to the inferior vena cava.",
-                "Independent hepatic venous outflow into the IVC.",
-            ),
-            (
-                "gallbladder",
-                None,
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Gallbladder",
-                ["vesica biliaris"],
-                "Pear-shaped sac storing and concentrating hepatic bile.",
-                "Gallbladder fossa on visceral surface of the liver (segments IVb and V).",
-                "Bile storage, concentration, and regulated release into the cystic duct.",
-            ),
-            (
-                "common_bile_duct",
-                None,
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Common bile duct",
-                ["ductus choledochus", "CBD"],
-                "Duct formed by union of the common hepatic duct and cystic duct.",
-                "Runs in the free edge of the lesser omentum anterior to the portal vein.",
-                "Conveys bile into the second part of the duodenum.",
-            ),
-            (
-                "stomach",
-                None,
-                "digestive",
-                "abdomen",
-                "upper_gi",
-                "Stomach",
-                ["gaster"],
-                "J-shaped muscular reservoir between the oesophagus and duodenum.",
-                "Epigastrium, umbilical region, and left hypochondrium.",
-                "Mechanical churning, acid secretion, and enzymatic digestion.",
-            ),
-            (
-                "pancreas",
-                None,
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Pancreas",
-                ["pancreas"],
-                "Retroperitoneal exocrine and endocrine gland.",
-                "Posterior abdominal wall spanning C-loop of duodenum to splenic hilum.",
-                "Digestive enzyme secretion and insulin/glucagon homeostasis.",
-            ),
-            (
-                "duodenum",
-                None,
-                "digestive",
-                "abdomen",
-                "upper_gi",
-                "Duodenum",
-                ["duodenum"],
-                "First C-shaped segment of the small intestine receiving bile and pancreatic ducts.",
-                "Epigastric and umbilical regions around the head of the pancreas.",
-                "Neutralization of gastric chyme and enzymatic nutrient breakdown.",
-            ),
-            (
-                "ligamentum_teres",
-                "liver",
-                "digestive",
-                "abdomen",
-                "hepatobiliary",
-                "Ligamentum teres hepatis",
-                ["round ligament of liver"],
-                "Fibrous remnant of the left umbilical vein in the free edge of the falciform ligament.",
-                "Inferior free margin of the falciform ligament entering the umbilical fissure.",
-                "Anatomical landmark dividing segments III and IVb.",
-            ),
-            # Cardiovascular
-            (
-                "heart",
-                None,
-                "cardiovascular",
-                "thorax",
-                "mediastinum",
-                "Heart",
-                ["cor"],
-                "Four-chambered fibromuscular pump driving systemic and pulmonary circulation.",
-                "Middle mediastinum enclosed within the pericardial sac.",
-                "Continuous oxygenated and deoxygenated blood propulsion.",
-            ),
-            (
-                "hepatic_portal_vein",
-                None,
-                "cardiovascular",
-                "abdomen",
-                "portal_venous",
-                "Hepatic portal vein",
-                ["portal vein", "vena portae hepatis"],
-                "Major venous trunk formed by superior mesenteric and splenic veins.",
-                "Posterior to the pancreatic neck ascending in the hepatoduodenal ligament.",
-                "Supplies ~75% of total hepatic blood flow with nutrient-rich venous blood.",
-            ),
-            (
-                "proper_hepatic_artery",
-                None,
-                "cardiovascular",
-                "abdomen",
-                "celiac_arterial",
-                "Proper hepatic artery",
-                ["hepatic artery proper", "arteria hepatica propria"],
-                "Branch of the common hepatic artery supplying oxygenated blood to the liver.",
-                "Ascends in the hepatoduodenal ligament medial to the bile duct and anterior to the portal vein.",
-                "Supplies ~25% of hepatic blood flow and main oxygenation to biliary ducts.",
-            ),
-            (
-                "common_hepatic_artery",
-                None,
-                "cardiovascular",
-                "abdomen",
-                "celiac_arterial",
-                "Common hepatic artery",
-                ["arteria hepatica communis"],
-                "Major branch of the coeliac trunk dividing into gastroduodenal and proper hepatic arteries.",
-                "Superior border of the pancreatic body/head.",
-                "Arterial supply to liver, gallbladder, stomach, and proximal duodenum.",
-            ),
-            (
-                "cystic_artery",
-                None,
-                "cardiovascular",
-                "abdomen",
-                "celiac_arterial",
-                "Cystic artery",
-                ["arteria cystica"],
-                "Primary arterial supply to the gallbladder, typically arising from the right hepatic artery.",
-                "Traverses the hepatocystic (Calot) triangle.",
-                "Supplies arterial blood to the gallbladder wall and cystic duct.",
-            ),
-            (
-                "inferior_vena_cava",
-                None,
-                "cardiovascular",
-                "abdomen",
-                "systemic_venous",
-                "Inferior vena cava",
-                ["IVC", "vena cava inferior"],
-                "Largest systemic vein returning venous blood from lower body and abdomen to right atrium.",
-                "Right of abdominal aorta along posterior abdominal wall and posterior liver groove.",
-                "Receives hepatic, renal, and lumbar venous return.",
-            ),
-            (
-                "coeliac_trunk",
-                None,
-                "cardiovascular",
-                "abdomen",
-                "celiac_arterial",
-                "Coeliac trunk",
-                ["celiac axis", "truncus coeliacus"],
-                "First anterior visceral branch of the abdominal aorta at T12.",
-                "Superior to the pancreatic body at the T12 vertebral level.",
-                "Gives rise to left gastric, splenic, and common hepatic arteries.",
-            ),
-            # Respiratory
-            (
-                "left_lung",
-                None,
-                "respiratory",
-                "thorax",
-                "pulmonary",
-                "Left lung",
-                ["pulmo sinister"],
-                "Two-lobed pulmonary organ featuring the cardiac notch and lingula.",
-                "Left pleural cavity within the thoracic cage.",
-                "Alveolar oxygen uptake and carbon dioxide elimination.",
-            ),
-            (
-                "diaphragm",
-                None,
-                "respiratory",
-                "thorax",
-                "thoracoabdominal",
-                "Thoracic diaphragm",
-                ["diaphragma"],
-                "Dome-shaped musculotendinous sheet separating thoracic and abdominal cavities.",
-                "Inferior thoracic aperture superior to liver, stomach, and spleen.",
-                "Primary inspiratory muscle and anatomical boundary with caval/aortic hiatuses.",
-            ),
-            # Urinary
-            (
-                "right_kidney",
-                None,
-                "urinary",
-                "abdomen",
-                "retroperitoneum",
-                "Right kidney",
-                ["ren dexter"],
-                "Retroperitoneal bean-shaped excretory organ positioned slightly lower than the left kidney.",
-                "Posterior abdominal wall (T12–L3) inferior to the right lobe of the liver.",
-                "Filtration of plasma, fluid/electrolyte balance, and endocrine regulation.",
-            ),
-            (
-                "left_kidney",
-                None,
-                "urinary",
-                "abdomen",
-                "retroperitoneum",
-                "Left kidney",
-                ["ren sinister"],
-                "Retroperitoneal excretory organ situated adjacent to the spleen and tail of pancreas.",
-                "Posterior abdominal wall (T11–L2).",
-                "Glomerular filtration, tubular reabsorption, and blood pressure regulation.",
-            ),
-            # Nervous
-            (
-                "vagus_nerve",
-                None,
-                "nervous",
-                "thorax",
-                "autonomic",
-                "Vagus nerve (CN X)",
-                ["cranial nerve X", "hepatic branch of vagus"],
-                "Tenth cranial nerve providing major parasympathetic innervation to thoracic and abdominal viscera.",
-                "Descends through carotid sheath, posterior mediastinum, and oesophageal hiatus.",
-                "Parasympathetic autonomic control and visceral sensory feedback.",
-            ),
-        ]
-
-        for (
-            aid,
-            parent_id,
-            sys_id,
-            region,
-            group,
-            name,
-            synonyms,
-            desc,
-            loc,
-            func,
-        ) in structures_spec:
+        # Pass 1: create/update all structures without parent FK ordering issues
+        for item in STRUCTURES_SPEC:
+            state = item.get("review_state", ContentState.PUBLISHED)
             AnatomyStructure.objects.update_or_create(
-                id=aid,
+                id=item["id"],
                 defaults={
-                    "parent_id": parent_id,
-                    "system": systems[sys_id],
-                    "body_region": region,
-                    "structure_group": group,
-                    "name": name,
-                    "slug": aid.replace("_", "-"),
-                    "synonyms": synonyms,
-                    "description": desc,
-                    "location": loc,
-                    "function": func,
-                    "review_state": ContentState.PUBLISHED,
-                    "version": 1,
-                    "clinical_reviewer": REVIEWER_NAME,
-                    "review_date": REVIEW_DATE,
+                    "system": systems[item["system"]],
+                    "body_region": item.get("region", ""),
+                    "structure_group": item.get("group", ""),
+                    "name": item["name"],
+                    "slug": item["id"],
+                    "synonyms": item.get("synonyms", []),
+                    "description": item.get("description", ""),
+                    "location": item.get("location", ""),
+                    "function": item.get("function", ""),
+                    "review_state": state,
+                    "version": item.get("version", 1),
+                    "clinical_reviewer": REVIEWER_NAME if state == ContentState.PUBLISHED else "",
+                    "review_date": REVIEW_DATE if state == ContentState.PUBLISHED else None,
                 },
             )
 
-        # Negative-test unpublished (draft) and retired structures (Test Plan §4, FR-007, TC-05)
-        AnatomyStructure.objects.update_or_create(
-            id="draft_accessory_duct",
-            defaults={
-                "system": systems["digestive"],
-                "body_region": "abdomen",
-                "structure_group": "hepatobiliary",
-                "name": "Draft accessory hepatic duct",
-                "slug": "draft-accessory-hepatic-duct",
-                "synonyms": ["portal vein draft test"],
-                "description": "Unpublished draft entry for negative testing.",
-                "review_state": ContentState.DRAFT,
-                "version": 1,
-            },
-        )
-        AnatomyStructure.objects.update_or_create(
-            id="retired_legacy_vessel",
-            defaults={
-                "system": systems["cardiovascular"],
-                "body_region": "abdomen",
-                "structure_group": "portal_venous",
-                "name": "Retired legacy portal entry",
-                "slug": "retired-legacy-portal-entry",
-                "synonyms": ["portal vein"],
-                "description": "Retired catalogue record excluded from learner search.",
-                "review_state": ContentState.RETIRED,
-                "version": 1,
-            },
-        )
+        # Pass 2: link parents & relations
+        for item in STRUCTURES_SPEC:
+            if item.get("parent"):
+                AnatomyStructure.objects.filter(id=item["id"]).update(parent_id=item["parent"])
+            for rel_type, target_id in item.get("relations", []):
+                StructureRelation.objects.get_or_create(
+                    source_id=item["id"],
+                    target_id=target_id,
+                    relation_type=rel_type,
+                )
 
-        # Key anatomical relationships (FR-010)
-        relations = [
-            ("hepatic_portal_vein", "liver", RelationType.SUPPLIES),
-            ("proper_hepatic_artery", "liver", RelationType.SUPPLIES),
-            ("common_hepatic_artery", "proper_hepatic_artery", RelationType.SUPPLIES),
-            ("coeliac_trunk", "common_hepatic_artery", RelationType.SUPPLIES),
-            ("cystic_artery", "gallbladder", RelationType.SUPPLIES),
-            ("liver", "inferior_vena_cava", RelationType.DRAINS_TO),
-            ("diaphragm", "liver", RelationType.SUPERIOR_TO),
-            ("liver", "right_kidney", RelationType.ANTERIOR_TO),
-            ("liver", "gallbladder", RelationType.SUPERIOR_TO),
-            ("vagus_nerve", "liver", RelationType.INNERVATES),
-        ]
-        for src, dst, rtype in relations:
-            StructureRelation.objects.get_or_create(
-                source_id=src,
-                target_id=dst,
-                relation_type=rtype,
+        # Glossary terms (Learn page)
+        for structure_id, term, definition in GLOSSARY_TERMS:
+            AnatomyTerm.objects.update_or_create(
+                structure_id=structure_id,
+                term=term,
+                defaults={"definition": definition},
             )
 
     def _seed_model_assets(self, admin: User) -> dict[str, ModelAsset]:
-        mapped_ids = [
-            "liver",
-            "liver_right_lobe",
-            "liver_left_lobe",
-            "liver_caudate_lobe",
-            "gallbladder",
-            "common_bile_duct",
-            "stomach",
-            "pancreas",
-            "duodenum",
-            "heart",
-            "hepatic_portal_vein",
-            "proper_hepatic_artery",
-            "common_hepatic_artery",
-            "cystic_artery",
-            "inferior_vena_cava",
-            "coeliac_trunk",
-            "left_lung",
-            "diaphragm",
-            "right_kidney",
-            "left_kidney",
-            "vagus_nerve",
-        ]
-
-        full_body = ModelAsset.objects.filter(
-            model_id="full_body_ref", model_version="3.2.0"
-        ).first()
-        if not full_body:
-            full_body = register_candidate_asset(
+        fullbody = ModelAsset.objects.filter(model_id="fullbody-ref", model_version="3.2").first()
+        if not fullbody:
+            fullbody = register_candidate_asset(
                 actor=admin,
-                model_id="full_body_ref",
-                model_version="3.2.0",
-                display_name="PreOp Full-Body Reference Model v3.2",
+                model_id="fullbody-ref",
+                model_version="3.2",
+                display_name="Full-body model v3.2",
                 anatomical_scope="full_body",
-                asset_uri="https://cdn.preopvision.example/models/full_body_ref/3.2.0/full_body.glb",
-                source_name="Z-Anatomy",
+                asset_uri="/models/fullbody-ref-v3.2.glb",
+                source_name="PreOp Vision reference placeholder (Z-Anatomy alignment)",
                 source_url="https://github.com/Z-Anatomy/Models-of-human-anatomy",
-                source_version_or_commit="v3.2.0-ref",
-                creator="Z-Anatomy Contributors",
-                acquisition_date=date(2026, 11, 1),
-                original_format="blend",
+                source_version_or_commit="v3.2-placeholder",
+                creator="PreOp Vision",
+                acquisition_date=date(2026, 11, 24),
+                original_format="glb",
                 published_format="glb",
-                file_size=48_500_000,
-                checksum="sha256:fullbody320refchecksum0000000000000000000000000000000000000001",
+                file_size=2_290_100,
+                checksum="sha256:913da79bfdd79286e989f1df8bacc51bd6f4f94208c3346d0cbd006ec8861968",
                 license_identifier="CC-BY-SA-4.0",
                 license_url="https://creativecommons.org/licenses/by-sa/4.0/",
-                attribution_text="Derived from Z-Anatomy reference dataset under CC BY-SA 4.0.",
-                modification_summary="Exported to Draco-compressed GLB preserving semantic node mapping.",
-                redistribution_notes="CC BY-SA 4.0 share-alike and attribution preserved.",
-                units_and_scale={"unit": "meter", "scale_factor": 1.0},
+                attribution_text="Stylised placeholder reference geometry aligned to Z-Anatomy semantic IDs (CC BY-SA 4.0).",
+                modification_summary="Exported to browser-ready GLB with 37 semantic meshes and 15 visibility groups.",
+                redistribution_notes="CC BY-SA 4.0 attribution and share-alike terms preserved.",
+                units_and_scale={"unit": "metre", "scale": 1},
                 coordinate_system={
                     "up": "+Y",
                     "forward": "+Z",
-                    "anatomical_orientation": "anterior_facing",
+                    "orientation": "anatomical position; anterior faces +Z; patient right is -X",
                 },
                 default_camera={
-                    "position": [0.0, 1.0, 2.8],
-                    "target": [0.0, 0.9, 0.0],
-                    "fov": 45,
-                    "near": 0.05,
-                    "far": 100.0,
+                    "position": [0.0, 0.95, 3.15],
+                    "target": [0.0, 0.88, 0.0],
+                    "fov": 35,
+                    "near": 0.01,
+                    "far": 50.0,
                 },
-                bounds={"min": [-0.5, 0.0, -0.3], "max": [0.5, 1.8, 0.3]},
+                bounds={"min": [-0.92, 0.005, -0.1102], "max": [0.92, 1.745, 0.16]},
             )
-            components_list = [
+            components_payload = [
                 {
-                    "anatomy_id": aid,
-                    "scene_node_ids": [f"node_{aid}"],
-                    "mesh_ids": [f"mesh_{aid}"],
-                    "laterality": (
-                        Laterality.RIGHT
-                        if "right" in aid or aid == "liver"
-                        else (Laterality.LEFT if "left" in aid else Laterality.MIDLINE)
-                    ),
+                    "anatomy_id": c["anatomy_id"],
+                    "scene_node_ids": c["nodes"],
+                    "mesh_ids": c["nodes"],
+                    "laterality": c["laterality"],
+                    "anatomical_system": c["system"],
+                    "region": c["region"],
+                    "parent_anatomy_id": c.get("parent", ""),
                     "capability_flags": {
                         "selectable": True,
                         "highlightable": True,
-                        "hideable": True,
+                        "hideable": c.get("hideable", True),
                         "isolatable": True,
                         "opacity_adjustable": True,
-                        "layer_membership": ["full_body_layer"],
+                        "layer_membership": c["layers"],
                     },
                 }
-                for aid in mapped_ids
+                for c in FULLBODY_COMPONENTS
             ]
-            # Text-only structure explicitly marked unsupported in 3D (TC-13)
-            components_list.append(
-                {
-                    "anatomy_id": "ligamentum_teres",
-                    "scene_node_ids": [],
-                    "mesh_ids": [],
-                    "laterality": Laterality.MIDLINE,
-                    "capability_flags": {
-                        "selectable": False,
-                        "highlightable": False,
-                        "hideable": False,
-                        "isolatable": False,
-                        "opacity_adjustable": False,
-                    },
-                }
-            )
             attach_and_validate_manifest(
-                asset=full_body,
+                asset=fullbody,
                 actor=admin,
                 payload={
-                    "components": components_list,
-                    "visibility_groups": [
-                        {
-                            "name": "hepatobiliary_group",
-                            "component_ids": [
-                                "liver",
-                                "liver_right_lobe",
-                                "liver_left_lobe",
-                                "liver_caudate_lobe",
-                                "gallbladder",
-                                "common_bile_duct",
-                            ],
-                        },
-                        {
-                            "name": "portal_triad_group",
-                            "component_ids": [
-                                "liver",
-                                "hepatic_portal_vein",
-                                "proper_hepatic_artery",
-                                "common_bile_duct",
-                                "cystic_artery",
-                            ],
-                        },
-                        {
-                            "name": "cardiopulmonary_group",
-                            "component_ids": [
-                                "heart",
-                                "left_lung",
-                                "diaphragm",
-                                "inferior_vena_cava",
-                                "vagus_nerve",
-                            ],
-                        },
-                        {
-                            "name": "abdominal_viscera_group",
-                            "component_ids": [
-                                "stomach",
-                                "pancreas",
-                                "duodenum",
-                                "common_hepatic_artery",
-                                "coeliac_trunk",
-                                "right_kidney",
-                                "left_kidney",
-                            ],
-                        },
-                    ],
+                    "components": components_payload,
+                    "visibility_groups": FULLBODY_VISIBILITY_GROUPS,
                 },
             )
             approve_model_clinical_review(
-                asset=full_body,
+                asset=fullbody,
                 actor=admin,
                 reviewer_name=REVIEWER_NAME,
                 review_date=REVIEW_DATE,
             )
-            mark_manual_interaction_tested(asset=full_body, actor=admin)
-            publish_model_asset(asset=full_body, actor=admin)
+            mark_manual_interaction_tested(asset=fullbody, actor=admin)
+            publish_model_asset(asset=fullbody, actor=admin)
 
-        abdomen = ModelAsset.objects.filter(model_id="abdomen_ref", model_version="3.2.0").first()
-        if not abdomen:
-            abdomen = register_candidate_asset(
-                actor=admin,
-                model_id="abdomen_ref",
-                model_version="3.2.0",
-                display_name="Abdomen Regional Reference Model v3.2",
-                anatomical_scope="regional",
-                asset_uri="https://cdn.preopvision.example/models/abdomen_ref/3.2.0/abdomen.glb",
-                source_name="Z-Anatomy",
-                source_url="https://github.com/Z-Anatomy/Models-of-human-anatomy",
-                source_version_or_commit="v3.2.0-abdomen",
-                creator="Z-Anatomy Contributors",
-                acquisition_date=date(2026, 11, 1),
-                original_format="blend",
-                published_format="glb",
-                file_size=24_000_000,
-                checksum="sha256:abdomen320refchecksum0000000000000000000000000000000000000002",
-                license_identifier="CC-BY-SA-4.0",
-                license_url="https://creativecommons.org/licenses/by-sa/4.0/",
-                attribution_text="Derived from Z-Anatomy reference dataset under CC BY-SA 4.0.",
-                modification_summary="Regional abdominal export.",
-                redistribution_notes="CC BY-SA 4.0.",
-                units_and_scale={"unit": "meter", "scale_factor": 1.0},
-                coordinate_system={
-                    "up": "+Y",
-                    "forward": "+Z",
-                    "anatomical_orientation": "anterior_facing",
-                },
-                default_camera={
-                    "position": [0.0, 0.95, 1.4],
-                    "target": [0.0, 0.9, 0.0],
-                    "fov": 45,
-                    "near": 0.05,
-                    "far": 50.0,
-                },
-                bounds={"min": [-0.35, 0.6, -0.25], "max": [0.35, 1.25, 0.25]},
-            )
-            abdomen_ids = [
-                "liver",
-                "liver_right_lobe",
-                "liver_left_lobe",
-                "liver_caudate_lobe",
-                "gallbladder",
-                "common_bile_duct",
-                "hepatic_portal_vein",
-                "proper_hepatic_artery",
-                "common_hepatic_artery",
-                "cystic_artery",
-                "inferior_vena_cava",
-                "coeliac_trunk",
-                "stomach",
-                "pancreas",
-                "duodenum",
-                "right_kidney",
-            ]
-            attach_and_validate_manifest(
-                asset=abdomen,
-                actor=admin,
-                payload={
-                    "components": [
-                        {
-                            "anatomy_id": aid,
-                            "scene_node_ids": [f"abd_node_{aid}"],
-                            "mesh_ids": [f"abd_mesh_{aid}"],
-                            "capability_flags": {
-                                "selectable": True,
-                                "highlightable": True,
-                                "hideable": True,
-                                "isolatable": True,
-                                "opacity_adjustable": True,
-                            },
-                        }
-                        for aid in abdomen_ids
-                    ],
-                    "visibility_groups": [
-                        {
-                            "name": "portal_triad_group",
-                            "component_ids": [
-                                "liver",
-                                "hepatic_portal_vein",
-                                "proper_hepatic_artery",
-                                "common_bile_duct",
-                                "cystic_artery",
-                            ],
-                        },
-                        {"name": "abdomen_organs", "component_ids": abdomen_ids},
-                    ],
-                },
-            )
-            approve_model_clinical_review(
-                asset=abdomen,
-                actor=admin,
-                reviewer_name=REVIEWER_NAME,
-                review_date=REVIEW_DATE,
-            )
-            mark_manual_interaction_tested(asset=abdomen, actor=admin)
-            publish_model_asset(asset=abdomen, actor=admin)
-
-        # Deliberately fused mesh asset for negative tests (Test Plan §4, §7.3 Hard Limitation)
         fused = ModelAsset.objects.filter(model_id="fused_body_ref", model_version="1.0.0").first()
         if not fused:
             fused = register_candidate_asset(
@@ -816,7 +363,7 @@ class Command(BaseCommand):
                 model_version="1.0.0",
                 display_name="Fused Whole-Body View-Only Reference v1.0",
                 anatomical_scope="full_body",
-                asset_uri="https://cdn.preopvision.example/models/fused_body_ref/1.0.0/fused.glb",
+                asset_uri="/models/fullbody-ref-v3.2.glb",
                 source_name="Open Anatomy 3D",
                 source_url="https://github.com/MervinR07/open-anatomy-3d",
                 source_version_or_commit="v1.0-fused",
@@ -824,27 +371,27 @@ class Command(BaseCommand):
                 acquisition_date=date(2026, 11, 1),
                 original_format="glb",
                 published_format="glb",
-                file_size=12_000_000,
+                file_size=2_290_100,
                 checksum="sha256:fused100refchecksum000000000000000000000000000000000000000003",
                 license_identifier="CC-BY-4.0",
                 license_url="https://creativecommons.org/licenses/by/4.0/",
-                attribution_text="Open Anatomy 3D (CC BY 4.0).",
-                modification_summary="Unsegmented single-mesh whole-body shell for view-only testing.",
+                attribution_text="Unsegmented single-mesh whole-body shell for view-only negative testing.",
+                modification_summary="View-only fused asset.",
                 redistribution_notes="CC BY 4.0.",
-                units_and_scale={"unit": "meter", "scale_factor": 1.0},
+                units_and_scale={"unit": "metre", "scale": 1},
                 coordinate_system={
                     "up": "+Y",
                     "forward": "+Z",
                     "anatomical_orientation": "anterior_facing",
                 },
                 default_camera={
-                    "position": [0.0, 1.0, 2.8],
-                    "target": [0.0, 0.9, 0.0],
-                    "fov": 45,
-                    "near": 0.05,
-                    "far": 100.0,
+                    "position": [0.0, 0.95, 3.15],
+                    "target": [0.0, 0.88, 0.0],
+                    "fov": 35,
+                    "near": 0.01,
+                    "far": 50.0,
                 },
-                bounds={"min": [-0.5, 0.0, -0.3], "max": [0.5, 1.8, 0.3]},
+                bounds={"min": [-0.92, 0.005, -0.1102], "max": [0.92, 1.745, 0.16]},
                 is_fused_mesh=True,
             )
             attach_and_validate_manifest(
@@ -860,341 +407,241 @@ class Command(BaseCommand):
             )
             publish_model_asset(asset=fused, actor=admin)
 
-        return {"full_body": full_body, "abdomen": abdomen, "fused": fused}
+        return {"fullbody": fullbody, "fused": fused}
 
-    def _seed_study_profiles_and_tours(
-        self,
-        admin: User,
-        models_map: dict[str, ModelAsset],
-    ) -> dict[str, OrganStudyProfile]:
-        full_body = models_map["full_body"]
-
-        portal_preset = ViewPreset.objects.filter(
-            name="Portal triad", model_asset=full_body
-        ).first()
-        if not portal_preset:
-            portal_preset = create_view_preset(
-                actor=admin,
-                name="Portal triad",
-                model_asset=full_body,
-                camera={"position": [0.18, 0.96, 1.05], "target": [0.05, 0.94, 0.0]},
-                visible_ids=[
-                    "liver",
-                    "hepatic_portal_vein",
-                    "proper_hepatic_artery",
-                    "common_bile_duct",
-                    "cystic_artery",
-                ],
-                isolated_group="portal_triad_group",
-                opacity_by_component={
-                    "liver": 40,
-                    "hepatic_portal_vein": 100,
-                    "proper_hepatic_artery": 100,
+    def _seed_presets(self, admin: User, model_asset: ModelAsset) -> dict[str, ViewPreset]:
+        liver_surface = [
+            "liver-right-lobe",
+            "liver-left-lobe",
+            "liver-caudate-lobe",
+            "falciform-ligament",
+        ]
+        specs: list[tuple[str, dict[str, Any]]] = [
+            (
+                "liver-anterior",
+                {
+                    "name": "Anterior surface",
+                    "camera": {"position": [-0.02, 1.15, 0.44], "target": [-0.02, 1.12, 0.02]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [*liver_surface, "gallbladder"],
+                    "selected_id": "liver-right-lobe",
                 },
-            )
-
-        # 1. Full 13-section Liver Study Profile (Test Plan §4, TC-14, TC-15, TC-16)
-        liver_profile = OrganStudyProfile.objects.filter(
-            structure_id="liver", state=ContentState.PUBLISHED
-        ).first()
-        if not liver_profile:
-            liver = AnatomyStructure.objects.get(id="liver")
-            liver_profile = create_study_profile(
-                actor=admin,
-                structure=liver,
-                model_asset=full_body,
-                learner_level=LearnerLevel.INTERMEDIATE,
-                estimated_study_minutes=60,
-                references=DEFAULT_REFERENCES,
-            )
-            liver_sections: list[tuple[str, str, list[str], ViewPreset | None]] = [
-                (
-                    StudySectionType.OVERVIEW,
-                    "The liver (hepar) is the largest internal organ and gland, weighing approximately 1.5 kg in adults.",
-                    ["liver"],
-                    None,
-                ),
-                (
-                    StudySectionType.LOCATION_AND_SURFACE_ANATOMY,
-                    "Occupies the right upper quadrant (right hypochondrium and epigastrium) beneath ribs 7–11 and the right hemidiaphragm.",
-                    ["liver", "diaphragm"],
-                    None,
-                ),
-                (
-                    StudySectionType.PARTS_AND_SUBDIVISIONS,
-                    "Divided anatomically into right, left, caudate, and quadrate lobes, and functionally into eight Couinaud segments.",
-                    [
-                        "liver_right_lobe",
-                        "liver_left_lobe",
-                        "liver_caudate_lobe",
-                        "ligamentum_teres",
-                    ],
-                    None,
-                ),
-                (
-                    StudySectionType.RELATIONS,
-                    "Superiorly contacts the diaphragm; posteriorly abuts the IVC and right kidney; inferiorly relates to gallbladder, duodenum, and stomach.",
-                    [
-                        "diaphragm",
-                        "inferior_vena_cava",
-                        "right_kidney",
+            ),
+            (
+                "liver-visceral",
+                {
+                    "name": "Visceral surface",
+                    "camera": {"position": [-0.03, 0.86, 0.3], "target": [-0.02, 1.1, 0.0]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [
+                        *liver_surface,
                         "gallbladder",
+                        "hepatic-portal-vein",
+                        "hepatic-artery-proper",
+                        "common-bile-duct",
+                        "inferior-vena-cava",
+                    ],
+                    "selected_id": "liver-caudate-lobe",
+                },
+            ),
+            (
+                "liver-portal-triad",
+                {
+                    "name": "Portal triad",
+                    "camera": {"position": [0.14, 1.06, 0.3], "target": [-0.025, 1.095, 0.01]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [
+                        *liver_surface,
+                        "hepatic-portal-vein",
+                        "hepatic-artery-proper",
+                        "common-hepatic-artery",
+                        "right-hepatic-artery",
+                        "left-hepatic-artery",
+                        "common-bile-duct",
+                        "common-hepatic-duct",
+                        "cystic-duct",
+                        "gallbladder",
+                    ],
+                    "opacity_by_component": {
+                        "liver-right-lobe": 30,
+                        "liver-left-lobe": 30,
+                        "liver-caudate-lobe": 30,
+                    },
+                    "selected_id": "hepatic-portal-vein",
+                },
+            ),
+            (
+                "liver-hepatic-veins",
+                {
+                    "name": "Hepatic veins → IVC",
+                    "camera": {"position": [-0.02, 1.22, 0.36], "target": [-0.03, 1.15, -0.01]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [*liver_surface, "hepatic-veins", "inferior-vena-cava"],
+                    "opacity_by_component": {
+                        "liver-right-lobe": 25,
+                        "liver-left-lobe": 25,
+                        "liver-caudate-lobe": 25,
+                        "hepatic-veins": 80,
+                    },
+                    "selected_id": "hepatic-veins",
+                },
+            ),
+            (
+                "liver-segments",
+                {
+                    "name": "Segments I–VIII",
+                    "camera": {"position": [-0.02, 1.15, 0.44], "target": [-0.02, 1.12, 0.02]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [
+                        *liver_surface,
+                        "couinaud-segments",
+                        "hepatic-portal-vein",
+                        "hepatic-veins",
+                    ],
+                    "opacity_by_component": {
+                        "liver-right-lobe": 35,
+                        "liver-left-lobe": 35,
+                        "liver-caudate-lobe": 35,
+                        "couinaud-segments": 60,
+                    },
+                    "selected_id": "couinaud-segments",
+                },
+            ),
+            (
+                "liver-arteries",
+                {
+                    "name": "Hepatic arteries",
+                    "camera": {"position": [0.1, 1.12, 0.36], "target": [-0.02, 1.1, 0.0]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [
+                        *liver_surface,
+                        "coeliac-trunk",
+                        "common-hepatic-artery",
+                        "gastroduodenal-artery",
+                        "hepatic-artery-proper",
+                        "right-hepatic-artery",
+                        "left-hepatic-artery",
+                        "cystic-artery",
+                        "gallbladder",
+                    ],
+                    "opacity_by_component": {
+                        "liver-right-lobe": 30,
+                        "liver-left-lobe": 30,
+                        "liver-caudate-lobe": 30,
+                    },
+                    "selected_id": "hepatic-artery-proper",
+                },
+            ),
+            (
+                "liver-biliary",
+                {
+                    "name": "Biliary tree",
+                    "camera": {"position": [-0.12, 1.02, 0.32], "target": [-0.035, 1.075, 0.03]},
+                    "isolated_group": "Liver and hepatobiliary",
+                    "visible_ids": [
+                        *liver_surface,
+                        "gallbladder",
+                        "cystic-duct",
+                        "common-hepatic-duct",
+                        "common-bile-duct",
+                    ],
+                    "opacity_by_component": {
+                        "liver-right-lobe": 30,
+                        "liver-left-lobe": 30,
+                        "liver-caudate-lobe": 30,
+                    },
+                    "selected_id": "gallbladder",
+                },
+            ),
+            (
+                "liver-portal-systemic",
+                {
+                    "name": "Portal–systemic anastomoses",
+                    "camera": {"position": [0.0, 1.15, 0.7], "target": [0.0, 1.1, 0.0]},
+                    "isolated_group": "",
+                    "visible_ids": [
+                        "hepatic-portal-vein",
+                        "inferior-vena-cava",
+                        "oesophagus",
                         "stomach",
+                        "liver-right-lobe",
+                        "liver-left-lobe",
+                        "large-intestine",
+                    ],
+                    "opacity_by_component": {
+                        "liver-right-lobe": 30,
+                        "liver-left-lobe": 30,
+                        "stomach": 30,
+                        "large-intestine": 30,
+                    },
+                    "selected_id": "hepatic-portal-vein",
+                },
+            ),
+            (
+                "kidney-anterior",
+                {
+                    "name": "Kidneys anterior",
+                    "camera": {"position": [0.0, 1.06, 0.6], "target": [0.0, 1.04, -0.06]},
+                    "isolated_group": "",
+                    "visible_ids": [
+                        "kidney-right",
+                        "kidney-left",
+                        "aorta",
+                        "inferior-vena-cava",
+                        "urinary-bladder",
+                    ],
+                    "selected_id": "kidney-right",
+                },
+            ),
+            (
+                "kidney-hilum",
+                {
+                    "name": "Renal hilum",
+                    "camera": {"position": [0.18, 1.05, 0.25], "target": [-0.06, 1.035, -0.06]},
+                    "isolated_group": "",
+                    "visible_ids": [
+                        "kidney-right",
+                        "inferior-vena-cava",
+                        "aorta",
+                        "liver-right-lobe",
+                    ],
+                    "opacity_by_component": {"liver-right-lobe": 20},
+                    "selected_id": "kidney-right",
+                },
+            ),
+            (
+                "pancreas-anterior",
+                {
+                    "name": "Pancreas and duodenum",
+                    "camera": {"position": [0.03, 1.08, 0.42], "target": [0.03, 1.04, 0.0]},
+                    "isolated_group": "",
+                    "visible_ids": [
+                        "pancreas",
                         "duodenum",
+                        "hepatic-portal-vein",
+                        "common-bile-duct",
+                        "coeliac-trunk",
+                        "aorta",
+                        "stomach",
                     ],
-                    None,
-                ),
-                (
-                    StudySectionType.ARTERIAL_SUPPLY,
-                    "Oxygenated blood arrives via the proper hepatic artery from the common hepatic artery (coeliac trunk), branching into right/left hepatic and cystic arteries.",
-                    [
-                        "coeliac_trunk",
-                        "common_hepatic_artery",
-                        "proper_hepatic_artery",
-                        "cystic_artery",
-                        "ligamentum_teres",
-                    ],
-                    portal_preset,
-                ),
-                (
-                    StudySectionType.VENOUS_DRAINAGE,
-                    "Dual inflow includes the hepatic portal vein (~75% flow); venous outflow drains via right, middle, and left hepatic veins directly into the IVC.",
-                    ["hepatic_portal_vein", "inferior_vena_cava"],
-                    portal_preset,
-                ),
-                (
-                    StudySectionType.LYMPHATIC_DRAINAGE,
-                    "Superficial and deep hepatic lymphatics drain primarily to hepatic nodes at the porta hepatis, coeliac nodes, and posterior mediastinal nodes.",
-                    ["liver", "coeliac_trunk"],
-                    None,
-                ),
-                (
-                    StudySectionType.INNERVATION,
-                    "Autonomic fibres reach the liver via the hepatic plexus containing sympathetic fibres from the coeliac plexus and parasympathetic fibres from the vagus nerve.",
-                    ["vagus_nerve", "coeliac_trunk"],
-                    None,
-                ),
-                (
-                    StudySectionType.FUNCTION,
-                    "Central hub for carbohydrate/lipid/protein metabolism, bile production, plasma protein synthesis, and xenobiotic detoxification.",
-                    ["liver", "gallbladder"],
-                    None,
-                ),
-                (
-                    StudySectionType.ANATOMICAL_VARIATIONS,
-                    "Common arterial variants include a replaced right hepatic artery arising from the superior mesenteric artery (~11–15%) or replaced left hepatic artery from the left gastric artery.",
-                    ["proper_hepatic_artery", "common_hepatic_artery"],
-                    None,
-                ),
-                (
-                    StudySectionType.SURGICAL_ANATOMY_NOTES,
-                    "Educational landmark review: hepatocystic (Calot) triangle bounds the cystic artery; porta hepatis houses the portal triad (duct anterolateral, artery anteromedial, portal vein posterior). Generic reference anatomy only.",
-                    [
-                        "common_bile_duct",
-                        "proper_hepatic_artery",
-                        "hepatic_portal_vein",
-                        "cystic_artery",
-                    ],
-                    portal_preset,
-                ),
-                (
-                    StudySectionType.KEY_FACTS_SUMMARY,
-                    "Dual blood supply (~75% portal vein, ~25% hepatic artery); eight Couinaud segments; caudate lobe drains directly into IVC.",
-                    ["liver", "hepatic_portal_vein", "proper_hepatic_artery"],
-                    None,
-                ),
-                (
-                    StudySectionType.REFERENCES,
-                    "Standring S. Gray's Anatomy 42nd ed.; Moore KL. Clinically Oriented Anatomy 9th ed. (Accessed 12 Nov 2026).",
-                    [],
-                    None,
-                ),
-            ]
-            for stype, text, linked, preset in liver_sections:
-                upsert_study_section(
-                    profile=liver_profile,
-                    section_type=stype,
-                    body_text=text,
-                    linked_structure_ids=linked,
-                    view_preset=preset,
+                    "opacity_by_component": {"stomach": 25},
+                    "selected_id": "pancreas",
+                },
+            ),
+        ]
+
+        presets: dict[str, ViewPreset] = {}
+        for key, spec in specs:
+            existing = ViewPreset.objects.filter(name=spec["name"], model_asset=model_asset).first()
+            if existing:
+                presets[key] = existing
+            else:
+                presets[key] = create_view_preset(
                     actor=admin,
+                    model_asset=model_asset,
+                    **spec,
                 )
-            self._publish_profile(liver_profile, admin)
-
-        # 8-step Guided Tour on Liver (Test Plan §4, TC-17)
-        if not GuidedTour.objects.filter(
-            profile=liver_profile, state=ContentState.PUBLISHED
-        ).exists():
-            tour = create_guided_tour(
-                actor=admin,
-                profile=liver_profile,
-                title="Hepatobiliary Walkthrough",
-                description="Eight-step unscored anatomical orientation from surface landmarks through the portal triad.",
-            )
-            steps = [
-                (
-                    1,
-                    "Surface orientation",
-                    "Locate the liver beneath the right costal margin and diaphragm.",
-                    ["liver", "diaphragm"],
-                    None,
-                ),
-                (
-                    2,
-                    "Anatomical lobes",
-                    "Distinguish the right and left lobes separated by the falciform ligament.",
-                    ["liver_right_lobe", "liver_left_lobe"],
-                    None,
-                ),
-                (
-                    3,
-                    "Posterior caudate lobe",
-                    "Inspect the caudate lobe (segment I) adjacent to the inferior vena cava.",
-                    ["liver_caudate_lobe", "inferior_vena_cava"],
-                    None,
-                ),
-                (
-                    4,
-                    "Gallbladder fossa",
-                    "Locate the gallbladder nestled along the inferior visceral surface.",
-                    ["gallbladder", "liver"],
-                    None,
-                ),
-                (
-                    5,
-                    "Portal triad overview",
-                    "Isolate the hepatoduodenal ligament containing portal vein, hepatic artery, and bile duct.",
-                    ["hepatic_portal_vein", "proper_hepatic_artery", "common_bile_duct"],
-                    portal_preset,
-                ),
-                (
-                    6,
-                    "Arterial tree",
-                    "Trace the coeliac trunk to the common and proper hepatic arteries and cystic artery.",
-                    [
-                        "coeliac_trunk",
-                        "common_hepatic_artery",
-                        "proper_hepatic_artery",
-                        "cystic_artery",
-                    ],
-                    portal_preset,
-                ),
-                (
-                    7,
-                    "Posterior & inferior relations",
-                    "Review neighboring stomach, duodenum, pancreas, and right kidney.",
-                    ["stomach", "duodenum", "pancreas", "right_kidney"],
-                    None,
-                ),
-                (
-                    8,
-                    "Autonomic innervation",
-                    "Review vagal parasympathetic contributions reaching the porta hepatis.",
-                    ["vagus_nerve", "liver"],
-                    None,
-                ),
-            ]
-            for order, title, text, targets, preset in steps:
-                add_tour_step(
-                    tour=tour,
-                    order=order,
-                    title=title,
-                    text=text,
-                    target_ids=targets,
-                    view_preset=preset,
-                    actor=admin,
-                )
-            transition_guided_tour_state(
-                tour=tour,
-                target_state=ContentState.IN_REVIEW,
-                actor=admin,
-                clinical_reviewer=REVIEWER_NAME,
-                review_date=REVIEW_DATE,
-            )
-            transition_guided_tour_state(tour=tour, target_state=ContentState.APPROVED, actor=admin)
-            transition_guided_tour_state(
-                tour=tour, target_state=ContentState.PUBLISHED, actor=admin
-            )
-
-        # 2. Additional launch system profiles (AC-07), including Right Kidney with empty sections (TC-07)
-        heart_profile = self._ensure_simple_profile(
-            admin=admin,
-            structure_id="heart",
-            model_asset=full_body,
-            populate_all=True,
-            overview="Four-chambered muscular pump in the middle mediastinum.",
-        )
-        kidney_profile = self._ensure_simple_profile(
-            admin=admin,
-            structure_id="right_kidney",
-            model_asset=full_body,
-            populate_all=False,  # Deliberately leaves sections empty for FR-012 / TC-07 testing!
-            overview="Retroperitoneal bean-shaped organ situated inferior to the right lobe of the liver.",
-        )
-        lung_profile = self._ensure_simple_profile(
-            admin=admin,
-            structure_id="left_lung",
-            model_asset=full_body,
-            populate_all=True,
-            overview="Two-lobed respiratory organ in the left hemithorax.",
-        )
-        vagus_profile = self._ensure_simple_profile(
-            admin=admin,
-            structure_id="vagus_nerve",
-            model_asset=full_body,
-            populate_all=True,
-            overview="Cranial nerve X providing parasympathetic innervation to thoracic and abdominal organs.",
-        )
-
-        return {
-            "liver": liver_profile,
-            "heart": heart_profile,
-            "right_kidney": kidney_profile,
-            "left_lung": lung_profile,
-            "vagus_nerve": vagus_profile,
-        }
-
-    def _ensure_simple_profile(
-        self,
-        *,
-        admin: User,
-        structure_id: str,
-        model_asset: ModelAsset,
-        populate_all: bool,
-        overview: str,
-    ) -> OrganStudyProfile:
-        existing = OrganStudyProfile.objects.filter(
-            structure_id=structure_id, state=ContentState.PUBLISHED
-        ).first()
-        if existing:
-            return existing
-        structure = AnatomyStructure.objects.get(id=structure_id)
-        profile = create_study_profile(
-            actor=admin,
-            structure=structure,
-            model_asset=model_asset,
-            learner_level=LearnerLevel.INTERMEDIATE,
-            estimated_study_minutes=40,
-            references=DEFAULT_REFERENCES,
-        )
-        upsert_study_section(
-            profile=profile,
-            section_type=StudySectionType.OVERVIEW,
-            body_text=overview,
-            linked_structure_ids=[structure_id],
-            actor=admin,
-        )
-        if populate_all:
-            for sec in profile.sections.exclude(section_type=StudySectionType.OVERVIEW):
-                upsert_study_section(
-                    profile=profile,
-                    section_type=sec.section_type,
-                    body_text=f"Clinically reviewed educational summary for {structure.name} — {sec.get_section_type_display()}.",
-                    linked_structure_ids=[structure_id],
-                    actor=admin,
-                )
-        self._publish_profile(profile, admin)
-        return profile
+        return presets
 
     def _publish_profile(self, profile: OrganStudyProfile, admin: User) -> None:
         transition_study_profile_state(
@@ -1211,50 +658,1199 @@ class Command(BaseCommand):
             profile=profile, target_state=ContentState.PUBLISHED, actor=admin
         )
 
+    def _seed_study_profiles(
+        self,
+        admin: User,
+        fullbody: ModelAsset,
+        presets: dict[str, ViewPreset],
+    ) -> dict[str, OrganStudyProfile]:
+        # 1. Liver complete 13-section profile (version 3 so learner progress at v2 shows newer-version notice!)
+        liver_profile = OrganStudyProfile.objects.filter(
+            structure_id="liver", state=ContentState.PUBLISHED
+        ).first()
+        if not liver_profile:
+            liver = AnatomyStructure.objects.get(id="liver")
+            liver_profile = create_study_profile(
+                actor=admin,
+                structure=liver,
+                model_asset=fullbody,
+                title="Liver — complete profile",
+                subtitle="Hepar · the body's largest internal organ and gland",
+                version=3,
+                content_version="2.1",
+                learner_level=LearnerLevel.INTERMEDIATE,
+                estimated_study_minutes=60,
+                references=TEXTBOOK_REFS,
+                overview_data={
+                    "functions": [
+                        {
+                            "title": "Metabolism",
+                            "text": "Carbohydrate, lipid and protein metabolism; glycogen storage.",
+                        },
+                        {
+                            "title": "Bile production",
+                            "text": "Secretes bile for fat emulsification, stored in the gallbladder.",
+                        },
+                        {
+                            "title": "Synthesis",
+                            "text": "Produces plasma proteins such as albumin and clotting factors.",
+                        },
+                        {
+                            "title": "Detoxification",
+                            "text": "Clears drugs, toxins and bilirubin from the blood.",
+                        },
+                    ],
+                    "location": {
+                        "text": "Right upper quadrant, beneath the right dome of the diaphragm.",
+                        "region_label": "RUQ · Epigastrium",
+                    },
+                    "highlight": {
+                        "title": "Dual blood supply",
+                        "items": [
+                            {"value": "~75%", "label": "Portal vein", "tone": "default"},
+                            {"value": "~25%", "label": "Hepatic artery", "tone": "accent"},
+                        ],
+                    },
+                },
+                surroundings=[
+                    {"aspect": "Anterior", "text": "Diaphragm, anterior abdominal wall"},
+                    {"aspect": "Posterior", "text": "IVC, right kidney, right suprarenal gland"},
+                    {"aspect": "Inferior", "text": "Gallbladder, duodenum, hepatic flexure"},
+                    {"aspect": "Left", "text": "Stomach, oesophagus"},
+                ],
+                layers=[
+                    {"label": "Liver surface", "group_name": "Liver surface", "color": "surface"},
+                    {
+                        "label": "Couinaud segments",
+                        "group_name": "Couinaud segments",
+                        "color": "couinaud",
+                    },
+                    {
+                        "label": "Hepatic arteries",
+                        "group_name": "Hepatic arteries",
+                        "color": "artery",
+                    },
+                    {"label": "Portal vein", "group_name": "Portal vein", "color": "portal"},
+                    {"label": "Hepatic veins", "group_name": "Hepatic veins", "color": "hepvein"},
+                    {"label": "Biliary tree", "group_name": "Biliary tree", "color": "biliary"},
+                    {"label": "Hepatic plexus", "group_name": None, "color": "nerve"},
+                ],
+                hotspot_ids=[
+                    "falciform-ligament",
+                    "liver-right-lobe",
+                    "liver-left-lobe",
+                    "gallbladder",
+                ],
+            )
+
+            liver_sections: list[
+                tuple[str, str, list[dict[str, Any]], list[str], str | None, list[dict[str, Any]]]
+            ] = [
+                (
+                    StudySectionType.OVERVIEW,
+                    "The liver (hepar) is the largest internal organ and gland, weighing about 1.5 kg in adults.",
+                    [
+                        _p(
+                            _t("The "),
+                            _ref("liver", "liver"),
+                            _t(
+                                " (hepar) is the largest internal organ and the largest gland in the body, weighing about 1.5 kg in adults. It sits in the right upper quadrant under the "
+                            ),
+                            _ref("diaphragm", "diaphragm"),
+                            _t(
+                                ", receives a dual blood supply, and drains bile to the duodenum through the biliary tree."
+                            ),
+                        ),
+                        _facts(
+                            ("System", "Digestive (accessory organ)"),
+                            ("Region", "Right upper quadrant · epigastrium"),
+                            ("Average mass", "≈1.5 kg (adult)"),
+                        ),
+                    ],
+                    ["liver", "diaphragm"],
+                    "liver-anterior",
+                    [],
+                ),
+                (
+                    StudySectionType.LOCATION_AND_SURFACE_ANATOMY,
+                    "The liver occupies the right hypochondrium and epigastrium beneath the right costal margin.",
+                    [
+                        _p(
+                            _t(
+                                "The liver occupies the right hypochondrium and epigastrium and extends into the left hypochondrium. Most of it lies under cover of the right ribs and costal cartilages; it moves down with the "
+                            ),
+                            _ref("diaphragm", "diaphragm"),
+                            _t(" on inspiration."),
+                        ),
+                        _list(
+                            [
+                                _t(
+                                    "Upper border: about the 5th rib / intercostal space in the right midclavicular line."
+                                )
+                            ],
+                            [
+                                _t(
+                                    "Inferior border: follows the right costal margin, crossing the epigastrium to the left."
+                                )
+                            ],
+                            [
+                                _t("Fundus of the "),
+                                _ref("gallbladder", "gallbladder"),
+                                _t(": near the tip of the right 9th costal cartilage."),
+                            ],
+                        ),
+                    ],
+                    ["diaphragm", "gallbladder"],
+                    "liver-anterior",
+                    [],
+                ),
+                (
+                    StudySectionType.PARTS_AND_SUBDIVISIONS,
+                    "Anatomically divided into right, left, caudate, and quadrate lobes; functionally into eight Couinaud segments.",
+                    [
+                        _p(
+                            _t("Anatomically the liver has a "),
+                            _ref("liver-right-lobe", "right lobe"),
+                            _t(" and a "),
+                            _ref("liver-left-lobe", "left lobe"),
+                            _t(", separated anteriorly by the "),
+                            _ref("falciform-ligament", "falciform ligament"),
+                            _t(". The visceral surface also shows the "),
+                            _ref("liver-caudate-lobe", "caudate lobe"),
+                            _t(" and the "),
+                            _ref("liver-quadrate-lobe", "quadrate lobe"),
+                            _t(" on either side of the "),
+                            _ref("porta-hepatis", "porta hepatis"),
+                            _t("."),
+                        ),
+                        _p(
+                            _t("Functionally it is divided into eight "),
+                            _ref("couinaud-segments", "Couinaud segments"),
+                            _t(", each with its own portal pedicle and hepatic venous drainage."),
+                        ),
+                        _facts(
+                            ("Surfaces", "Diaphragmatic, visceral"),
+                            ("Peritoneum-free", "Bare area, gallbladder fossa, porta hepatis"),
+                        ),
+                    ],
+                    [
+                        "liver-right-lobe",
+                        "liver-left-lobe",
+                        "falciform-ligament",
+                        "liver-caudate-lobe",
+                        "liver-quadrate-lobe",
+                        "porta-hepatis",
+                        "couinaud-segments",
+                    ],
+                    "liver-visceral",
+                    [],
+                ),
+                (
+                    StudySectionType.RELATIONS,
+                    "Anteriorly contacts diaphragm; posteriorly IVC and right kidney; inferiorly gallbladder, duodenum, and stomach.",
+                    [
+                        _callouts(
+                            (
+                                "Anterior",
+                                [_ref("diaphragm", "Diaphragm"), _t(", anterior abdominal wall.")],
+                            ),
+                            (
+                                "Posterior",
+                                [
+                                    _ref("inferior-vena-cava", "IVC"),
+                                    _t(", "),
+                                    _ref("kidney-right", "right kidney"),
+                                    _t(", right suprarenal gland, "),
+                                    _ref("oesophagus", "oesophagus"),
+                                    _t(" (left lobe)."),
+                                ],
+                            ),
+                            (
+                                "Inferior (visceral)",
+                                [
+                                    _ref("gallbladder", "Gallbladder"),
+                                    _t(", "),
+                                    _ref("duodenum", "duodenum"),
+                                    _t(", hepatic flexure of the colon, "),
+                                    _ref("stomach", "stomach"),
+                                    _t("."),
+                                ],
+                            ),
+                            (
+                                "Peritoneal attachments",
+                                [
+                                    _ref("falciform-ligament", "Falciform"),
+                                    _t(", coronary and triangular ligaments; the "),
+                                    _ref("bare-area-of-liver", "bare area"),
+                                    _t(" lies directly on the diaphragm."),
+                                ],
+                            ),
+                        )
+                    ],
+                    [
+                        "diaphragm",
+                        "inferior-vena-cava",
+                        "kidney-right",
+                        "oesophagus",
+                        "gallbladder",
+                        "duodenum",
+                        "stomach",
+                        "falciform-ligament",
+                        "bare-area-of-liver",
+                    ],
+                    "liver-visceral",
+                    [],
+                ),
+                (
+                    StudySectionType.ARTERIAL_SUPPLY,
+                    "Oxygenated blood arrives via the proper hepatic artery from the common hepatic artery (coeliac trunk).",
+                    [
+                        _p(
+                            _t("The liver receives oxygenated blood from the "),
+                            _ref("hepatic-artery-proper", "proper hepatic artery"),
+                            _t(", a continuation of the "),
+                            _ref("common-hepatic-artery", "common hepatic artery"),
+                            _t(
+                                " from the coeliac trunk. At the porta hepatis it divides into right and left hepatic arteries."
+                            ),
+                        ),
+                        {
+                            "type": "branching",
+                            "title": "Branching pattern",
+                            "nodes": [
+                                {
+                                    "anatomy_id": "coeliac-trunk",
+                                    "label": "Coeliac trunk",
+                                    "children": [
+                                        {
+                                            "anatomy_id": "common-hepatic-artery",
+                                            "label": "Common hepatic artery",
+                                            "children": [
+                                                {
+                                                    "anatomy_id": "gastroduodenal-artery",
+                                                    "label": "Gastroduodenal artery",
+                                                    "children": [],
+                                                },
+                                                {
+                                                    "anatomy_id": "hepatic-artery-proper",
+                                                    "label": "Proper hepatic artery",
+                                                    "children": [
+                                                        {
+                                                            "anatomy_id": "right-hepatic-artery",
+                                                            "label": "Right hepatic artery",
+                                                            "children": [
+                                                                {
+                                                                    "anatomy_id": "cystic-artery",
+                                                                    "label": "Cystic artery",
+                                                                    "children": [],
+                                                                }
+                                                            ],
+                                                        },
+                                                        {
+                                                            "anatomy_id": "left-hepatic-artery",
+                                                            "label": "Left hepatic artery",
+                                                            "children": [],
+                                                        },
+                                                    ],
+                                                },
+                                            ],
+                                        }
+                                    ],
+                                }
+                            ],
+                        },
+                        _callouts(
+                            (
+                                "Territory",
+                                [
+                                    _t(
+                                        "Right hepatic artery → segments V–VIII. Left hepatic artery → segments II–IV. Caudate lobe (I) receives branches from both."
+                                    )
+                                ],
+                            ),
+                            (
+                                "Common variation",
+                                [
+                                    _t("A replaced right hepatic artery may arise from the "),
+                                    _ref(
+                                        "superior-mesenteric-artery", "superior mesenteric artery"
+                                    ),
+                                    _t(". See section 10 for sourced frequencies."),
+                                ],
+                            ),
+                        ),
+                    ],
+                    [
+                        "coeliac-trunk",
+                        "common-hepatic-artery",
+                        "gastroduodenal-artery",
+                        "hepatic-artery-proper",
+                        "right-hepatic-artery",
+                        "left-hepatic-artery",
+                        "cystic-artery",
+                        "superior-mesenteric-artery",
+                    ],
+                    "liver-arteries",
+                    [],
+                ),
+                (
+                    StudySectionType.VENOUS_DRAINAGE,
+                    "Hepatic portal vein supplies ~75% inflow; right, middle, and left hepatic veins drain directly to the IVC.",
+                    [
+                        _p(
+                            _t("The right, middle and left "),
+                            _ref("hepatic-veins", "hepatic veins"),
+                            _t(" drain the liver into the "),
+                            _ref("inferior-vena-cava", "inferior vena cava"),
+                            _t(" just below the diaphragm."),
+                        ),
+                        _p(
+                            _t("Inflow (≈75% of hepatic blood flow) arrives through the "),
+                            _ref("hepatic-portal-vein", "hepatic portal vein"),
+                            _t(", formed behind the pancreatic neck by the "),
+                            _ref("superior-mesenteric-vein", "superior mesenteric"),
+                            _t(" and "),
+                            _ref("splenic-vein", "splenic"),
+                            _t(" veins."),
+                        ),
+                    ],
+                    [
+                        "hepatic-veins",
+                        "inferior-vena-cava",
+                        "hepatic-portal-vein",
+                        "superior-mesenteric-vein",
+                        "splenic-vein",
+                    ],
+                    "liver-hepatic-veins",
+                    [],
+                ),
+                (
+                    StudySectionType.LYMPHATIC_DRAINAGE,
+                    "Most hepatic lymph drains to nodes at the porta hepatis, coeliac nodes, and posterior mediastinal nodes.",
+                    [
+                        _p(
+                            _t("Most hepatic lymph passes to nodes at the "),
+                            _ref("porta-hepatis", "porta hepatis"),
+                            _t(", then to the coeliac nodes and the cisterna chyli."),
+                        ),
+                        _p(
+                            _t("Lymph from the "),
+                            _ref("bare-area-of-liver", "bare area"),
+                            _t(
+                                " can pass through the diaphragm to phrenic and posterior mediastinal nodes."
+                            ),
+                        ),
+                    ],
+                    ["porta-hepatis", "bare-area-of-liver"],
+                    None,
+                    [],
+                ),
+                (
+                    StudySectionType.INNERVATION,
+                    "Autonomic innervation via the hepatic plexus (coeliac plexus sympathetic + hepatic branch of vagus).",
+                    [
+                        _p(
+                            _t("The "),
+                            _ref("hepatic-plexus", "hepatic plexus"),
+                            _t(", derived from the "),
+                            _ref("coeliac-plexus", "coeliac plexus"),
+                            _t(
+                                ", accompanies the hepatic artery and portal vein with parasympathetic fibres from the "
+                            ),
+                            _ref("hepatic-branch-of-vagus", "hepatic branch of the vagus"),
+                            _t("."),
+                        ),
+                        _p(
+                            _t(
+                                "Irritation of diaphragmatic peritoneum may be referred to the right shoulder via the "
+                            ),
+                            _ref("phrenic-nerve", "phrenic nerve"),
+                            _t(" (C3–C5)."),
+                        ),
+                    ],
+                    [
+                        "hepatic-plexus",
+                        "coeliac-plexus",
+                        "hepatic-branch-of-vagus",
+                        "phrenic-nerve",
+                    ],
+                    None,
+                    [],
+                ),
+                (
+                    StudySectionType.FUNCTION,
+                    "Metabolism, bile production, plasma protein synthesis, detoxification, and vitamin/iron storage.",
+                    [
+                        _list(
+                            [
+                                _t(
+                                    "Metabolism of carbohydrate, lipid and protein; glycogen storage."
+                                )
+                            ],
+                            [
+                                _t("Bile production for fat emulsification, stored in the "),
+                                _ref("gallbladder", "gallbladder"),
+                                _t("."),
+                            ],
+                            [
+                                _t(
+                                    "Synthesis of plasma proteins such as albumin and clotting factors."
+                                )
+                            ],
+                            [_t("Detoxification of drugs and toxins; conjugation of bilirubin.")],
+                            [_t("Storage of vitamins (A, D, B12) and iron.")],
+                        )
+                    ],
+                    ["gallbladder"],
+                    None,
+                    [],
+                ),
+                (
+                    StudySectionType.ANATOMICAL_VARIATIONS,
+                    "Replaced or accessory right hepatic artery from SMA (~10%) and left hepatic artery from LGA (~10%).",
+                    [
+                        _p(
+                            _t(
+                                "Hepatic arterial anatomy is variable. In a large donor series, roughly three in four people had the conventional pattern."
+                            )
+                        ),
+                        _list(
+                            [
+                                _t("Replaced or accessory right hepatic artery from the "),
+                                _ref("superior-mesenteric-artery", "SMA"),
+                                _t(": about 1 in 10."),
+                            ],
+                            [
+                                _t("Replaced or accessory left hepatic artery from the "),
+                                _ref("left-gastric-artery", "left gastric artery"),
+                                _t(": about 1 in 10."),
+                            ],
+                            [
+                                _t(
+                                    "Riedel's lobe: a tongue-like inferior projection of the right lobe."
+                                )
+                            ],
+                        ),
+                    ],
+                    ["superior-mesenteric-artery", "left-gastric-artery"],
+                    None,
+                    [
+                        {
+                            "citation": "Hiatt JR, Gabbay J, Busuttil RW. Ann Surg. 1994;220(1):50–52.",
+                            "edition": "",
+                            "accessed_at": "2026-11-12",
+                        }
+                    ],
+                ),
+                (
+                    StudySectionType.SURGICAL_ANATOMY_NOTES,
+                    "Generic landmarks for review only: portal triad in hepatoduodenal ligament and hepatocystic triangle.",
+                    [
+                        _p(
+                            _t(
+                                "Generic landmarks for review only. The hepatoduodenal ligament carries the portal triad: "
+                            ),
+                            _ref("hepatic-portal-vein", "portal vein"),
+                            _t(" posteriorly, "),
+                            _ref("hepatic-artery-proper", "hepatic artery"),
+                            _t(" anteromedially and "),
+                            _ref("common-bile-duct", "bile duct"),
+                            _t(" anterolaterally."),
+                        ),
+                        _callouts(
+                            (
+                                "Hepatocystic triangle",
+                                [
+                                    _t("Bounded by the "),
+                                    _ref("cystic-duct", "cystic duct"),
+                                    _t(", "),
+                                    _ref("common-hepatic-duct", "common hepatic duct"),
+                                    _t(" and inferior liver edge; usually contains the "),
+                                    _ref("cystic-artery", "cystic artery"),
+                                    _t("."),
+                                ],
+                            ),
+                            (
+                                "Structures at risk",
+                                [
+                                    _ref("right-hepatic-artery", "Right hepatic artery"),
+                                    _t(
+                                        " and variant arteries near the triangle; a replaced RHA typically runs behind the portal vein."
+                                    ),
+                                ],
+                            ),
+                        ),
+                    ],
+                    [
+                        "hepatic-portal-vein",
+                        "hepatic-artery-proper",
+                        "common-bile-duct",
+                        "cystic-duct",
+                        "common-hepatic-duct",
+                        "cystic-artery",
+                        "right-hepatic-artery",
+                    ],
+                    "liver-portal-triad",
+                    [],
+                ),
+                (
+                    StudySectionType.KEY_FACTS_SUMMARY,
+                    "Largest internal organ (~1.5 kg); dual supply (~75% portal vein, ~25% hepatic artery); eight Couinaud segments.",
+                    [
+                        _list(
+                            [_t("Largest internal organ and gland, ≈1.5 kg.")],
+                            [_t("Dual supply: portal vein ≈75%, hepatic artery ≈25% of flow.")],
+                            [
+                                _t(
+                                    "Eight Couinaud segments; Cantlie's line divides functional right and left."
+                                )
+                            ],
+                            [
+                                _t(
+                                    "Portal triad in the hepatoduodenal ligament; hepatic veins drain to the IVC."
+                                )
+                            ],
+                            [_t("Bare area contacts the diaphragm without peritoneum.")],
+                        )
+                    ],
+                    [],
+                    None,
+                    [],
+                ),
+                (
+                    StudySectionType.REFERENCES,
+                    "Sources supporting this content set, with edition and access date.",
+                    [_p(_t("Sources supporting this content set, with edition and access date."))],
+                    [],
+                    None,
+                    [
+                        *TEXTBOOK_REFS,
+                        {
+                            "citation": "Couinaud C. Le foie: études anatomiques et chirurgicales.",
+                            "edition": "Masson, 1957",
+                            "accessed_at": "2026-11-12",
+                        },
+                    ],
+                ),
+            ]
+            for stype, text, blocks, linked, preset_key, refs in liver_sections:
+                upsert_study_section(
+                    profile=liver_profile,
+                    section_type=stype,
+                    body_text=text,
+                    blocks=blocks,
+                    linked_structure_ids=linked,
+                    view_preset=presets[preset_key] if preset_key else None,
+                    references=refs,
+                    actor=admin,
+                )
+            self._publish_profile(liver_profile, admin)
+
+        # Additional organ profiles (Heart full; Right kidney partial with FR-012 empty sections; Stomach; Left lung; Gallbladder; Pancreas)
+        profiles: dict[str, OrganStudyProfile] = {"liver": liver_profile}
+        secondary_specs = [
+            (
+                "heart",
+                "Heart — complete profile",
+                "Cor · the four-chambered pump of the circulation",
+                2,
+                70,
+                True,
+                "Middle mediastinum, behind the sternum, resting on the diaphragm.",
+                "Thorax · Mediastinum",
+            ),
+            (
+                "kidney-right",
+                "Right kidney — study profile",
+                "Ren dexter · retroperitoneal excretory organ",
+                1,
+                45,
+                False,
+                "Retroperitoneal on the posterior abdominal wall (T12–L3).",
+                "Abdomen · Retroperitoneum",
+            ),
+            (
+                "stomach",
+                "Stomach — study profile",
+                "Gaster · muscular reservoir between oesophagus and duodenum",
+                1,
+                40,
+                False,
+                "Left upper quadrant and epigastrium beneath the diaphragm.",
+                "LUQ · Epigastrium",
+            ),
+            (
+                "lung-left",
+                "Left lung — study profile",
+                "Pulmo sinister · two-lobed respiratory organ",
+                1,
+                45,
+                True,
+                "Left pleural cavity within the thoracic cage.",
+                "Thorax · Left pleural cavity",
+            ),
+            (
+                "gallbladder",
+                "Gallbladder — study profile",
+                "Vesica biliaris · bile storage reservoir",
+                1,
+                30,
+                False,
+                "Gallbladder fossa on the visceral surface of the liver.",
+                "Abdomen · RUQ",
+            ),
+            (
+                "pancreas",
+                "Pancreas — study profile",
+                "Retroperitoneal exocrine and endocrine gland",
+                1,
+                45,
+                False,
+                "Across the posterior abdominal wall at L1–L2.",
+                "Abdomen · Retroperitoneum",
+            ),
+        ]
+        for sid, title, subtitle, ver, mins, full, loc_text, region_label in secondary_specs:
+            existing = OrganStudyProfile.objects.filter(
+                structure_id=sid, state=ContentState.PUBLISHED
+            ).first()
+            if existing:
+                profiles[sid] = existing
+                continue
+            struct = AnatomyStructure.objects.get(id=sid)
+            prof = create_study_profile(
+                actor=admin,
+                structure=struct,
+                model_asset=fullbody,
+                title=title,
+                subtitle=subtitle,
+                version=ver,
+                content_version="2.1",
+                learner_level=LearnerLevel.INTERMEDIATE,
+                estimated_study_minutes=mins,
+                references=TEXTBOOK_REFS,
+                overview_data={
+                    "functions": [
+                        {"title": "Function", "text": struct.function or struct.description}
+                    ],
+                    "location": {"text": loc_text, "region_label": region_label},
+                    "highlight": None,
+                },
+            )
+            upsert_study_section(
+                profile=prof,
+                section_type=StudySectionType.OVERVIEW,
+                body_text=struct.description,
+                blocks=[_p(_t(struct.description))],
+                linked_structure_ids=[sid],
+                actor=admin,
+            )
+            upsert_study_section(
+                profile=prof,
+                section_type=StudySectionType.REFERENCES,
+                body_text="Standard anatomical textbook references.",
+                blocks=[_p(_t("Sources supporting this content set."))],
+                references=TEXTBOOK_REFS,
+                actor=admin,
+            )
+            if full:
+                for sec in prof.sections.exclude(
+                    section_type__in=[StudySectionType.OVERVIEW, StudySectionType.REFERENCES]
+                ):
+                    text = f"Clinically reviewed educational summary for {struct.name} — {sec.get_section_type_display()}."
+                    upsert_study_section(
+                        profile=prof,
+                        section_type=sec.section_type,
+                        body_text=text,
+                        blocks=[_p(_t(text))],
+                        linked_structure_ids=[sid],
+                        actor=admin,
+                    )
+            self._publish_profile(prof, admin)
+            profiles[sid] = prof
+
+        return profiles
+
+    def _seed_guided_tours(
+        self,
+        admin: User,
+        profiles: dict[str, OrganStudyProfile],
+        presets: dict[str, ViewPreset],
+    ) -> dict[str, GuidedTour]:
+        tours: dict[str, GuidedTour] = {}
+        tours_spec = [
+            (
+                "liver",
+                "Hepatobiliary walkthrough",
+                "The liver, from surface to porta hepatis",
+                "Surface landmarks → lobes → relations → vessels → nerves. Eight steps, exit at any time.",
+                2,
+                15,
+                [
+                    (
+                        1,
+                        "Surface landmarks",
+                        "Start with the diaphragmatic surface: a large right lobe and a smaller, flatter left lobe beneath the diaphragm.",
+                        ["liver-right-lobe", "liver-left-lobe"],
+                        "liver-anterior",
+                    ),
+                    (
+                        2,
+                        "Lobes on the visceral surface",
+                        "Turn to the visceral surface to find the caudate lobe beside the IVC.",
+                        ["liver-caudate-lobe", "liver-right-lobe", "liver-left-lobe"],
+                        "liver-visceral",
+                    ),
+                    (
+                        3,
+                        "Falciform ligament",
+                        "The falciform ligament marks the anatomical boundary between right and left lobes anteriorly.",
+                        ["falciform-ligament"],
+                        "liver-anterior",
+                    ),
+                    (
+                        4,
+                        "Portal triad at the porta hepatis",
+                        "Portal vein posteriorly, hepatic artery anteromedially and bile duct anterolaterally enter or leave at the porta hepatis.",
+                        ["hepatic-portal-vein", "hepatic-artery-proper", "common-bile-duct"],
+                        "liver-portal-triad",
+                    ),
+                    (
+                        5,
+                        "Arterial supply",
+                        "Follow the coeliac trunk to the common hepatic artery, then the proper hepatic artery and its right and left branches.",
+                        [
+                            "coeliac-trunk",
+                            "common-hepatic-artery",
+                            "hepatic-artery-proper",
+                            "right-hepatic-artery",
+                            "left-hepatic-artery",
+                        ],
+                        "liver-arteries",
+                    ),
+                    (
+                        6,
+                        "Hepatic veins to the IVC",
+                        "Three hepatic veins drain into the inferior vena cava just below the diaphragm.",
+                        ["hepatic-veins", "inferior-vena-cava"],
+                        "liver-hepatic-veins",
+                    ),
+                    (
+                        7,
+                        "Biliary tree",
+                        "The cystic duct joins the common hepatic duct to form the common bile duct.",
+                        ["gallbladder", "cystic-duct", "common-hepatic-duct", "common-bile-duct"],
+                        "liver-biliary",
+                    ),
+                    (
+                        8,
+                        "Innervation",
+                        "The hepatic plexus follows the hepatic artery. It is described here but is not separately modelled in this asset.",
+                        ["hepatic-plexus"],
+                        None,
+                    ),
+                ],
+            ),
+            (
+                "kidney-right",
+                "Kidney and renal hilum",
+                "The kidney, from surface to hilum",
+                "Position → relations → hilum. Seven steps, exit at any time.",
+                1,
+                12,
+                [
+                    (
+                        1,
+                        "Position",
+                        "Both kidneys lie retroperitoneally; the right is usually slightly lower.",
+                        ["kidney-right", "kidney-left"],
+                        "kidney-anterior",
+                    ),
+                    (
+                        2,
+                        "Right kidney",
+                        "The right kidney sits behind the liver and duodenum.",
+                        ["kidney-right"],
+                        "kidney-anterior",
+                    ),
+                    (
+                        3,
+                        "Great vessels",
+                        "The aorta and IVC run between the kidneys.",
+                        ["aorta", "inferior-vena-cava"],
+                        "kidney-anterior",
+                    ),
+                    (
+                        4,
+                        "Renal hilum",
+                        "At the hilum, from front to back: renal vein, renal artery, renal pelvis.",
+                        ["renal-hilum"],
+                        "kidney-hilum",
+                    ),
+                    (
+                        5,
+                        "Renal artery",
+                        "Arises from the lateral aorta at about L1–L2.",
+                        ["renal-artery"],
+                        "kidney-hilum",
+                    ),
+                    (
+                        6,
+                        "Relation to the liver",
+                        "The right kidney lies posterior to the liver.",
+                        ["kidney-right", "liver-right-lobe"],
+                        "kidney-hilum",
+                    ),
+                    (
+                        7,
+                        "Bladder",
+                        "Urine passes down the ureters to the bladder in the pelvis.",
+                        ["urinary-bladder"],
+                        "kidney-anterior",
+                    ),
+                ],
+            ),
+            (
+                "pancreas",
+                "Pancreas — guided tour",
+                "The pancreas and its neighbours",
+                "Head → neck → body → tail → vessels. Nine steps, exit at any time.",
+                1,
+                14,
+                [
+                    (
+                        1,
+                        "Overview",
+                        "The pancreas lies across the posterior abdominal wall.",
+                        ["pancreas"],
+                        "pancreas-anterior",
+                    ),
+                    (
+                        2,
+                        "Head in the duodenal curve",
+                        "The head sits within the C-shaped duodenum.",
+                        ["pancreas", "duodenum"],
+                        "pancreas-anterior",
+                    ),
+                    (
+                        3,
+                        "Bile duct",
+                        "The common bile duct passes behind or through the pancreatic head.",
+                        ["common-bile-duct"],
+                        "pancreas-anterior",
+                    ),
+                    (
+                        4,
+                        "Neck and portal vein",
+                        "The portal vein forms behind the neck.",
+                        ["hepatic-portal-vein"],
+                        "pancreas-anterior",
+                    ),
+                    (
+                        5,
+                        "Superior mesenteric vein",
+                        "One of the two tributaries forming the portal vein.",
+                        ["superior-mesenteric-vein"],
+                        None,
+                    ),
+                    (
+                        6,
+                        "Splenic vein",
+                        "Runs behind the body of the pancreas.",
+                        ["splenic-vein"],
+                        None,
+                    ),
+                    (
+                        7,
+                        "Coeliac trunk",
+                        "Lies just above the upper border of the pancreas.",
+                        ["coeliac-trunk"],
+                        "pancreas-anterior",
+                    ),
+                    (
+                        8,
+                        "Stomach",
+                        "The stomach lies anterior, separated by the lesser sac.",
+                        ["stomach"],
+                        "pancreas-anterior",
+                    ),
+                    (
+                        9,
+                        "Aorta",
+                        "The aorta lies posterior to the pancreas.",
+                        ["aorta"],
+                        "pancreas-anterior",
+                    ),
+                ],
+            ),
+        ]
+
+        for key, title, headline, desc, ver, mins, steps in tours_spec:
+            profile = profiles[key]
+            existing = GuidedTour.objects.filter(
+                profile=profile, state=ContentState.PUBLISHED
+            ).first()
+            if existing:
+                tours[key] = existing
+                continue
+            tour = create_guided_tour(
+                actor=admin,
+                profile=profile,
+                title=title,
+                headline=headline,
+                description=desc,
+                version=ver,
+                estimated_minutes=mins,
+            )
+            for order, stitle, stext, targets, pkey in steps:
+                add_tour_step(
+                    tour=tour,
+                    order=order,
+                    title=stitle,
+                    text=stext,
+                    target_ids=targets,
+                    view_preset=presets[pkey] if pkey else None,
+                    actor=admin,
+                )
+            transition_guided_tour_state(
+                tour=tour,
+                target_state=ContentState.IN_REVIEW,
+                actor=admin,
+                clinical_reviewer=REVIEWER_NAME,
+                review_date=REVIEW_DATE,
+            )
+            transition_guided_tour_state(tour=tour, target_state=ContentState.APPROVED, actor=admin)
+            transition_guided_tour_state(
+                tour=tour, target_state=ContentState.PUBLISHED, actor=admin
+            )
+            tours[key] = tour
+
+        return tours
+
+    def _seed_learning_resources(
+        self,
+        profiles: dict[str, OrganStudyProfile],
+        tours: dict[str, GuidedTour],
+        presets: dict[str, ViewPreset],
+    ) -> None:
+        specs = [
+            (
+                1,
+                LearningResourceKind.STUDY_GUIDE,
+                "Liver — complete profile",
+                "13 sections · Intermediate · ~60 min",
+                "liver",
+                profiles["liver"],
+                None,
+                None,
+            ),
+            (
+                2,
+                LearningResourceKind.GUIDED_TOUR,
+                "Hepatobiliary walkthrough",
+                "8 steps · Unscored · ~15 min",
+                "liver",
+                None,
+                tours["liver"],
+                None,
+            ),
+            (
+                3,
+                LearningResourceKind.DIAGRAM,
+                "Couinaud segments",
+                "Anterior and visceral views",
+                "liver",
+                None,
+                None,
+                presets["liver-segments"],
+            ),
+            (
+                4,
+                LearningResourceKind.STUDY_GUIDE,
+                "Heart — complete profile",
+                "13 sections · Intermediate · ~70 min",
+                "heart",
+                profiles["heart"],
+                None,
+                None,
+            ),
+            (
+                5,
+                LearningResourceKind.GUIDED_TOUR,
+                "Kidney and renal hilum",
+                "7 steps · Unscored · ~12 min",
+                "kidney-right",
+                None,
+                tours["kidney-right"],
+                None,
+            ),
+            (
+                6,
+                LearningResourceKind.DIAGRAM,
+                "Portal–systemic anastomoses",
+                "Labelled schematic",
+                "liver",
+                None,
+                None,
+                presets["liver-portal-systemic"],
+            ),
+        ]
+        for order, kind, title, meta, sid, prof, tour, preset in specs:
+            LearningResource.objects.update_or_create(
+                title=title,
+                defaults={
+                    "kind": kind,
+                    "meta": meta,
+                    "structure_id": sid,
+                    "profile": prof,
+                    "tour": tour,
+                    "preset": preset,
+                    "display_order": order,
+                },
+            )
+
     def _seed_learner_activity(
         self,
         users: dict[str, User],
-        profiles_map: dict[str, OrganStudyProfile],
+        profiles: dict[str, OrganStudyProfile],
+        tours: dict[str, GuidedTour],
     ) -> None:
-        learner = users["learner_progress"]
         educator = users["educator"]
-        liver_profile = profiles_map["liver"]
-        heart_profile = profiles_map["heart"]
-        kidney_profile = profiles_map["right_kidney"]
+        now = timezone.now()
+        today = timezone.localdate()
 
-        # 8 / 13 sections reviewed on Liver -> 62% (TC-18 & Dashboard UI)
-        liver_eight = [str(s.id) for s in liver_profile.sections.order_by("order")[:8]]
-        upsert_study_progress(
-            user=learner,
-            profile_id=str(liver_profile.id),
-            reviewed_section_ids=liver_eight,
-            profile_version=liver_profile.version,
-        )
-        # 13 / 13 on Heart -> 100%
-        heart_all = [str(s.id) for s in heart_profile.sections.order_by("order")]
-        upsert_study_progress(
-            user=learner,
-            profile_id=str(heart_profile.id),
-            reviewed_section_ids=heart_all,
-            profile_version=heart_profile.version,
-        )
+        liver_p = profiles["liver"]
+        heart_p = profiles["heart"]
+        kidney_p = profiles["kidney-right"]
+        stomach_p = profiles["stomach"]
+        lung_p = profiles["lung-left"]
+        gb_p = profiles["gallbladder"]
+        pancreas_tour = tours["pancreas"]
 
-        create_bookmark(user=learner, structure_id="liver")
-        create_bookmark(user=learner, structure_id="hepatic_portal_vein")
+        liver_secs = [str(s.id) for s in liver_p.sections.order_by("order")]
+        heart_secs = [str(s.id) for s in heart_p.sections.order_by("order")]
+        kidney_secs = [str(s.id) for s in kidney_p.sections.order_by("order")]
+        stomach_secs = [str(s.id) for s in stomach_p.sections.order_by("order")]
+        lung_secs = [str(s.id) for s in lung_p.sections.order_by("order")]
+        gb_secs = [str(s.id) for s in gb_p.sections.order_by("order")]
 
-        if not learner.study_notes.filter(structure_id="liver").exists():
-            create_study_note(
-                user=learner,
-                structure_id="liver",
-                note_text="Review bare area relations and hepatocystic triangle landmarks before anatomy lab.",
-            )
+        for learner in (users["demo_learner"], users["learner_progress"]):
+            # Seed Liver at profile_version=2 while v3 is published -> demonstrates §6.4 newer-version banner!
+            progress_rows = [
+                (liver_p, 2, liver_secs[:8], now - timedelta(hours=2)),
+                (heart_p, heart_p.version, heart_secs[:13], now - timedelta(days=1)),
+                (kidney_p, kidney_p.version, kidney_secs[:5], now - timedelta(days=2)),
+                (stomach_p, stomach_p.version, stomach_secs[:3], now - timedelta(days=6)),
+                (lung_p, lung_p.version, lung_secs[:10], now - timedelta(days=9)),
+                (gb_p, gb_p.version, gb_secs[:3], now - timedelta(days=12)),
+            ]
+            for prof, ver, sec_ids, opened in progress_rows:
+                StudyProgress.objects.update_or_create(
+                    user=learner,
+                    profile=prof,
+                    defaults={
+                        "profile_version": ver,
+                        "reviewed_section_ids": sec_ids,
+                        "last_opened": opened,
+                    },
+                )
 
-        if not EducatorRecommendation.objects.filter(
-            educator=educator, learner=learner, study_profile=kidney_profile
-        ).exists():
-            create_educator_recommendation(
-                educator=educator,
-                learner=learner,
-                study_profile=kidney_profile,
-                note="Review right kidney posterior abdominal wall relations before seminar.",
-            )
+            for sid in (
+                "liver",
+                "hepatic-portal-vein",
+                "left-anterior-descending-artery",
+                "renal-hilum",
+                "cystic-artery",
+                "hepatic-branch-of-vagus",
+            ):
+                create_bookmark(user=learner, structure_id=sid)
+
+            if not learner.study_notes.exists():
+                create_study_note(
+                    user=learner,
+                    structure_id="liver",
+                    note_text="Check for replaced RHA behind the portal vein before reviewing the hepatocystic triangle.",
+                )
+                create_study_note(
+                    user=learner,
+                    structure_id="hepatic-portal-vein",
+                    note_text="Formed by SMV + splenic vein behind pancreatic neck.",
+                )
+                create_study_note(
+                    user=learner,
+                    structure_id="renal-hilum",
+                    note_text="Order front to back: vein, artery, pelvis.",
+                )
+
+            if not learner.activities.exists():
+                UserActivity.objects.bulk_create(
+                    [
+                        UserActivity(
+                            user=learner,
+                            kind=ActivityKind.STUDIED,
+                            title="Liver · Arterial supply",
+                            detail="Studied · Marked reviewed",
+                            occurred_at=now - timedelta(hours=1),
+                            target_type=ActivityTargetType.PROFILE_SECTION,
+                            target_id=str(liver_p.id),
+                            target_section_id=liver_secs[4],
+                        ),
+                        UserActivity(
+                            user=learner,
+                            kind=ActivityKind.TOUR,
+                            title="Hepatobiliary walkthrough",
+                            detail="Guided tour · Steps 1–4",
+                            occurred_at=now - timedelta(hours=2),
+                            target_type=ActivityTargetType.TOUR,
+                            target_id=str(tours["liver"].id),
+                        ),
+                        UserActivity(
+                            user=learner,
+                            kind=ActivityKind.VIEWED,
+                            title="Gallbladder",
+                            detail="Viewed · Explorer",
+                            occurred_at=now - timedelta(hours=3),
+                            target_type=ActivityTargetType.STRUCTURE,
+                            target_id="gallbladder",
+                        ),
+                        UserActivity(
+                            user=learner,
+                            kind=ActivityKind.COMPLETED_PROFILE,
+                            title="Heart · Key facts summary",
+                            detail="Studied · Completed profile",
+                            occurred_at=now - timedelta(days=1),
+                            target_type=ActivityTargetType.PROFILE_SECTION,
+                            target_id=str(heart_p.id),
+                            target_section_id=heart_secs[11],
+                        ),
+                    ]
+                )
+
+            # 7-day study time totaling 580 min (9h 40m) across 4 organs
+            weekly_minutes = [80, 100, 55, 90, 30, 75, 150]
+            for idx, mins in enumerate(weekly_minutes):
+                day = today - timedelta(days=6 - idx)
+                StudyTimeEntry.objects.update_or_create(
+                    user=learner,
+                    date=day,
+                    defaults={"minutes": mins, "organ_count": 4},
+                )
+
+            if not EducatorRecommendation.objects.filter(
+                educator=educator, learner=learner, study_profile=kidney_p
+            ).exists():
+                create_educator_recommendation(
+                    educator=educator,
+                    learner=learner,
+                    study_profile=kidney_p,
+                    note="Review right kidney posterior abdominal wall relations.",
+                )
+            if not EducatorRecommendation.objects.filter(
+                educator=educator, learner=learner, guided_tour=pancreas_tour
+            ).exists():
+                create_educator_recommendation(
+                    educator=educator,
+                    learner=learner,
+                    guided_tour=pancreas_tour,
+                    note="Walk through pancreas and neighbouring great vessels.",
+                )

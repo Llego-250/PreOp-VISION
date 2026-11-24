@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, status
@@ -11,7 +12,6 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import CanAccessPublishedContent, IsContentAdmin
 from apps.anatomy.models import AnatomyStructure, AnatomySystem, AnatomyTerm, StructureRelation
-from django.db.models import Q
 from apps.anatomy.selectors import (
     build_published_anatomy_tree,
     get_published_structure_by_id,
@@ -119,7 +119,9 @@ class AnatomyTermListView(APIView):
     permission_classes = [CanAccessPublishedContent]
 
     @extend_schema(
-        parameters=[OpenApiParameter("structure", str, description="Filter by structure ID or parent")],
+        parameters=[
+            OpenApiParameter("structure", str, description="Filter by structure ID or parent")
+        ],
         tags=["Anatomy"],
     )
     def get(self, request: Request) -> Response:

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from django.db.models import Max
+from django.utils import timezone
 
 from apps.accounts.models import EducatorLearnerLink, User
 from apps.common.constants import ContentState
-from apps.learning.models import Bookmark, StudyNote, StudyProgress
+from apps.learning.models import Bookmark, StudyNote, StudyProgress, StudyTimeEntry
 from apps.study.constants import TOTAL_STANDARD_SECTIONS
 from apps.study.models import EducatorRecommendation, OrganStudyProfile
 
@@ -66,11 +68,13 @@ def serialize_progress_record(
         "system_id": progress.profile.structure.system_id,
         "system_name": progress.profile.structure.system.name,
         "profile_version": progress.profile_version,
+        "latest_profile_version": latest_version,
         "reviewed_section_ids": list(progress.reviewed_section_ids or []),
         **cov,
         "newer_version_available": latest_version > progress.profile_version,
         "latest_published_version": latest_version,
         "last_opened": progress.last_opened.isoformat(),
+        "last_opened_at": progress.last_opened.isoformat(),
     }
 
 
@@ -138,6 +142,9 @@ def get_user_study_progress_payload(user: User) -> dict[str, Any]:
 
     total_sections_reviewed = sum(item["reviewed"] for item in best_by_structure.values())
     return {
+        "count": len(serialized),
+        "next": None,
+        "previous": None,
         "results": serialized,
         "summary": {
             "organs_studied": len(best_by_structure),
@@ -148,6 +155,79 @@ def get_user_study_progress_payload(user: User) -> dict[str, Any]:
             "coverage_by_system": coverage_by_system,
         },
     }
+
+
+def get_user_study_time_payload(user: User, days_count: int = 7) -> dict[str, Any]:
+    """Return last N days of study time backing the Dashboard weekly chart."""
+    today = timezone.localdate()
+    start_date = today - timedelta(days=days_count - 1)
+    entries = {
+        e.date: e
+        for e in StudyTimeEntry.objects.filter(user=user, date__gte=start_date, date__lte=today)
+    }
+    days: list[dict[str, Any]] = []
+    total_minutes = 0
+    max_organs = 0
+    for offset in range(days_count):
+        day = start_date + timedelta(days=offset)
+        entry = entries.get(day)
+        mins = entry.minutes if entry else 0
+        total_minutes += mins
+        if entry and entry.organ_count > max_organs:
+            max_organs = entry.organ_count
+        days.append({"date": day.isoformat(), "minutes": mins})
+
+    organ_count = max_organs or (
+        StudyProgress.objects.filter(user=user).values("profile__structure_id").distinct().count()
+        if total_minutes > 0
+        else 0
+    )
+    return {
+        "total_minutes": total_minutes,
+        "organ_count": organ_count,
+        "days": days,
+    }
+
+
+def get_user_recommendations_payload(user: User) -> list[dict[str, Any]]:
+    """Return current user's educator recommendations formatted for frontend RecommendationSchema."""
+    recs = (
+        EducatorRecommendation.objects.filter(learner=user)
+        .select_related(
+            "study_profile__structure",
+            "guided_tour__profile__structure",
+        )
+        .order_by("-created_at")
+    )
+    payload: list[dict[str, Any]] = []
+    for rec in recs:
+        if rec.study_profile is not None:
+            prof = rec.study_profile
+            level = prof.learner_level.capitalize()
+            payload.append(
+                {
+                    "id": str(rec.id),
+                    "kind": "profile",
+                    "target_id": str(prof.id),
+                    "structure_id": prof.structure_id,
+                    "title": f"{prof.structure.name} — study profile",
+                    "meta": f"{level} · ~{prof.estimated_study_minutes} min",
+                }
+            )
+        elif rec.guided_tour is not None:
+            tour = rec.guided_tour
+            steps_count = tour.steps.count()
+            payload.append(
+                {
+                    "id": str(rec.id),
+                    "kind": "tour",
+                    "target_id": str(tour.id),
+                    "structure_id": tour.profile.structure_id,
+                    "title": tour.title,
+                    "meta": f"{steps_count} steps · unscored",
+                }
+            )
+    return payload
 
 
 def get_user_dashboard_payload(user: User) -> dict[str, Any]:

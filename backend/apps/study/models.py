@@ -1,4 +1,4 @@
-"""OrganStudyProfile, StudySection, ViewPreset, GuidedTour, TourStep, and EducatorRecommendation models.
+"""OrganStudyProfile, StudySection, ViewPreset, GuidedTour, TourStep, EducatorRecommendation, and LearningResource models.
 
 Sources:
 - SRS §6.1-6.4, §11.1, ASSET-010, FR-036..047
@@ -28,9 +28,10 @@ class ViewPreset(UUIDTimeStampedModel):
         related_name="view_presets",
     )
     camera = models.JSONField(default=dict)
-    visible_ids = models.JSONField(default=list, blank=True)
+    visible_ids = models.JSONField(default=list, null=True, blank=True)
     isolated_group = models.CharField(max_length=128, blank=True)
     opacity_by_component = models.JSONField(default=dict, blank=True)
+    selected_id = models.CharField(max_length=128, blank=True)
 
     class Meta:
         db_table = "study_view_preset"
@@ -54,7 +55,10 @@ class OrganStudyProfile(UUIDTimeStampedModel):
         related_name="study_profiles",
         help_text="Exact immutable model_version targeted by this profile (ASSET-010).",
     )
+    title = models.CharField(max_length=200, blank=True)
+    subtitle = models.CharField(max_length=255, blank=True)
     version = models.PositiveIntegerField(default=1)
+    content_version = models.CharField(max_length=32, default="2.1")
     state = models.CharField(
         max_length=20,
         choices=ContentState.choices,
@@ -71,6 +75,12 @@ class OrganStudyProfile(UUIDTimeStampedModel):
     estimated_study_minutes = models.PositiveIntegerField(default=30)
     educational_use_notice = models.TextField(default=EDUCATIONAL_USE_NOTICE)
     references = models.JSONField(default=list, blank=True)
+
+    # Structured educational presentation metadata (plain text / manifest references only)
+    overview_data = models.JSONField(default=dict, blank=True)
+    surroundings = models.JSONField(default=list, blank=True)
+    layers = models.JSONField(default=list, blank=True)
+    hotspot_ids = models.JSONField(default=list, blank=True)
 
     class Meta:
         db_table = "study_organ_profile"
@@ -97,6 +107,7 @@ class StudySection(UUIDTimeStampedModel):
     section_type = models.CharField(max_length=48, choices=StudySectionType.choices)
     order = models.PositiveSmallIntegerField()
     body_text = models.TextField(blank=True)
+    blocks = models.JSONField(default=list, blank=True)
     linked_structure_ids = models.JSONField(default=list, blank=True)
     view_preset = models.ForeignKey(
         ViewPreset,
@@ -144,8 +155,10 @@ class GuidedTour(UUIDTimeStampedModel):
         help_text="Exact immutable model_version targeted by this guided tour (ASSET-010).",
     )
     title = models.CharField(max_length=200)
+    headline = models.CharField(max_length=255, blank=True)
     description = models.TextField(blank=True)
     version = models.PositiveIntegerField(default=1)
+    estimated_minutes = models.PositiveIntegerField(default=15)
     state = models.CharField(
         max_length=20,
         choices=ContentState.choices,
@@ -230,3 +243,51 @@ class EducatorRecommendation(UUIDTimeStampedModel):
     class Meta:
         db_table = "study_educator_recommendation"
         ordering = ["-created_at"]
+
+
+class LearningResourceKind(models.TextChoices):
+    STUDY_GUIDE = "study_guide", "Study guide"
+    GUIDED_TOUR = "guided_tour", "Guided tour"
+    DIAGRAM = "diagram", "Diagram"
+
+
+class LearningResource(UUIDTimeStampedModel):
+    """Curated catalogue entry surfaced on the Learn page linking guides, tours, and presets."""
+
+    kind = models.CharField(max_length=32, choices=LearningResourceKind.choices)
+    title = models.CharField(max_length=200)
+    meta = models.CharField(max_length=255, blank=True)
+    structure = models.ForeignKey(
+        AnatomyStructure,
+        on_delete=models.CASCADE,
+        related_name="learning_resources",
+    )
+    profile = models.ForeignKey(
+        OrganStudyProfile,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="learning_resources",
+    )
+    tour = models.ForeignKey(
+        GuidedTour,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="learning_resources",
+    )
+    preset = models.ForeignKey(
+        ViewPreset,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="learning_resources",
+    )
+    display_order = models.PositiveIntegerField(default=0, db_index=True)
+
+    class Meta:
+        db_table = "study_learning_resource"
+        ordering = ["display_order", "title"]
+
+    def __str__(self) -> str:
+        return f"{self.title} ({self.kind})"

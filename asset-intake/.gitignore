@@ -1,0 +1,8 @@
+# Downloaded model payloads are large third-party binaries: keep them out of git
+# (GitHub rejects files > 100 MB). Track only the provenance records and checksums.
+*
+!.gitignore
+!README.md
+!*/
+!*/SHA256SUMS
+!*/PROVENANCE.md

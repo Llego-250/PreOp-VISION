@@ -18,6 +18,7 @@ from apps.study.selectors import (
     build_study_profile_detail,
     get_published_study_profile,
     get_published_tour,
+    list_published_learning_resources,
     list_published_study_profiles,
     list_published_tours,
 )
@@ -28,6 +29,7 @@ from apps.study.serializers import (
     AdminStudySectionUpsertSerializer,
     AdminTourStepUpsertSerializer,
     GuidedTourListSerializer,
+    LearningResourceSerializer,
     StudyProfileListSerializer,
     ViewPresetSerializer,
 )
@@ -155,6 +157,16 @@ class GuidedTourDetailView(APIView):
             loaded_model_version=request.query_params.get("model_version"),
         )
         return Response(payload)
+
+
+class LearningResourceListView(generics.ListAPIView):
+    """GET /api/v1/learning-resources — curated guides, tours, and schematic presets."""
+
+    permission_classes = [CanAccessPublishedContent]
+    serializer_class = LearningResourceSerializer
+
+    def get_queryset(self):
+        return list_published_learning_resources()
 
 
 # --- Content Admin Study Authoring & Publishing Endpoints (AC-11) ---

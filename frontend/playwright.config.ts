@@ -32,7 +32,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: process.env.E2E_LIVE_BACKEND === '1' ? 'npm run dev' : 'npm run dev:mock',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
   },

@@ -5,14 +5,17 @@ from django.urls import path, re_path
 from apps.learning.views import (
     EducatorLearnerCoverageView,
     EducatorRecommendationListCreateView,
+    UserActivityListDeleteView,
     UserBookmarkDeleteView,
     UserBookmarkListCreateView,
     UserDashboardView,
+    UserRecommendationsView,
     UserStudyNoteDetailView,
     UserStudyNoteExportView,
     UserStudyNoteListCreateView,
     UserStudyProgressListView,
     UserStudyProgressUpsertView,
+    UserStudyTimeView,
 )
 
 user_learning_urlpatterns = [
@@ -39,6 +42,13 @@ user_learning_urlpatterns = [
         r"^me/notes/(?P<note_id>[0-9a-f-]+)/?$",
         UserStudyNoteDetailView.as_view(),
         name="user-note-detail",
+    ),
+    re_path(r"^me/activity/?$", UserActivityListDeleteView.as_view(), name="user-activity"),
+    re_path(r"^me/study-time/?$", UserStudyTimeView.as_view(), name="user-study-time"),
+    re_path(
+        r"^me/recommendations/?$",
+        UserRecommendationsView.as_view(),
+        name="user-recommendations",
     ),
 ]
 

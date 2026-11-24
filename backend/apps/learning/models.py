@@ -1,8 +1,8 @@
-"""Per-user study progress, bookmarks, and private plain-text notes (SRS §11.1, §11.3, FR-043..045).
+"""Per-user study progress, bookmarks, private plain-text notes, activity, and study time.
 
 STRICT SCOPE COMPLIANCE (NFR-008, §2.2):
 - No patient fields, no file/image attachments, no clinical diagnosis fields.
-- StudyNote.user uses CASCADE so notes are ALWAYS hard-deleted when an account is deleted (§11.3).
+- All user-owned tables use CASCADE so private data is ALWAYS hard-deleted on account delete (§11.3).
 """
 
 from __future__ import annotations
@@ -97,3 +97,68 @@ class StudyNote(UUIDTimeStampedModel):
     def __str__(self) -> str:
         # Never expose note_text in __str__ / logs (NFR-011, §11.2)
         return f"StudyNote(id={self.id}, structure={self.structure_id})"
+
+
+class ActivityKind(models.TextChoices):
+    STUDIED = "studied", "Studied"
+    TOUR = "tour", "Guided tour"
+    VIEWED = "viewed", "Viewed"
+    SEARCHED = "searched", "Searched"
+    COMPLETED_PROFILE = "completed_profile", "Completed profile"
+
+
+class ActivityTargetType(models.TextChoices):
+    STRUCTURE = "structure", "Structure"
+    PROFILE_SECTION = "profile_section", "Profile section"
+    TOUR = "tour", "Guided tour"
+    SEARCH = "search", "Search"
+
+
+class UserActivity(UUIDTimeStampedModel):
+    """Private user study activity feed powering Bookmarks & History."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="activities",
+    )
+    kind = models.CharField(max_length=32, choices=ActivityKind.choices)
+    title = models.CharField(max_length=200)
+    detail = models.CharField(max_length=255)
+    occurred_at = models.DateTimeField(default=timezone.now, db_index=True)
+    target_type = models.CharField(max_length=32, choices=ActivityTargetType.choices)
+    target_id = models.CharField(max_length=128)
+    target_section_id = models.CharField(max_length=128, null=True, blank=True)
+
+    class Meta:
+        db_table = "learning_user_activity"
+        ordering = ["-occurred_at"]
+
+    def __str__(self) -> str:
+        return f"UserActivity({self.kind}, {self.target_type}:{self.target_id})"
+
+
+class StudyTimeEntry(UUIDTimeStampedModel):
+    """Daily non-clinical study duration aggregate backing Dashboard weekly chart."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="study_time_entries",
+    )
+    date = models.DateField(db_index=True)
+    minutes = models.PositiveIntegerField(default=0)
+    organ_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = "learning_study_time_entry"
+        ordering = ["date"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "date"],
+                name="uniq_user_study_time_date",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"StudyTime({self.user_id}, {self.date}, {self.minutes}m)"

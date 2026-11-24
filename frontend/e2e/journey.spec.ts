@@ -81,11 +81,14 @@ for (const width of [1440, 1024, 375]) {
   test(`no horizontal scrolling at ${width}px (TC-22)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page);
+    const profilesResp = await page.request.get('/api/v1/study-profiles/?structure=liver');
+    const profilesJson = (await profilesResp.json()) as { results?: Array<{ id: string }> };
+    const liverProfileId = profilesJson.results?.[0]?.id ?? 'prof-liver';
     for (const path of [
       '/dashboard',
       '/explorer?structure=liver',
-      '/study/prof-liver',
-      '/explorer?view=guide&profile=prof-liver&structure=liver',
+      `/study/${liverProfileId}`,
+      `/explorer?view=guide&profile=${liverProfileId}&structure=liver`,
       '/library?q=hepatic',
       '/learn',
       '/bookmarks',

@@ -11,11 +11,13 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsEducator
 from apps.common.constants import PII_NOTE_WARNING
-from apps.learning.models import Bookmark, StudyNote
+from apps.learning.models import Bookmark, StudyNote, UserActivity
 from apps.learning.selectors import (
     get_educator_learners_coverage,
     get_user_dashboard_payload,
+    get_user_recommendations_payload,
     get_user_study_progress_payload,
+    get_user_study_time_payload,
     serialize_progress_record,
 )
 from apps.learning.serializers import (
@@ -26,6 +28,7 @@ from apps.learning.serializers import (
     StudyNoteSerializer,
     StudyNoteUpdateSerializer,
     StudyProgressUpsertSerializer,
+    UserActivitySerializer,
 )
 from apps.learning.services import (
     create_bookmark,
@@ -152,7 +155,7 @@ class UserStudyNoteListCreateView(generics.ListCreateAPIView):
         note = create_study_note(
             user=request.user,
             structure_id=data["structure_id"],
-            note_text=data["note_text"],
+            note_text=data["resolved_text"],
         )
         return Response(StudyNoteSerializer(note).data, status=status.HTTP_201_CREATED)
 
@@ -179,7 +182,7 @@ class UserStudyNoteDetailView(APIView):
         note = update_study_note(
             user=request.user,
             note_id=note_id,
-            note_text=serializer.validated_data["note_text"],
+            note_text=serializer.validated_data["resolved_text"],
         )
         return Response(StudyNoteSerializer(note).data)
 
@@ -214,6 +217,45 @@ class UserDashboardView(APIView):
     @extend_schema(tags=["Learning"])
     def get(self, request: Request) -> Response:
         return Response(get_user_dashboard_payload(request.user))
+
+
+class UserActivityListDeleteView(generics.ListAPIView):
+    """GET/DELETE /api/v1/users/me/activity — private study history feed."""
+
+    permission_classes = [IsAuthenticated]
+    serializer_class = UserActivitySerializer
+
+    def get_queryset(self):
+        return UserActivity.objects.filter(user=self.request.user).order_by("-occurred_at")
+
+    @extend_schema(responses={204: None}, tags=["Learning"])
+    def delete(self, request: Request) -> Response:
+        UserActivity.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UserStudyTimeView(APIView):
+    """GET /api/v1/users/me/study-time?range=week — last 7 days study duration."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("range", str, description="Time range (default: week)")],
+        tags=["Learning"],
+    )
+    def get(self, request: Request) -> Response:
+        days = 7 if request.query_params.get("range", "week") == "week" else 30
+        return Response(get_user_study_time_payload(request.user, days_count=days))
+
+
+class UserRecommendationsView(APIView):
+    """GET /api/v1/users/me/recommendations — educator recommendations for current user."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(tags=["Learning"])
+    def get(self, request: Request) -> Response:
+        return Response(get_user_recommendations_payload(request.user))
 
 
 # --- Educator Endpoints (SRS §3.1, 08-screen-flow.md) ---

@@ -3,6 +3,7 @@
 Ensures every endpoint called by frontend/src/api/endpoints.ts returns exact
 snake_case fields that camelize cleanly to pass frontend Zod schemas without mocking.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -35,9 +36,14 @@ class TestFrontendBackendContractIntegration:
         systems_resp = client.get("/api/v1/anatomy/systems/?page_size=100")
         assert systems_resp.status_code == 200
         sys_ids = [s["id"] for s in systems_resp.json()["results"]]
-        assert {"cardiovascular", "respiratory", "digestive", "urinary", "nervous", "musculoskeletal"} <= set(
-            sys_ids
-        )
+        assert {
+            "cardiovascular",
+            "respiratory",
+            "digestive",
+            "urinary",
+            "nervous",
+            "musculoskeletal",
+        } <= set(sys_ids)
 
         # Synonym search returns hyphenated hepatic-portal-vein matching GLB manifest
         syn_resp = client.get("/api/v1/anatomy/structures/?search=portal+vein")

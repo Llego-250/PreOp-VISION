@@ -13,6 +13,7 @@ from apps.study.views import (
     AdminViewPresetListCreateView,
     GuidedTourDetailView,
     GuidedTourListView,
+    LearningResourceListView,
     StudyProfileDetailView,
     StudyProfileListView,
 )
@@ -29,6 +30,11 @@ study_urlpatterns = [
         r"^tours/(?P<tour_id>[0-9a-f-]+)/?$",
         GuidedTourDetailView.as_view(),
         name="tour-detail",
+    ),
+    re_path(
+        r"^learning-resources/?$",
+        LearningResourceListView.as_view(),
+        name="learning-resources-list",
     ),
 ]
 
