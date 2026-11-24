@@ -1,12 +1,12 @@
 {
   "model_id": "open-anatomy-3d-male",
-  "model_version": "0.1.0-pv1",
+  "model_version": "0.1.0-pv2",
   "display_name": "Open Anatomy 3D · male v0.1.0",
   "anatomical_scope": "full_body",
-  "asset_uri": "/models/open-anatomy-3d-male-v0.1.0-pv1.glb",
+  "asset_uri": "/models/open-anatomy-3d-male-v0.1.0-pv2.glb",
   "published_format": "glb",
-  "file_size": 8548064,
-  "checksum": "sha256:c5aa3299fb4ad035779d3f797d95bd0859ef79d32d7944dd45119261b6a1fc30",
+  "file_size": 8548068,
+  "checksum": "sha256:80b210faf3dea960fbadb4ebac077357e9caac680e1734352f421cc2d988c100",
   "is_fused_mesh": false,
   "units_and_scale": {
     "unit": "metre",
@@ -35,7 +35,7 @@
   "components": [
     {
       "anatomy_id": "liver",
-      "display_name": "liver",
+      "display_name": "Liver",
       "scene_node_ids": [
         "liver"
       ],
@@ -61,7 +61,7 @@
     },
     {
       "anatomy_id": "gallbladder",
-      "display_name": "gallbladder",
+      "display_name": "Gallbladder",
       "scene_node_ids": [
         "gallbladder"
       ],
@@ -87,7 +87,7 @@
     },
     {
       "anatomy_id": "stomach",
-      "display_name": "stomach",
+      "display_name": "Stomach",
       "scene_node_ids": [
         "stomach"
       ],
@@ -113,7 +113,7 @@
     },
     {
       "anatomy_id": "pancreas",
-      "display_name": "pancreas",
+      "display_name": "Pancreas",
       "scene_node_ids": [
         "pancreas"
       ],
@@ -139,7 +139,7 @@
     },
     {
       "anatomy_id": "small-intestine",
-      "display_name": "small-intestine",
+      "display_name": "Small intestine",
       "scene_node_ids": [
         "small_intestine"
       ],
@@ -165,7 +165,7 @@
     },
     {
       "anatomy_id": "large-intestine",
-      "display_name": "large-intestine",
+      "display_name": "Large intestine",
       "scene_node_ids": [
         "colon"
       ],
@@ -191,7 +191,7 @@
     },
     {
       "anatomy_id": "oesophagus",
-      "display_name": "oesophagus",
+      "display_name": "Oesophagus",
       "scene_node_ids": [
         "esophagus"
       ],
@@ -217,7 +217,7 @@
     },
     {
       "anatomy_id": "heart",
-      "display_name": "heart",
+      "display_name": "Heart",
       "scene_node_ids": [
         "heart"
       ],
@@ -243,7 +243,7 @@
     },
     {
       "anatomy_id": "aorta",
-      "display_name": "aorta",
+      "display_name": "Aorta",
       "scene_node_ids": [
         "aorta"
       ],
@@ -269,7 +269,7 @@
     },
     {
       "anatomy_id": "inferior-vena-cava",
-      "display_name": "inferior-vena-cava",
+      "display_name": "Inferior vena cava",
       "scene_node_ids": [
         "vena_cava_inferior"
       ],
@@ -295,7 +295,7 @@
     },
     {
       "anatomy_id": "lung-left",
-      "display_name": "lung-left",
+      "display_name": "Left lung",
       "scene_node_ids": [
         "lung_l"
       ],
@@ -321,7 +321,7 @@
     },
     {
       "anatomy_id": "lung-right",
-      "display_name": "lung-right",
+      "display_name": "Right lung",
       "scene_node_ids": [
         "lung_r"
       ],
@@ -347,7 +347,7 @@
     },
     {
       "anatomy_id": "trachea",
-      "display_name": "trachea",
+      "display_name": "Trachea",
       "scene_node_ids": [
         "trachea"
       ],
@@ -373,7 +373,7 @@
     },
     {
       "anatomy_id": "kidney-left",
-      "display_name": "kidney-left",
+      "display_name": "Left kidney",
       "scene_node_ids": [
         "kidney_l"
       ],
@@ -399,7 +399,7 @@
     },
     {
       "anatomy_id": "kidney-right",
-      "display_name": "kidney-right",
+      "display_name": "Right kidney",
       "scene_node_ids": [
         "kidney_r"
       ],
@@ -425,7 +425,7 @@
     },
     {
       "anatomy_id": "urinary-bladder",
-      "display_name": "urinary-bladder",
+      "display_name": "Urinary bladder",
       "scene_node_ids": [
         "bladder"
       ],
@@ -451,7 +451,7 @@
     },
     {
       "anatomy_id": "brain",
-      "display_name": "brain",
+      "display_name": "Brain",
       "scene_node_ids": [
         "brain"
       ],
@@ -477,7 +477,7 @@
     },
     {
       "anatomy_id": "spinal-cord",
-      "display_name": "spinal-cord",
+      "display_name": "Spinal cord",
       "scene_node_ids": [
         "spinal_cord"
       ],
@@ -503,7 +503,7 @@
     },
     {
       "anatomy_id": "diaphragm",
-      "display_name": "diaphragm",
+      "display_name": "Diaphragm",
       "scene_node_ids": [
         "diaphragm"
       ],
@@ -526,6 +526,240 @@
       },
       "disabled_reasons": {},
       "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "vermiform-appendix",
+      "display_name": "Vermiform appendix",
+      "scene_node_ids": [
+        "appendix"
+      ],
+      "mesh_ids": [
+        "appendix"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "digestive",
+      "region": "abdomen",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Organs"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "ureter-left",
+      "display_name": "Left ureter",
+      "scene_node_ids": [
+        "ureter_l"
+      ],
+      "mesh_ids": [
+        "ureter_l"
+      ],
+      "laterality": "left",
+      "anatomical_system": "urinary",
+      "region": "abdomen",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Organs"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "ureter-right",
+      "display_name": "Right ureter",
+      "scene_node_ids": [
+        "ureter_r"
+      ],
+      "mesh_ids": [
+        "ureter_r"
+      ],
+      "laterality": "right",
+      "anatomical_system": "urinary",
+      "region": "abdomen",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Organs"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "main-bronchi",
+      "display_name": "Main bronchi",
+      "scene_node_ids": [
+        "bronchi"
+      ],
+      "mesh_ids": [
+        "bronchi"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "respiratory",
+      "region": "thorax",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Organs"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "larynx",
+      "display_name": "Larynx",
+      "scene_node_ids": [
+        "larynx"
+      ],
+      "mesh_ids": [
+        "larynx"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "respiratory",
+      "region": "head-neck",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Organs"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "cerebellum",
+      "display_name": "Cerebellum",
+      "scene_node_ids": [
+        "cerebellum"
+      ],
+      "mesh_ids": [
+        "cerebellum"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "nervous",
+      "region": "head-neck",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Nerves"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "brainstem",
+      "display_name": "Brainstem",
+      "scene_node_ids": [
+        "brainstem"
+      ],
+      "mesh_ids": [
+        "brainstem"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "nervous",
+      "region": "head-neck",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Nerves"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "superior-vena-cava",
+      "display_name": "Superior vena cava",
+      "scene_node_ids": [
+        "vena_cava_superior"
+      ],
+      "mesh_ids": [
+        "vena_cava_superior"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "cardiovascular",
+      "region": "thorax",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Vessels"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
+      "anatomy_id": "coronary-arteries",
+      "display_name": "Coronary arteries",
+      "scene_node_ids": [
+        "coronary_arteries"
+      ],
+      "mesh_ids": [
+        "coronary_arteries"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "cardiovascular",
+      "region": "thorax",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": [
+          "Vessels"
+        ]
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
     }
   ],
   "capabilities": {
@@ -537,6 +771,65 @@
   },
   "visibility_groups": [
     {
+      "name": "Abdominal organs",
+      "component_ids": [
+        "liver",
+        "gallbladder",
+        "stomach",
+        "pancreas",
+        "small-intestine",
+        "large-intestine",
+        "kidney-left",
+        "kidney-right",
+        "inferior-vena-cava",
+        "aorta",
+        "vermiform-appendix"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Aorta",
+      "component_ids": [
+        "aorta"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Brain and spinal cord",
+      "component_ids": [
+        "brain",
+        "cerebellum",
+        "brainstem",
+        "spinal-cord"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Diaphragm",
+      "component_ids": [
+        "diaphragm"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Gallbladder",
+      "component_ids": [
+        "gallbladder"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Heart and great vessels",
+      "component_ids": [
+        "heart",
+        "coronary-arteries",
+        "aorta",
+        "superior-vena-cava",
+        "inferior-vena-cava"
+      ],
+      "dependency_rules": {}
+    },
+    {
       "name": "Hepatobiliary",
       "component_ids": [
         "liver",
@@ -545,10 +838,81 @@
       "dependency_rules": {}
     },
     {
+      "name": "Inferior vena cava",
+      "component_ids": [
+        "inferior-vena-cava"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Intestines",
+      "component_ids": [
+        "small-intestine",
+        "large-intestine",
+        "vermiform-appendix"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Kidneys",
+      "component_ids": [
+        "kidney-left",
+        "kidney-right"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Liver",
+      "component_ids": [
+        "liver"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Lungs and airway",
+      "component_ids": [
+        "lung-left",
+        "lung-right",
+        "trachea",
+        "main-bronchi",
+        "larynx"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Pancreas",
+      "component_ids": [
+        "pancreas"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Stomach",
+      "component_ids": [
+        "stomach"
+      ],
+      "dependency_rules": {}
+    },
+    {
       "name": "Stomach and oesophagus",
       "component_ids": [
         "stomach",
         "oesophagus"
+      ],
+      "dependency_rules": {}
+    },
+    {
+      "name": "Thoracic organs",
+      "component_ids": [
+        "heart",
+        "coronary-arteries",
+        "lung-left",
+        "lung-right",
+        "trachea",
+        "main-bronchi",
+        "oesophagus",
+        "aorta",
+        "superior-vena-cava"
       ],
       "dependency_rules": {}
     },
@@ -565,80 +929,13 @@
       "dependency_rules": {}
     },
     {
-      "name": "Intestines",
-      "component_ids": [
-        "small-intestine",
-        "large-intestine"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Abdominal organs",
-      "component_ids": [
-        "liver",
-        "gallbladder",
-        "stomach",
-        "pancreas",
-        "small-intestine",
-        "large-intestine",
-        "kidney-left",
-        "kidney-right",
-        "inferior-vena-cava",
-        "aorta"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Heart and great vessels",
-      "component_ids": [
-        "heart",
-        "aorta",
-        "inferior-vena-cava"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Lungs and airway",
-      "component_ids": [
-        "lung-left",
-        "lung-right",
-        "trachea"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Thoracic organs",
-      "component_ids": [
-        "heart",
-        "lung-left",
-        "lung-right",
-        "trachea",
-        "oesophagus",
-        "aorta"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Kidneys and bladder",
+      "name": "Urinary tract",
       "component_ids": [
         "kidney-left",
         "kidney-right",
+        "ureter-left",
+        "ureter-right",
         "urinary-bladder"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Brain and spinal cord",
-      "component_ids": [
-        "brain",
-        "spinal-cord"
-      ],
-      "dependency_rules": {}
-    },
-    {
-      "name": "Diaphragm",
-      "component_ids": [
-        "diaphragm"
       ],
       "dependency_rules": {}
     }
@@ -665,7 +962,7 @@
     "license_identifier": "CC-BY-4.0",
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "attribution_text": "Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0. Further modified by PreOp Vision.",
-    "modification_summary": "Added PBR materials coloured from the upstream catalog; skin, muscle and skeleton rendered translucent as anatomical context; geometry and meshopt compression unchanged.",
+    "modification_summary": "Added PBR materials coloured from the upstream catalog; skin, muscle and skeleton rendered translucent as anatomical context so organs stay visible; geometry and meshopt compression unchanged.",
     "redistribution_notes": "CC BY 4.0: keep the attribution text and indicate modifications."
   },
   "review_status": {

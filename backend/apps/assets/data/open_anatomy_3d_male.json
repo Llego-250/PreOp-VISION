@@ -1,10 +1,10 @@
 {
   "_comment": "Authored manifest mapping for the Open Anatomy 3D male body (SRS §7.2, ASSET-005). Node names are scene identifiers only; anatomy IDs come from this mapping, never from mesh names. file_size, checksum and bounds are filled in by frontend/scripts/prepare-open-anatomy.mjs.",
   "model_id": "open-anatomy-3d-male",
-  "model_version": "0.1.0-pv1",
+  "model_version": "0.1.0-pv2",
   "display_name": "Open Anatomy 3D · male v0.1.0",
   "anatomical_scope": "full_body",
-  "asset_uri": "/models/open-anatomy-3d-male-v0.1.0-pv1.glb",
+  "asset_uri": "/models/open-anatomy-3d-male-v0.1.0-pv2.glb",
   "source": {
     "source_name": "Open Anatomy 3D (anatomy-male.glb)",
     "source_url": "https://github.com/MervinR07/open-anatomy-3d",
@@ -15,7 +15,7 @@
     "license_identifier": "CC-BY-4.0",
     "license_url": "https://creativecommons.org/licenses/by/4.0/",
     "attribution_text": "Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0. Further modified by PreOp Vision.",
-    "modification_summary": "Added PBR materials coloured from the upstream catalog; skin, muscle and skeleton rendered translucent as anatomical context; geometry and meshopt compression unchanged.",
+    "modification_summary": "Added PBR materials coloured from the upstream catalog; skin, muscle and skeleton rendered translucent as anatomical context so organs stay visible; geometry and meshopt compression unchanged.",
     "redistribution_notes": "CC BY 4.0: keep the attribution text and indicate modifications."
   },
   "units_and_scale": {
@@ -45,13 +45,13 @@
   "display": {
     "_comment": "Presentation of each upstream system in the derived GLB. Context systems are translucent so organs stay visible and clickable.",
     "skin": {
-      "opacity": 0.08
+      "opacity": 0.05
     },
     "muscles": {
-      "opacity": 0.3
+      "opacity": 0.16
     },
     "skeleton": {
-      "opacity": 0.38
+      "opacity": 0.24
     },
     "organs": {
       "opacity": 1
@@ -70,7 +70,8 @@
       "system": "digestive",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Liver"
     },
     {
       "node": "gallbladder",
@@ -78,7 +79,8 @@
       "system": "digestive",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Gallbladder"
     },
     {
       "node": "stomach",
@@ -86,7 +88,8 @@
       "system": "digestive",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Stomach"
     },
     {
       "node": "pancreas",
@@ -94,7 +97,8 @@
       "system": "digestive",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Pancreas"
     },
     {
       "node": "small_intestine",
@@ -102,7 +106,8 @@
       "system": "digestive",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Small intestine"
     },
     {
       "node": "colon",
@@ -110,7 +115,8 @@
       "system": "digestive",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Large intestine"
     },
     {
       "node": "esophagus",
@@ -118,7 +124,8 @@
       "system": "digestive",
       "region": "thorax",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Oesophagus"
     },
     {
       "node": "heart",
@@ -126,7 +133,8 @@
       "system": "cardiovascular",
       "region": "thorax",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Heart"
     },
     {
       "node": "aorta",
@@ -134,7 +142,8 @@
       "system": "cardiovascular",
       "region": "thorax",
       "laterality": "midline",
-      "layer": "Vessels"
+      "layer": "Vessels",
+      "name": "Aorta"
     },
     {
       "node": "vena_cava_inferior",
@@ -142,7 +151,8 @@
       "system": "cardiovascular",
       "region": "abdomen",
       "laterality": "midline",
-      "layer": "Vessels"
+      "layer": "Vessels",
+      "name": "Inferior vena cava"
     },
     {
       "node": "lung_l",
@@ -150,7 +160,8 @@
       "system": "respiratory",
       "region": "thorax",
       "laterality": "left",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Left lung"
     },
     {
       "node": "lung_r",
@@ -158,7 +169,8 @@
       "system": "respiratory",
       "region": "thorax",
       "laterality": "right",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Right lung"
     },
     {
       "node": "trachea",
@@ -166,7 +178,8 @@
       "system": "respiratory",
       "region": "thorax",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Trachea"
     },
     {
       "node": "kidney_l",
@@ -174,7 +187,8 @@
       "system": "urinary",
       "region": "abdomen",
       "laterality": "left",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Left kidney"
     },
     {
       "node": "kidney_r",
@@ -182,7 +196,8 @@
       "system": "urinary",
       "region": "abdomen",
       "laterality": "right",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Right kidney"
     },
     {
       "node": "bladder",
@@ -190,7 +205,8 @@
       "system": "urinary",
       "region": "pelvis",
       "laterality": "midline",
-      "layer": "Organs"
+      "layer": "Organs",
+      "name": "Urinary bladder"
     },
     {
       "node": "brain",
@@ -198,7 +214,8 @@
       "system": "nervous",
       "region": "head-neck",
       "laterality": "midline",
-      "layer": "Nerves"
+      "layer": "Nerves",
+      "name": "Brain"
     },
     {
       "node": "spinal_cord",
@@ -206,7 +223,8 @@
       "system": "nervous",
       "region": "thorax",
       "laterality": "midline",
-      "layer": "Nerves"
+      "layer": "Nerves",
+      "name": "Spinal cord"
     },
     {
       "node": "diaphragm",
@@ -214,10 +232,145 @@
       "system": "musculoskeletal",
       "region": "thorax",
       "laterality": "midline",
-      "layer": "Muscles"
+      "layer": "Muscles",
+      "name": "Diaphragm"
+    },
+    {
+      "node": "appendix",
+      "anatomy_id": "vermiform-appendix",
+      "name": "Vermiform appendix",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "ureter_l",
+      "anatomy_id": "ureter-left",
+      "name": "Left ureter",
+      "system": "urinary",
+      "region": "abdomen",
+      "laterality": "left",
+      "layer": "Organs"
+    },
+    {
+      "node": "ureter_r",
+      "anatomy_id": "ureter-right",
+      "name": "Right ureter",
+      "system": "urinary",
+      "region": "abdomen",
+      "laterality": "right",
+      "layer": "Organs"
+    },
+    {
+      "node": "bronchi",
+      "anatomy_id": "main-bronchi",
+      "name": "Main bronchi",
+      "system": "respiratory",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "larynx",
+      "anatomy_id": "larynx",
+      "name": "Larynx",
+      "system": "respiratory",
+      "region": "head-neck",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "cerebellum",
+      "anatomy_id": "cerebellum",
+      "name": "Cerebellum",
+      "system": "nervous",
+      "region": "head-neck",
+      "laterality": "midline",
+      "layer": "Nerves"
+    },
+    {
+      "node": "brainstem",
+      "anatomy_id": "brainstem",
+      "name": "Brainstem",
+      "system": "nervous",
+      "region": "head-neck",
+      "laterality": "midline",
+      "layer": "Nerves"
+    },
+    {
+      "node": "vena_cava_superior",
+      "anatomy_id": "superior-vena-cava",
+      "name": "Superior vena cava",
+      "system": "cardiovascular",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Vessels"
+    },
+    {
+      "node": "coronary_arteries",
+      "anatomy_id": "coronary-arteries",
+      "name": "Coronary arteries",
+      "system": "cardiovascular",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Vessels"
     }
   ],
   "visibility_groups": [
+    {
+      "name": "Abdominal organs",
+      "component_ids": [
+        "liver",
+        "gallbladder",
+        "stomach",
+        "pancreas",
+        "small-intestine",
+        "large-intestine",
+        "kidney-left",
+        "kidney-right",
+        "inferior-vena-cava",
+        "aorta",
+        "vermiform-appendix"
+      ]
+    },
+    {
+      "name": "Aorta",
+      "component_ids": [
+        "aorta"
+      ]
+    },
+    {
+      "name": "Brain and spinal cord",
+      "component_ids": [
+        "brain",
+        "cerebellum",
+        "brainstem",
+        "spinal-cord"
+      ]
+    },
+    {
+      "name": "Diaphragm",
+      "component_ids": [
+        "diaphragm"
+      ]
+    },
+    {
+      "name": "Gallbladder",
+      "component_ids": [
+        "gallbladder"
+      ]
+    },
+    {
+      "name": "Heart and great vessels",
+      "component_ids": [
+        "heart",
+        "coronary-arteries",
+        "aorta",
+        "superior-vena-cava",
+        "inferior-vena-cava"
+      ]
+    },
     {
       "name": "Hepatobiliary",
       "component_ids": [
@@ -226,10 +379,73 @@
       ]
     },
     {
+      "name": "Inferior vena cava",
+      "component_ids": [
+        "inferior-vena-cava"
+      ]
+    },
+    {
+      "name": "Intestines",
+      "component_ids": [
+        "small-intestine",
+        "large-intestine",
+        "vermiform-appendix"
+      ]
+    },
+    {
+      "name": "Kidneys",
+      "component_ids": [
+        "kidney-left",
+        "kidney-right"
+      ]
+    },
+    {
+      "name": "Liver",
+      "component_ids": [
+        "liver"
+      ]
+    },
+    {
+      "name": "Lungs and airway",
+      "component_ids": [
+        "lung-left",
+        "lung-right",
+        "trachea",
+        "main-bronchi",
+        "larynx"
+      ]
+    },
+    {
+      "name": "Pancreas",
+      "component_ids": [
+        "pancreas"
+      ]
+    },
+    {
+      "name": "Stomach",
+      "component_ids": [
+        "stomach"
+      ]
+    },
+    {
       "name": "Stomach and oesophagus",
       "component_ids": [
         "stomach",
         "oesophagus"
+      ]
+    },
+    {
+      "name": "Thoracic organs",
+      "component_ids": [
+        "heart",
+        "coronary-arteries",
+        "lung-left",
+        "lung-right",
+        "trachea",
+        "main-bronchi",
+        "oesophagus",
+        "aorta",
+        "superior-vena-cava"
       ]
     },
     {
@@ -244,78 +460,18 @@
       ]
     },
     {
-      "name": "Intestines",
-      "component_ids": [
-        "small-intestine",
-        "large-intestine"
-      ]
-    },
-    {
-      "name": "Abdominal organs",
-      "component_ids": [
-        "liver",
-        "gallbladder",
-        "stomach",
-        "pancreas",
-        "small-intestine",
-        "large-intestine",
-        "kidney-left",
-        "kidney-right",
-        "inferior-vena-cava",
-        "aorta"
-      ]
-    },
-    {
-      "name": "Heart and great vessels",
-      "component_ids": [
-        "heart",
-        "aorta",
-        "inferior-vena-cava"
-      ]
-    },
-    {
-      "name": "Lungs and airway",
-      "component_ids": [
-        "lung-left",
-        "lung-right",
-        "trachea"
-      ]
-    },
-    {
-      "name": "Thoracic organs",
-      "component_ids": [
-        "heart",
-        "lung-left",
-        "lung-right",
-        "trachea",
-        "oesophagus",
-        "aorta"
-      ]
-    },
-    {
-      "name": "Kidneys and bladder",
+      "name": "Urinary tract",
       "component_ids": [
         "kidney-left",
         "kidney-right",
+        "ureter-left",
+        "ureter-right",
         "urinary-bladder"
-      ]
-    },
-    {
-      "name": "Brain and spinal cord",
-      "component_ids": [
-        "brain",
-        "spinal-cord"
-      ]
-    },
-    {
-      "name": "Diaphragm",
-      "component_ids": [
-        "diaphragm"
       ]
     }
   ],
-  "file_size": 8548064,
-  "checksum": "sha256:c5aa3299fb4ad035779d3f797d95bd0859ef79d32d7944dd45119261b6a1fc30",
+  "file_size": 8548068,
+  "checksum": "sha256:80b210faf3dea960fbadb4ebac077357e9caac680e1734352f421cc2d988c100",
   "bounds": {
     "min": [
       -0.3332,

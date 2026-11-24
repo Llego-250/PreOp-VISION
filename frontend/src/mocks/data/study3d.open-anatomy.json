@@ -1,0 +1,452 @@
+{
+  "_comment": "3D study content for the Open Anatomy 3D model (view presets, layers, hotspots). Keys are stable references used by study sections, tours and learning resources. `camera` is computed from mesh bounds by frontend/scripts/prepare-open-anatomy.mjs (view = direction from target to camera; padding scales the framing distance). Structures this model does not segment (portal vein, hepatic arteries, biliary ducts, plexuses) are kept as text-only layers rather than faked.",
+  "presets": {
+    "liver-anterior": {
+      "name": "Anterior surface",
+      "isolated_group": "Hepatobiliary",
+      "visible_ids": null,
+      "opacity": [],
+      "selected_id": "liver",
+      "view": [
+        0,
+        0.12,
+        1
+      ],
+      "padding": 1.25,
+      "camera": {
+        "position": [
+          -0.0097,
+          1.2562,
+          0.6609
+        ],
+        "target": [
+          -0.0097,
+          1.1795,
+          0.0221
+        ]
+      }
+    },
+    "liver-visceral": {
+      "name": "Visceral surface",
+      "isolated_group": "Upper abdominal organs",
+      "visible_ids": [
+        "liver",
+        "gallbladder",
+        "stomach",
+        "pancreas",
+        "inferior-vena-cava"
+      ],
+      "opacity": [
+        {
+          "anatomy_id": "stomach",
+          "opacity": 0.4
+        }
+      ],
+      "selected_id": "gallbladder",
+      "view": [
+        0,
+        -0.85,
+        0.55
+      ],
+      "frame_ids": [
+        "liver",
+        "gallbladder"
+      ],
+      "padding": 1.3,
+      "camera": {
+        "position": [
+          -0.0097,
+          0.6178,
+          0.3856
+        ],
+        "target": [
+          -0.0097,
+          1.1795,
+          0.0221
+        ]
+      }
+    },
+    "liver-portal-triad": {
+      "name": "Porta hepatis region",
+      "isolated_group": "Upper abdominal organs",
+      "visible_ids": [
+        "liver",
+        "gallbladder",
+        "pancreas",
+        "inferior-vena-cava",
+        "stomach"
+      ],
+      "opacity": [
+        {
+          "anatomy_id": "liver",
+          "opacity": 0.35
+        },
+        {
+          "anatomy_id": "stomach",
+          "opacity": 0.35
+        }
+      ],
+      "selected_id": "gallbladder",
+      "view": [
+        0.35,
+        -0.35,
+        1
+      ],
+      "frame_ids": [
+        "liver",
+        "gallbladder",
+        "pancreas"
+      ],
+      "padding": 1.15,
+      "camera": {
+        "position": [
+          0.1798,
+          0.9841,
+          0.5635
+        ],
+        "target": [
+          -0.0097,
+          1.1736,
+          0.0221
+        ]
+      }
+    },
+    "liver-hepatic-veins": {
+      "name": "Liver and inferior vena cava",
+      "isolated_group": "Upper abdominal organs",
+      "visible_ids": [
+        "liver",
+        "inferior-vena-cava",
+        "aorta"
+      ],
+      "opacity": [
+        {
+          "anatomy_id": "liver",
+          "opacity": 0.35
+        }
+      ],
+      "selected_id": "inferior-vena-cava",
+      "view": [
+        0.25,
+        0.2,
+        1
+      ],
+      "frame_ids": [
+        "liver",
+        "inferior-vena-cava"
+      ],
+      "padding": 1.2,
+      "camera": {
+        "position": [
+          0.1593,
+          1.284,
+          0.6979
+        ],
+        "target": [
+          -0.0097,
+          1.1489,
+          0.0221
+        ]
+      }
+    },
+    "liver-segments": {
+      "name": "Liver close-up",
+      "isolated_group": "Hepatobiliary",
+      "visible_ids": [
+        "liver"
+      ],
+      "opacity": [],
+      "selected_id": "liver",
+      "view": [
+        0,
+        0.05,
+        1
+      ],
+      "padding": 1.1,
+      "camera": {
+        "position": [
+          -0.0097,
+          1.2116,
+          0.5796
+        ],
+        "target": [
+          -0.0097,
+          1.1837,
+          0.0221
+        ]
+      }
+    },
+    "liver-arteries": {
+      "name": "Liver and aorta",
+      "isolated_group": "Upper abdominal organs",
+      "visible_ids": [
+        "liver",
+        "aorta",
+        "stomach",
+        "pancreas"
+      ],
+      "opacity": [
+        {
+          "anatomy_id": "liver",
+          "opacity": 0.35
+        },
+        {
+          "anatomy_id": "stomach",
+          "opacity": 0.35
+        }
+      ],
+      "selected_id": "aorta",
+      "view": [
+        0.55,
+        0,
+        1
+      ],
+      "frame_ids": [
+        "liver",
+        "aorta",
+        "pancreas"
+      ],
+      "padding": 1.15,
+      "camera": {
+        "position": [
+          0.4088,
+          1.21,
+          0.7829
+        ],
+        "target": [
+          -0.0097,
+          1.21,
+          0.0221
+        ]
+      }
+    },
+    "liver-biliary": {
+      "name": "Liver and gallbladder",
+      "isolated_group": "Hepatobiliary",
+      "visible_ids": null,
+      "opacity": [
+        {
+          "anatomy_id": "liver",
+          "opacity": 0.35
+        }
+      ],
+      "selected_id": "gallbladder",
+      "view": [
+        -0.45,
+        -0.3,
+        1
+      ],
+      "frame_ids": [
+        "gallbladder",
+        "liver"
+      ],
+      "padding": 1.2,
+      "camera": {
+        "position": [
+          -0.2542,
+          1.0166,
+          0.5654
+        ],
+        "target": [
+          -0.0097,
+          1.1795,
+          0.0221
+        ]
+      }
+    },
+    "liver-portal-systemic": {
+      "name": "Upper abdomen in context",
+      "isolated_group": null,
+      "visible_ids": null,
+      "opacity": [],
+      "selected_id": "liver",
+      "view": [
+        0,
+        0.1,
+        1
+      ],
+      "frame_ids": [
+        "liver",
+        "stomach",
+        "pancreas",
+        "large-intestine",
+        "heart"
+      ],
+      "padding": 1.15,
+      "camera": {
+        "position": [
+          -0.0037,
+          1.212,
+          1.1603
+        ],
+        "target": [
+          -0.0037,
+          1.0967,
+          0.0064
+        ]
+      }
+    },
+    "kidney-anterior": {
+      "name": "Urinary tract",
+      "isolated_group": "Urinary tract",
+      "visible_ids": null,
+      "opacity": [],
+      "selected_id": "kidney-right",
+      "view": [
+        0,
+        0.05,
+        1
+      ],
+      "padding": 1.1,
+      "camera": {
+        "position": [
+          0.0019,
+          1.0178,
+          0.8231
+        ],
+        "target": [
+          0.0019,
+          0.9776,
+          0.0196
+        ]
+      }
+    },
+    "kidney-hilum": {
+      "name": "Right kidney close-up",
+      "isolated_group": null,
+      "visible_ids": [
+        "kidney-right",
+        "ureter-right",
+        "inferior-vena-cava",
+        "aorta",
+        "liver"
+      ],
+      "opacity": [
+        {
+          "anatomy_id": "liver",
+          "opacity": 0.2
+        }
+      ],
+      "selected_id": "kidney-right",
+      "view": [
+        -0.75,
+        0,
+        0.65
+      ],
+      "frame_ids": [
+        "kidney-right"
+      ],
+      "padding": 1.6,
+      "camera": {
+        "position": [
+          -0.3151,
+          1.0971,
+          0.21
+        ],
+        "target": [
+          -0.0584,
+          1.0971,
+          -0.0126
+        ]
+      }
+    },
+    "pancreas-anterior": {
+      "name": "Pancreas and neighbours",
+      "isolated_group": "Upper abdominal organs",
+      "visible_ids": null,
+      "opacity": [
+        {
+          "anatomy_id": "liver",
+          "opacity": 0.3
+        },
+        {
+          "anatomy_id": "stomach",
+          "opacity": 0.3
+        }
+      ],
+      "selected_id": "pancreas",
+      "view": [
+        0,
+        0.2,
+        1
+      ],
+      "frame_ids": [
+        "pancreas",
+        "stomach",
+        "gallbladder"
+      ],
+      "padding": 1.2,
+      "camera": {
+        "position": [
+          0.0218,
+          1.2588,
+          0.5295
+        ],
+        "target": [
+          0.0218,
+          1.1604,
+          0.0375
+        ]
+      }
+    }
+  },
+  "profiles": {
+    "liver": {
+      "layers": [
+        {
+          "label": "Liver",
+          "group_name": "Liver",
+          "color": "surface"
+        },
+        {
+          "label": "Gallbladder",
+          "group_name": "Gallbladder",
+          "color": "biliary"
+        },
+        {
+          "label": "Inferior vena cava",
+          "group_name": "Inferior vena cava",
+          "color": "hepvein"
+        },
+        {
+          "label": "Aorta",
+          "group_name": "Aorta",
+          "color": "artery"
+        },
+        {
+          "label": "Stomach",
+          "group_name": "Stomach",
+          "color": "couinaud"
+        },
+        {
+          "label": "Portal vein",
+          "group_name": null,
+          "color": "portal"
+        },
+        {
+          "label": "Hepatic arteries",
+          "group_name": null,
+          "color": "artery"
+        },
+        {
+          "label": "Biliary tree",
+          "group_name": null,
+          "color": "biliary"
+        },
+        {
+          "label": "Hepatic plexus",
+          "group_name": null,
+          "color": "nerve"
+        }
+      ],
+      "hotspot_ids": [
+        "liver",
+        "gallbladder",
+        "inferior-vena-cava",
+        "stomach"
+      ]
+    }
+  },
+  "model_id": "open-anatomy-3d-male",
+  "model_version": "0.1.0-pv2"
+}

@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from rest_framework.test import APIClient
 
-from apps.assets.management.commands.register_open_anatomy_model import DATA_FILE, REPO_ROOT, glb_node_names
+from apps.assets.open_anatomy import DATA_FILE, REPO_ROOT, glb_node_names
 from apps.assets.models import ModelAsset
 from apps.common.constants import ContentState
 

@@ -100,6 +100,11 @@ def test_openapi_schema_endpoint_publishes_all_srs_v1_paths():
 
 @pytest.mark.integration
 @pytest.mark.django_db
+def liver_profile_model_is(asset) -> bool:
+    profile = OrganStudyProfile.objects.get(structure_id="liver", state=ContentState.PUBLISHED)
+    return profile.model_asset_id == asset.pk
+
+
 def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
     """Test Plan §4 & SRS AC-02 / AC-07: Seed data satisfies all testing & acceptance baselines."""
     from apps.accounts.models import User
@@ -124,12 +129,14 @@ def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
     assert AnatomyStructure.objects.filter(review_state=ContentState.DRAFT).exists()
     assert AnatomyStructure.objects.filter(review_state=ContentState.RETIRED).exists()
 
-    # Validated fullbody-ref v3.2 (37 GLB components) + deliberately fused-mesh negative-test asset
-    full_body = ModelAsset.objects.get(model_id="fullbody-ref", model_version="3.2")
-    assert full_body.publication_status == ContentState.PUBLISHED
-    assert full_body.components.count() == 37
+    # Open Anatomy 3D reference model (AC-02: >= 20 mapped structures) + fused-mesh negative-test asset.
+    # The generated placeholder (fullbody-ref) is no longer seeded.
+    reference = ModelAsset.objects.get(model_id="open-anatomy-3d-male", publication_status=ContentState.PUBLISHED)
+    assert reference.components.count() >= 20
+    assert not ModelAsset.objects.filter(model_id="fullbody-ref", publication_status=ContentState.PUBLISHED).exists()
+    assert liver_profile_model_is(reference)
 
-    fused = ModelAsset.objects.get(model_id="fused_body_ref", model_version="1.0.0")
+    fused = ModelAsset.objects.get(model_id="fused_body_ref", publication_status=ContentState.PUBLISHED)
     assert fused.is_fused_mesh is True
 
     # Full 13-section Liver study profile + empty-section profile + 8-step tour

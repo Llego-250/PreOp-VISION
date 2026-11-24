@@ -3,10 +3,12 @@
 Seeds:
 - All 5 RBAC roles and permissions, plus test accounts for every role AND the demo learner
   (`learner@example.org` / `preop-demo-2026`).
-- 6 published body systems and 56 curated structures (54 published, 1 draft, 1 retired).
+- 6 published body systems and 65 curated structures (63 published, 1 draft, 1 retired).
 - Published 3D model assets:
-  - `fullbody-ref` v`3.2` pointing to `/models/fullbody-ref-v3.2.glb` (37 mapped components, 15 visibility groups)
-  - `fused_body_ref` v`1.0.0` (deliberately fused mesh negative-test asset, view-only)
+  - `open-anatomy-3d-male` (Open Anatomy 3D, CC BY 4.0) via apps/assets/open_anatomy.py, with study
+    presets, layers and hotspots from apps/study/data/open_anatomy_study_3d.json
+  - `fused_body_ref` v`1.1.0` (deliberately fused-mesh negative-test asset, view-only)
+  - The earlier generated placeholder (`fullbody-ref` v3.2) and content pinned to it are retired.
 - Clinically structured organ study profiles (Liver complete 13 sections + 8 presets + 7 layers + surroundings,
   Heart, Right kidney with FR-012 empty sections, Stomach, Left lung, Gallbladder, Pancreas).
 - Published unscored guided tours: Hepatobiliary walkthrough (8 steps), Kidney (7 steps), Pancreas (9 steps).
@@ -18,6 +20,9 @@ No real patient data is used anywhere (SRS NFR-008, Test Plan §4).
 """
 
 from __future__ import annotations
+
+import json
+from pathlib import Path
 
 from datetime import date, timedelta
 from typing import Any
@@ -39,9 +44,8 @@ from apps.assets.services import (
     register_candidate_asset,
 )
 from apps.common.constants import ContentState
+from apps.assets.open_anatomy import derived_glb_path, load_spec, register_open_anatomy_model
 from apps.common.management.commands.seed_catalog_data import (
-    FULLBODY_COMPONENTS,
-    FULLBODY_VISIBILITY_GROUPS,
     GLOSSARY_TERMS,
     STRUCTURES_SPEC,
     SYSTEMS_SPEC,
@@ -114,6 +118,10 @@ def _callouts(*items: tuple[str, list[dict[str, Any]]]) -> dict[str, Any]:
     return {"type": "callouts", "items": [{"title": t, "segments": segs} for t, segs in items]}
 
 
+STUDY_3D_FILE = Path(__file__).resolve().parents[3] / "study" / "data" / "open_anatomy_study_3d.json"
+STUDY_3D: dict[str, Any] = json.loads(STUDY_3D_FILE.read_text())
+
+
 class Command(BaseCommand):
     help = (
         "Seed deterministic, idempotent PreOp Vision test and live-workspace data (Test Plan §4)."
@@ -126,15 +134,15 @@ class Command(BaseCommand):
         content_admin = users["content_admin"]
         self._seed_systems_and_structures()
         models_map = self._seed_model_assets(content_admin)
-        presets_map = self._seed_presets(content_admin, models_map["fullbody"])
-        profiles_map = self._seed_study_profiles(content_admin, models_map["fullbody"], presets_map)
+        presets_map = self._seed_presets(content_admin, models_map["reference"])
+        profiles_map = self._seed_study_profiles(content_admin, models_map["reference"], presets_map)
         tours_map = self._seed_guided_tours(content_admin, profiles_map, presets_map)
         self._seed_learning_resources(profiles_map, tours_map, presets_map)
         self._seed_learner_activity(users, profiles_map, tours_map)
         self.stdout.write(
             self.style.SUCCESS(
-                "PreOp Vision seed complete: 7 accounts, 6 systems, 56 structures (54 published), "
-                "fullbody-ref v3.2 (37 components, 15 groups) + fused_body_ref, 7 study profiles, "
+                "PreOp Vision seed complete: 7 accounts, 6 systems, 65 structures (63 published), "
+                f"{models_map['reference']} ({models_map['reference'].components.count()} components) + fused_body_ref, 7 study profiles, "
                 "3 guided tours, glossary terms, and learning resources."
             )
         )
@@ -306,118 +314,64 @@ class Command(BaseCommand):
             )
 
     def _seed_model_assets(self, admin: User) -> dict[str, ModelAsset]:
-        fullbody = ModelAsset.objects.filter(model_id="fullbody-ref", model_version="3.2").first()
-        if not fullbody:
-            fullbody = register_candidate_asset(
-                actor=admin,
-                model_id="fullbody-ref",
-                model_version="3.2",
-                display_name="Full-body model v3.2",
-                anatomical_scope="full_body",
-                asset_uri="/models/fullbody-ref-v3.2.glb",
-                source_name="PreOp Vision reference placeholder (Z-Anatomy alignment)",
-                source_url="https://github.com/Z-Anatomy/Models-of-human-anatomy",
-                source_version_or_commit="v3.2-placeholder",
-                creator="PreOp Vision",
-                acquisition_date=date(2026, 11, 24),
-                original_format="glb",
-                published_format="glb",
-                file_size=2_290_100,
-                checksum="sha256:913da79bfdd79286e989f1df8bacc51bd6f4f94208c3346d0cbd006ec8861968",
-                license_identifier="CC-BY-SA-4.0",
-                license_url="https://creativecommons.org/licenses/by-sa/4.0/",
-                attribution_text="Stylised placeholder reference geometry aligned to Z-Anatomy semantic IDs (CC BY-SA 4.0).",
-                modification_summary="Exported to browser-ready GLB with 37 semantic meshes and 15 visibility groups.",
-                redistribution_notes="CC BY-SA 4.0 attribution and share-alike terms preserved.",
-                units_and_scale={"unit": "metre", "scale": 1},
-                coordinate_system={
-                    "up": "+Y",
-                    "forward": "+Z",
-                    "orientation": "anatomical position; anterior faces +Z; patient right is -X",
-                },
-                default_camera={
-                    "position": [0.0, 0.95, 3.15],
-                    "target": [0.0, 0.88, 0.0],
-                    "fov": 35,
-                    "near": 0.01,
-                    "far": 50.0,
-                },
-                bounds={"min": [-0.92, 0.005, -0.1102], "max": [0.92, 1.745, 0.16]},
-            )
-            components_payload = [
-                {
-                    "anatomy_id": c["anatomy_id"],
-                    "scene_node_ids": c["nodes"],
-                    "mesh_ids": c["nodes"],
-                    "laterality": c["laterality"],
-                    "anatomical_system": c["system"],
-                    "region": c["region"],
-                    "parent_anatomy_id": c.get("parent", ""),
-                    "capability_flags": {
-                        "selectable": True,
-                        "highlightable": True,
-                        "hideable": c.get("hideable", True),
-                        "isolatable": True,
-                        "opacity_adjustable": True,
-                        "layer_membership": c["layers"],
-                    },
-                }
-                for c in FULLBODY_COMPONENTS
-            ]
-            attach_and_validate_manifest(
-                asset=fullbody,
-                actor=admin,
-                payload={
-                    "components": components_payload,
-                    "visibility_groups": FULLBODY_VISIBILITY_GROUPS,
-                },
-            )
-            approve_model_clinical_review(
-                asset=fullbody,
-                actor=admin,
-                reviewer_name=REVIEWER_NAME,
-                review_date=REVIEW_DATE,
-            )
-            mark_manual_interaction_tested(asset=fullbody, actor=admin)
-            publish_model_asset(asset=fullbody, actor=admin)
+        # Retire the generated placeholder and anything pinned to legacy model IDs first, so the
+        # profiles/tours below are recreated against the Open Anatomy 3D model (ASSET-010).
+        legacy_model_ids = ("full_body_ref", "abdomen_ref", "fullbody_ref", "fullbody-ref")
+        GuidedTour.objects.filter(
+            model_asset__model_id__in=legacy_model_ids,
+            state=ContentState.PUBLISHED,
+        ).update(state=ContentState.RETIRED)
+        OrganStudyProfile.objects.filter(
+            model_asset__model_id__in=legacy_model_ids,
+            state=ContentState.PUBLISHED,
+        ).update(state=ContentState.RETIRED)
+        ModelAsset.objects.filter(
+            model_id__in=legacy_model_ids,
+            publication_status=ContentState.PUBLISHED,
+        ).update(publication_status=ContentState.RETIRED)
 
-        fused = ModelAsset.objects.filter(model_id="fused_body_ref", model_version="1.0.0").first()
+        reference = register_open_anatomy_model(
+            actor=admin,
+            publish=True,
+            reviewer_name=REVIEWER_NAME,
+            review_date=REVIEW_DATE,
+        )
+        # Content pinned to an earlier (now retired) version of the reference model is retired too.
+        for model in (GuidedTour, OrganStudyProfile):
+            model.objects.filter(
+                model_asset__model_id=reference.model_id,
+                state=ContentState.PUBLISHED,
+            ).exclude(model_asset=reference).update(state=ContentState.RETIRED)
+
+        spec = load_spec()
+        fused_version = "1.1.0"
+        fused = ModelAsset.objects.filter(model_id="fused_body_ref", model_version=fused_version).first()
         if not fused:
             fused = register_candidate_asset(
                 actor=admin,
                 model_id="fused_body_ref",
-                model_version="1.0.0",
-                display_name="Fused Whole-Body View-Only Reference v1.0",
+                model_version=fused_version,
+                display_name="Fused Whole-Body View-Only Reference v1.1",
                 anatomical_scope="full_body",
-                asset_uri="/models/fullbody-ref-v3.2.glb",
+                asset_uri=spec["asset_uri"],
                 source_name="Open Anatomy 3D",
                 source_url="https://github.com/MervinR07/open-anatomy-3d",
-                source_version_or_commit="v1.0-fused",
+                source_version_or_commit="0.1.0 (registered as an unsegmented whole)",
                 creator="Open Anatomy Contributors",
-                acquisition_date=date(2026, 11, 1),
+                acquisition_date=date(2026, 11, 24),
                 original_format="glb",
                 published_format="glb",
-                file_size=2_290_100,
-                checksum="sha256:fused100refchecksum000000000000000000000000000000000000000003",
+                file_size=spec["file_size"],
+                checksum=spec["checksum"],
                 license_identifier="CC-BY-4.0",
                 license_url="https://creativecommons.org/licenses/by/4.0/",
-                attribution_text="Unsegmented single-mesh whole-body shell for view-only negative testing.",
-                modification_summary="View-only fused asset.",
+                attribution_text=spec["source"]["attribution_text"],
+                modification_summary="Registered without a component manifest: a view-only fused-mesh negative test (SRS §7.3).",
                 redistribution_notes="CC BY 4.0.",
-                units_and_scale={"unit": "metre", "scale": 1},
-                coordinate_system={
-                    "up": "+Y",
-                    "forward": "+Z",
-                    "anatomical_orientation": "anterior_facing",
-                },
-                default_camera={
-                    "position": [0.0, 0.95, 3.15],
-                    "target": [0.0, 0.88, 0.0],
-                    "fov": 35,
-                    "near": 0.01,
-                    "far": 50.0,
-                },
-                bounds={"min": [-0.92, 0.005, -0.1102], "max": [0.92, 1.745, 0.16]},
+                units_and_scale=spec["units_and_scale"],
+                coordinate_system=spec["coordinate_system"],
+                default_camera=spec["default_camera"],
+                bounds=spec["bounds"],
                 is_fused_mesh=True,
             )
             attach_and_validate_manifest(
@@ -432,243 +386,27 @@ class Command(BaseCommand):
                 review_date=REVIEW_DATE,
             )
             publish_model_asset(asset=fused, actor=admin)
-
-        # Retire any legacy pre-integration profiles, tours, and assets pinned to old model IDs
-        legacy_model_ids = ("full_body_ref", "abdomen_ref", "fullbody_ref")
-        GuidedTour.objects.filter(
-            model_asset__model_id__in=legacy_model_ids,
-            state=ContentState.PUBLISHED,
-        ).update(state=ContentState.RETIRED)
-        OrganStudyProfile.objects.filter(
-            model_asset__model_id__in=legacy_model_ids,
-            state=ContentState.PUBLISHED,
-        ).update(state=ContentState.RETIRED)
-        ModelAsset.objects.filter(
-            model_id__in=legacy_model_ids,
-            publication_status=ContentState.PUBLISHED,
+        ModelAsset.objects.filter(model_id="fused_body_ref", publication_status=ContentState.PUBLISHED).exclude(
+            pk=fused.pk
         ).update(publication_status=ContentState.RETIRED)
 
-        return {"fullbody": fullbody, "fused": fused}
+        return {"reference": reference, "fused": fused}
 
     def _seed_presets(self, admin: User, model_asset: ModelAsset) -> dict[str, ViewPreset]:
-        liver_surface = [
-            "liver-right-lobe",
-            "liver-left-lobe",
-            "liver-caudate-lobe",
-            "falciform-ligament",
-        ]
+        # Authored in apps/study/data/open_anatomy_study_3d.json; cameras resolved from mesh bounds.
         specs: list[tuple[str, dict[str, Any]]] = [
             (
-                "liver-anterior",
+                key,
                 {
-                    "name": "Anterior surface",
-                    "camera": {"position": [-0.02, 1.15, 0.44], "target": [-0.02, 1.12, 0.02]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [*liver_surface, "gallbladder"],
-                    "selected_id": "liver-right-lobe",
+                    "name": p["name"],
+                    "camera": p["camera"],
+                    "isolated_group": p["isolated_group"] or "",
+                    "visible_ids": p["visible_ids"],
+                    "opacity_by_component": {o["anatomy_id"]: round(o["opacity"] * 100) for o in p["opacity"]},
+                    "selected_id": p["selected_id"] or "",
                 },
-            ),
-            (
-                "liver-visceral",
-                {
-                    "name": "Visceral surface",
-                    "camera": {"position": [-0.03, 0.86, 0.3], "target": [-0.02, 1.1, 0.0]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [
-                        *liver_surface,
-                        "gallbladder",
-                        "hepatic-portal-vein",
-                        "hepatic-artery-proper",
-                        "common-bile-duct",
-                        "inferior-vena-cava",
-                    ],
-                    "selected_id": "liver-caudate-lobe",
-                },
-            ),
-            (
-                "liver-portal-triad",
-                {
-                    "name": "Portal triad",
-                    "camera": {"position": [0.14, 1.06, 0.3], "target": [-0.025, 1.095, 0.01]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [
-                        *liver_surface,
-                        "hepatic-portal-vein",
-                        "hepatic-artery-proper",
-                        "common-hepatic-artery",
-                        "right-hepatic-artery",
-                        "left-hepatic-artery",
-                        "common-bile-duct",
-                        "common-hepatic-duct",
-                        "cystic-duct",
-                        "gallbladder",
-                    ],
-                    "opacity_by_component": {
-                        "liver-right-lobe": 30,
-                        "liver-left-lobe": 30,
-                        "liver-caudate-lobe": 30,
-                    },
-                    "selected_id": "hepatic-portal-vein",
-                },
-            ),
-            (
-                "liver-hepatic-veins",
-                {
-                    "name": "Hepatic veins → IVC",
-                    "camera": {"position": [-0.02, 1.22, 0.36], "target": [-0.03, 1.15, -0.01]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [*liver_surface, "hepatic-veins", "inferior-vena-cava"],
-                    "opacity_by_component": {
-                        "liver-right-lobe": 25,
-                        "liver-left-lobe": 25,
-                        "liver-caudate-lobe": 25,
-                        "hepatic-veins": 80,
-                    },
-                    "selected_id": "hepatic-veins",
-                },
-            ),
-            (
-                "liver-segments",
-                {
-                    "name": "Segments I–VIII",
-                    "camera": {"position": [-0.02, 1.15, 0.44], "target": [-0.02, 1.12, 0.02]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [
-                        *liver_surface,
-                        "couinaud-segments",
-                        "hepatic-portal-vein",
-                        "hepatic-veins",
-                    ],
-                    "opacity_by_component": {
-                        "liver-right-lobe": 35,
-                        "liver-left-lobe": 35,
-                        "liver-caudate-lobe": 35,
-                        "couinaud-segments": 60,
-                    },
-                    "selected_id": "couinaud-segments",
-                },
-            ),
-            (
-                "liver-arteries",
-                {
-                    "name": "Hepatic arteries",
-                    "camera": {"position": [0.1, 1.12, 0.36], "target": [-0.02, 1.1, 0.0]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [
-                        *liver_surface,
-                        "coeliac-trunk",
-                        "common-hepatic-artery",
-                        "gastroduodenal-artery",
-                        "hepatic-artery-proper",
-                        "right-hepatic-artery",
-                        "left-hepatic-artery",
-                        "cystic-artery",
-                        "gallbladder",
-                    ],
-                    "opacity_by_component": {
-                        "liver-right-lobe": 30,
-                        "liver-left-lobe": 30,
-                        "liver-caudate-lobe": 30,
-                    },
-                    "selected_id": "hepatic-artery-proper",
-                },
-            ),
-            (
-                "liver-biliary",
-                {
-                    "name": "Biliary tree",
-                    "camera": {"position": [-0.12, 1.02, 0.32], "target": [-0.035, 1.075, 0.03]},
-                    "isolated_group": "Liver and hepatobiliary",
-                    "visible_ids": [
-                        *liver_surface,
-                        "gallbladder",
-                        "cystic-duct",
-                        "common-hepatic-duct",
-                        "common-bile-duct",
-                    ],
-                    "opacity_by_component": {
-                        "liver-right-lobe": 30,
-                        "liver-left-lobe": 30,
-                        "liver-caudate-lobe": 30,
-                    },
-                    "selected_id": "gallbladder",
-                },
-            ),
-            (
-                "liver-portal-systemic",
-                {
-                    "name": "Portal–systemic anastomoses",
-                    "camera": {"position": [0.0, 1.15, 0.7], "target": [0.0, 1.1, 0.0]},
-                    "isolated_group": "",
-                    "visible_ids": [
-                        "hepatic-portal-vein",
-                        "inferior-vena-cava",
-                        "oesophagus",
-                        "stomach",
-                        "liver-right-lobe",
-                        "liver-left-lobe",
-                        "large-intestine",
-                    ],
-                    "opacity_by_component": {
-                        "liver-right-lobe": 30,
-                        "liver-left-lobe": 30,
-                        "stomach": 30,
-                        "large-intestine": 30,
-                    },
-                    "selected_id": "hepatic-portal-vein",
-                },
-            ),
-            (
-                "kidney-anterior",
-                {
-                    "name": "Kidneys anterior",
-                    "camera": {"position": [0.0, 1.06, 0.6], "target": [0.0, 1.04, -0.06]},
-                    "isolated_group": "",
-                    "visible_ids": [
-                        "kidney-right",
-                        "kidney-left",
-                        "aorta",
-                        "inferior-vena-cava",
-                        "urinary-bladder",
-                    ],
-                    "selected_id": "kidney-right",
-                },
-            ),
-            (
-                "kidney-hilum",
-                {
-                    "name": "Renal hilum",
-                    "camera": {"position": [0.18, 1.05, 0.25], "target": [-0.06, 1.035, -0.06]},
-                    "isolated_group": "",
-                    "visible_ids": [
-                        "kidney-right",
-                        "inferior-vena-cava",
-                        "aorta",
-                        "liver-right-lobe",
-                    ],
-                    "opacity_by_component": {"liver-right-lobe": 20},
-                    "selected_id": "kidney-right",
-                },
-            ),
-            (
-                "pancreas-anterior",
-                {
-                    "name": "Pancreas and duodenum",
-                    "camera": {"position": [0.03, 1.08, 0.42], "target": [0.03, 1.04, 0.0]},
-                    "isolated_group": "",
-                    "visible_ids": [
-                        "pancreas",
-                        "duodenum",
-                        "hepatic-portal-vein",
-                        "common-bile-duct",
-                        "coeliac-trunk",
-                        "aorta",
-                        "stomach",
-                    ],
-                    "opacity_by_component": {"stomach": 25},
-                    "selected_id": "pancreas",
-                },
-            ),
+            )
+            for key, p in STUDY_3D["presets"].items()
         ]
 
         presets: dict[str, ViewPreset] = {}
@@ -702,7 +440,7 @@ class Command(BaseCommand):
     def _seed_study_profiles(
         self,
         admin: User,
-        fullbody: ModelAsset,
+        reference: ModelAsset,
         presets: dict[str, ViewPreset],
     ) -> dict[str, OrganStudyProfile]:
         # 1. Liver complete 13-section profile (version 3 so learner progress at v2 shows newer-version notice!)
@@ -714,7 +452,7 @@ class Command(BaseCommand):
             liver_profile = create_study_profile(
                 actor=admin,
                 structure=liver,
-                model_asset=fullbody,
+                model_asset=reference,
                 title="Liver — complete profile",
                 subtitle="Hepar · the body's largest internal organ and gland",
                 version=3,
@@ -759,29 +497,8 @@ class Command(BaseCommand):
                     {"aspect": "Inferior", "text": "Gallbladder, duodenum, hepatic flexure"},
                     {"aspect": "Left", "text": "Stomach, oesophagus"},
                 ],
-                layers=[
-                    {"label": "Liver surface", "group_name": "Liver surface", "color": "surface"},
-                    {
-                        "label": "Couinaud segments",
-                        "group_name": "Couinaud segments",
-                        "color": "couinaud",
-                    },
-                    {
-                        "label": "Hepatic arteries",
-                        "group_name": "Hepatic arteries",
-                        "color": "artery",
-                    },
-                    {"label": "Portal vein", "group_name": "Portal vein", "color": "portal"},
-                    {"label": "Hepatic veins", "group_name": "Hepatic veins", "color": "hepvein"},
-                    {"label": "Biliary tree", "group_name": "Biliary tree", "color": "biliary"},
-                    {"label": "Hepatic plexus", "group_name": None, "color": "nerve"},
-                ],
-                hotspot_ids=[
-                    "falciform-ligament",
-                    "liver-right-lobe",
-                    "liver-left-lobe",
-                    "gallbladder",
-                ],
+                layers=STUDY_3D["profiles"]["liver"]["layers"],
+                hotspot_ids=STUDY_3D["profiles"]["liver"]["hotspot_ids"],
             )
 
             liver_sections: list[
@@ -1362,7 +1079,7 @@ class Command(BaseCommand):
             prof = create_study_profile(
                 actor=admin,
                 structure=struct,
-                model_asset=fullbody,
+                model_asset=reference,
                 title=title,
                 subtitle=subtitle,
                 version=ver,
