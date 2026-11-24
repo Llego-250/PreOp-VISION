@@ -1,4 +1,4 @@
-"""Asset acceptance workflow services (SRS §7.4-7.6, ASSET-001..010, 07-sequences.md 7d)."""
+"""Asset ingestion, validation, review, and immutable publication services (SRS §7.6, ASSET-001..010)."""
 from __future__ import annotations
 
 from datetime import date
@@ -8,8 +8,9 @@ from django.db import transaction
 from rest_framework import status
 
 from apps.accounts.models import User
+from apps.anatomy.models import AnatomyStructure
 from apps.assets.models import (
-    CAPABILITY_KEYS,
+    BOOLEAN_CAPABILITY_KEYS,
     Laterality,
     ModelAsset,
     ModelComponent,
@@ -29,38 +30,60 @@ from apps.governance.services import (
 
 
 @transaction.atomic
-def register_candidate_asset(*, actor: User, **kwargs: Any) -> ModelAsset:
-    """Steps 1-2 of §7.6: Discover & review terms; reject if license/provenance missing (ASSET-003)."""
-    provenance_errors = validate_provenance_and_license(kwargs)
-    if provenance_errors:
+def register_candidate_asset(*, actor: User, **data: Any) -> ModelAsset:
+    """Step 1-2 of §7.6 asset acceptance workflow: verify provenance & license before registering."""
+    errors = validate_provenance_and_license(data)
+    if errors:
         raise DomainError(
             code=ErrorCode.LICENSE_OR_PROVENANCE_MISSING,
-            message="Asset rejected because license, provenance, or redistribution permissions are incomplete.",
+            message="Asset rejected because mandatory license, provenance, or redistribution metadata is missing (ASSET-003).",
             status_code=status.HTTP_400_BAD_REQUEST,
-            details={"errors": provenance_errors},
+            details={"errors": errors},
         )
 
-    model_id = kwargs["model_id"]
-    model_version = kwargs["model_version"]
+    model_id = data["model_id"]
+    model_version = data["model_version"]
     if ModelAsset.objects.filter(model_id=model_id, model_version=model_version).exists():
         raise DomainError(
             code=ErrorCode.CONFLICT,
-            message=f"Model asset '{model_id}@{model_version}' already exists.",
+            message=f"Model asset '{model_id}' version '{model_version}' already exists (versions are immutable).",
             status_code=status.HTTP_409_CONFLICT,
         )
 
     asset = ModelAsset.objects.create(
-        **kwargs,
-        technical_review_status=ReviewStatus.PENDING,
-        clinical_review_status=ReviewStatus.PENDING,
+        model_id=model_id,
+        model_version=model_version,
+        display_name=data["display_name"],
+        anatomical_scope=data.get("anatomical_scope", "full_body"),
+        asset_uri=data["asset_uri"],
+        source_name=data["source_name"],
+        source_url=data["source_url"],
+        source_version_or_commit=data["source_version_or_commit"],
+        creator=data["creator"],
+        acquisition_date=data["acquisition_date"],
+        original_format=data["original_format"],
+        published_format=data.get("published_format", "glb"),
+        file_size=data["file_size"],
+        size_exception_approved=bool(data.get("size_exception_approved", False)),
+        checksum=data["checksum"],
+        license_identifier=data["license_identifier"],
+        license_url=data["license_url"],
+        attribution_text=data["attribution_text"],
+        modification_summary=data.get("modification_summary", ""),
+        redistribution_notes=data["redistribution_notes"],
+        units_and_scale=data.get("units_and_scale", {}),
+        coordinate_system=data.get("coordinate_system", {}),
+        default_camera=data.get("default_camera", {}),
+        bounds=data.get("bounds", {}),
+        is_fused_mesh=bool(data.get("is_fused_mesh", False)),
         publication_status=ContentState.DRAFT,
     )
     record_audit_event(
         actor=actor,
         action="model_asset.registered",
         entity_type="model_asset",
-        entity_id=f"{asset.model_id}@{asset.model_version}",
-        change_summary=f"Registered candidate ModelAsset {asset.model_id}@{asset.model_version} ({asset.license_identifier})",
+        entity_id=str(asset),
+        change_summary=f"Registered candidate ModelAsset {asset} ({asset.license_identifier})",
     )
     return asset
 
@@ -72,7 +95,7 @@ def attach_and_validate_manifest(
     payload: dict[str, Any],
     actor: User,
 ) -> ModelAsset:
-    """Steps 4-5 of §7.6: Attach semantic manifest and run automated validation checks."""
+    """Step 4-5 of §7.6: validate manifest mappings and persist components & visibility groups."""
     ensure_mutable_draft(asset.publication_status, entity_label="model asset")
 
     errors = validate_manifest_payload(asset=asset, payload=payload)
@@ -81,54 +104,61 @@ def attach_and_validate_manifest(
         asset.save(update_fields=["technical_review_status", "updated_at"])
         raise DomainError(
             code=ErrorCode.MANIFEST_VALIDATION_FAILED,
-            message="Manifest validation failed; fix all reported issues before proceeding.",
+            message="Model manifest failed automated validation (§7.3).",
             status_code=status.HTTP_400_BAD_REQUEST,
             details={"errors": errors},
         )
 
-    # Replace draft components and visibility groups atomically
     asset.components.all().delete()
     asset.visibility_groups.all().delete()
 
-    for comp in payload.get("components", []):
-        flags = comp.get("capability_flags") or {}
-        normalized_flags = {key: bool(flags.get(key, False)) for key in CAPABILITY_KEYS}
-        normalized_flags["layer_membership"] = list(flags.get("layer_membership", []))
+    structures_by_id = {
+        s.id: s
+        for s in AnatomyStructure.objects.filter(
+            id__in=[c["anatomy_id"] for c in payload.get("components", [])]
+        )
+    }
 
+    for comp_data in payload.get("components", []):
+        structure = structures_by_id[comp_data["anatomy_id"]]
+        flags = comp_data.get("capability_flags") or {}
+        normalized_flags = {
+            **{k: bool(flags.get(k, False)) for k in BOOLEAN_CAPABILITY_KEYS},
+            "layer_membership": list(flags.get("layer_membership", [])),
+        }
         ModelComponent.objects.create(
             model_asset=asset,
-            anatomy_id=comp["anatomy_id"],
-            scene_node_ids=list(comp.get("scene_node_ids") or []),
-            mesh_ids=list(comp.get("mesh_ids") or []),
-            laterality=comp.get("laterality") or Laterality.NOT_APPLICABLE,
-            anatomical_system=comp.get("anatomical_system") or "",
-            region=comp.get("region") or "",
-            parent_anatomy_id=comp.get("parent_anatomy_id") or "",
+            anatomy=structure,
+            scene_node_ids=list(comp_data.get("scene_node_ids") or []),
+            mesh_ids=list(comp_data.get("mesh_ids") or []),
+            laterality=comp_data.get("laterality", Laterality.NOT_APPLICABLE),
+            anatomical_system=comp_data.get("anatomical_system", structure.system_id),
+            region=comp_data.get("region", structure.body_region),
+            parent_anatomy_id=comp_data.get("parent_anatomy_id") or (structure.parent_id or ""),
             capability_flags=normalized_flags,
             validation_status=ValidationStatus.PASSED,
         )
 
-    for grp in payload.get("visibility_groups", []):
+    for group_data in payload.get("visibility_groups", []):
         VisibilityGroup.objects.create(
             model_asset=asset,
-            name=grp["name"],
-            component_ids=list(grp.get("component_ids") or []),
-            dependency_rules=dict(grp.get("dependency_rules") or {}),
+            name=group_data["name"].strip(),
+            component_ids=list(group_data.get("component_ids") or []),
+            dependency_rules=dict(group_data.get("dependency_rules") or {}),
         )
 
     asset.technical_review_status = ReviewStatus.APPROVED
-    if asset.publication_status == ContentState.DRAFT:
-        asset.publication_status = ContentState.IN_REVIEW
+    asset.publication_status = ContentState.IN_REVIEW
     asset.save(update_fields=["technical_review_status", "publication_status", "updated_at"])
 
     record_audit_event(
         actor=actor,
         action="model_asset.manifest_validated",
         entity_type="model_asset",
-        entity_id=f"{asset.model_id}@{asset.model_version}",
+        entity_id=str(asset),
         change_summary=(
-            f"Validated manifest for {asset.model_id}@{asset.model_version} "
-            f"({asset.components.count()} components, {asset.visibility_groups.count()} groups)"
+            f"Validated manifest for {asset}: "
+            f"{asset.components.count()} components, {asset.visibility_groups.count()} visibility groups"
         ),
     )
     return asset
@@ -143,9 +173,8 @@ def approve_model_clinical_review(
     review_date: date,
     notes: str = "",
 ) -> ModelAsset:
-    """Record clinical reviewer approval for terminology, laterality, and anatomical completeness."""
+    """Record clinical review sign-off for a ModelAsset."""
     ensure_mutable_draft(asset.publication_status, entity_label="model asset")
-
     asset.clinical_review_status = ReviewStatus.APPROVED
     asset.clinical_reviewer = reviewer_name.strip()
     asset.clinical_review_date = review_date
@@ -161,9 +190,9 @@ def approve_model_clinical_review(
         ]
     )
     record_content_review(
-        content_ref=f"model_asset:{asset.model_id}@{asset.model_version}",
+        content_ref=f"model_asset:{asset}",
         entity_type="model_asset",
-        entity_id=f"{asset.model_id}@{asset.model_version}",
+        entity_id=str(asset),
         reviewer=actor,
         reviewer_name=reviewer_name,
         review_kind=ReviewKind.CLINICAL,
@@ -176,44 +205,37 @@ def approve_model_clinical_review(
 
 @transaction.atomic
 def mark_manual_interaction_tested(*, asset: ModelAsset, actor: User) -> ModelAsset:
-    """Record completion of manual 3D interaction QA (ASSET-007)."""
+    """Record completion of manual 3D interaction testing (ASSET-007)."""
     ensure_mutable_draft(asset.publication_status, entity_label="model asset")
     asset.manual_interaction_tested = True
     asset.save(update_fields=["manual_interaction_tested", "updated_at"])
     record_audit_event(
         actor=actor,
-        action="model_asset.manual_qa_passed",
+        action="model_asset.manual_tested",
         entity_type="model_asset",
-        entity_id=f"{asset.model_id}@{asset.model_version}",
-        change_summary=f"Marked manual 3D interaction QA passed for {asset.model_id}@{asset.model_version}",
+        entity_id=str(asset),
+        change_summary=f"Manual interaction testing passed for {asset}",
     )
     return asset
 
 
 @transaction.atomic
 def publish_model_asset(*, asset: ModelAsset, actor: User) -> ModelAsset:
-    """Step 7 of §7.6: Publish immutable model version once ALL technical, clinical, and manual QA gates pass."""
+    """Publish an immutable model version only after technical QA, clinical review, and manual testing pass."""
     ensure_mutable_draft(asset.publication_status, entity_label="model asset")
 
     missing_gates: list[str] = []
     if asset.technical_review_status != ReviewStatus.APPROVED:
-        missing_gates.append("Automated manifest validation (technical_review_status=approved) required.")
+        missing_gates.append("automated manifest validation (technical_review_status)")
     if asset.clinical_review_status != ReviewStatus.APPROVED:
-        missing_gates.append("Clinical review approval (clinical_review_status=approved) required.")
-
-    has_component_caps = any(
-        any(bool((comp.capability_flags or {}).get(k, False)) for k in CAPABILITY_KEYS)
-        for comp in asset.components.all()
-    )
-    if has_component_caps and not asset.manual_interaction_tested:
-        missing_gates.append(
-            "Manual interaction testing must pass before advertising component capabilities (ASSET-007)."
-        )
+        missing_gates.append("clinical review approval (clinical_review_status)")
+    if not asset.is_fused_mesh and not asset.manual_interaction_tested:
+        missing_gates.append("manual interaction testing (ASSET-007)")
 
     if missing_gates:
         raise DomainError(
             code=ErrorCode.ASSET_NOT_VALIDATED,
-            message="Model asset cannot be published until all QA and review gates pass.",
+            message="Model asset cannot be published until all mandatory QA gates pass.",
             status_code=status.HTTP_409_CONFLICT,
             details={"missing_gates": missing_gates},
         )
@@ -224,7 +246,7 @@ def publish_model_asset(*, asset: ModelAsset, actor: User) -> ModelAsset:
         actor=actor,
         action="model_asset.published",
         entity_type="model_asset",
-        entity_id=f"{asset.model_id}@{asset.model_version}",
-        change_summary=f"Published immutable ModelAsset {asset.model_id}@{asset.model_version}",
+        entity_id=str(asset),
+        change_summary=f"Published immutable ModelAsset {asset}",
     )
     return asset

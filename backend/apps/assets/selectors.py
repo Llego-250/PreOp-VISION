@@ -1,14 +1,18 @@
-"""Selectors for published 3D model manifests and strict mesh-to-anatomy resolution."""
+"""Read-only selectors for validated 3D manifests and semantic mesh resolution."""
 from __future__ import annotations
 
 from typing import Any
 
-from apps.assets.models import CAPABILITY_KEYS, ModelAsset, ModelComponent
+from apps.assets.models import BOOLEAN_CAPABILITY_KEYS, ModelAsset, ModelComponent
 from apps.common.constants import ContentState
 
 
-def get_published_model_asset(model_id: str, model_version: str | None = None) -> ModelAsset | None:
-    """Return a published ModelAsset for exact version or latest published version of model_id."""
+def get_published_model_asset(
+    *,
+    model_id: str,
+    model_version: str | None = None,
+) -> ModelAsset | None:
+    """Return a published ModelAsset by exact version, or latest published version if omitted."""
     qs = (
         ModelAsset.objects.filter(
             model_id=model_id,
@@ -18,21 +22,21 @@ def get_published_model_asset(model_id: str, model_version: str | None = None) -
         .order_by("-created_at")
     )
     if model_version:
-        qs = qs.filter(model_version=model_version)
+        return qs.filter(model_version=model_version).first()
     return qs.first()
 
 
 def build_manifest_document(asset: ModelAsset) -> dict[str, Any]:
-    """Assemble the exact SRS §7.2 machine-readable manifest document."""
-    components_data: list[dict[str, Any]] = []
-    aggregate_caps = {key: False for key in CAPABILITY_KEYS}
+    """Assemble the canonical SRS §7.2 model manifest JSON document."""
+    components_payload: list[dict[str, Any]] = []
+    aggregate_caps = {key: False for key in BOOLEAN_CAPABILITY_KEYS}
 
     for comp in asset.components.select_related("anatomy").order_by("anatomy_id"):
         eff_caps = comp.effective_capabilities()
-        for key in CAPABILITY_KEYS:
+        for key in BOOLEAN_CAPABILITY_KEYS:
             if eff_caps[key]:
                 aggregate_caps[key] = True
-        components_data.append(
+        components_payload.append(
             {
                 "anatomy_id": comp.anatomy_id,
                 "display_name": comp.anatomy.name,
@@ -43,18 +47,18 @@ def build_manifest_document(asset: ModelAsset) -> dict[str, Any]:
                 "region": comp.region or comp.anatomy.body_region,
                 "parent_anatomy_id": comp.parent_anatomy_id or comp.anatomy.parent_id,
                 "capabilities": eff_caps,
-                "disabled_reasons": comp.disabled_reasons(),
+                "disabled_reasons": comp.capability_disabled_reasons(),
                 "validation_status": comp.validation_status,
             }
         )
 
-    visibility_groups = [
+    groups_payload = [
         {
-            "name": grp.name,
-            "component_ids": grp.component_ids,
-            "dependency_rules": grp.dependency_rules,
+            "name": group.name,
+            "component_ids": group.component_ids,
+            "dependency_rules": group.dependency_rules,
         }
-        for grp in asset.visibility_groups.all().order_by("name")
+        for group in asset.visibility_groups.order_by("name")
     ]
 
     return {
@@ -70,16 +74,17 @@ def build_manifest_document(asset: ModelAsset) -> dict[str, Any]:
         "units_and_scale": asset.units_and_scale,
         "coordinate_system": asset.coordinate_system,
         "default_camera": asset.default_camera,
-        "components": components_data,
-        "capabilities": aggregate_caps,
-        "visibility_groups": visibility_groups,
         "bounds": asset.bounds,
+        "capabilities": aggregate_caps,
+        "components": components_payload,
+        "visibility_groups": groups_payload,
         "license_and_provenance": {
             "source_name": asset.source_name,
             "source_url": asset.source_url,
             "source_version_or_commit": asset.source_version_or_commit,
             "creator": asset.creator,
             "acquisition_date": asset.acquisition_date.isoformat(),
+            "original_format": asset.original_format,
             "license_identifier": asset.license_identifier,
             "license_url": asset.license_url,
             "attribution_text": asset.attribution_text,
@@ -105,16 +110,13 @@ def resolve_mesh_to_anatomy(
     mesh_id: str | None = None,
     scene_node_id: str | None = None,
 ) -> ModelComponent | None:
-    """Resolve a 3D hit-test mesh/node ONLY via explicit validated manifest mapping (FR-023, FR-024).
+    """Resolve a 3D hit-test mesh/node ONLY via validated manifest mappings (FR-023, FR-024, TC-09).
 
-    Never infers or guesses an anatomy ID from the mesh name.
+    NEVER infers an anatomy ID from mesh or node names.
     """
-    if asset.is_fused_mesh:
+    if asset.is_fused_mesh or not (mesh_id or scene_node_id):
         return None
-    if not mesh_id and not scene_node_id:
-        return None
-
-    for comp in asset.components.select_related("anatomy"):
+    for comp in asset.components.select_related("anatomy").all():
         caps = comp.effective_capabilities()
         if not caps.get("selectable", False):
             continue
