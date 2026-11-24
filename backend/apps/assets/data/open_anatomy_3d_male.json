@@ -1,0 +1,331 @@
+{
+  "_comment": "Authored manifest mapping for the Open Anatomy 3D male body (SRS §7.2, ASSET-005). Node names are scene identifiers only; anatomy IDs come from this mapping, never from mesh names. file_size, checksum and bounds are filled in by frontend/scripts/prepare-open-anatomy.mjs.",
+  "model_id": "open-anatomy-3d-male",
+  "model_version": "0.1.0-pv1",
+  "display_name": "Open Anatomy 3D · male v0.1.0",
+  "anatomical_scope": "full_body",
+  "asset_uri": "/models/open-anatomy-3d-male-v0.1.0-pv1.glb",
+  "source": {
+    "source_name": "Open Anatomy 3D (anatomy-male.glb)",
+    "source_url": "https://github.com/MervinR07/open-anatomy-3d",
+    "source_version_or_commit": "0.1.0 @ c050aa7b1bc56ceed668199b01ea017341928d7b",
+    "creator": "MervinR07; adapting BodyParts3D (DBCLS), HuBMAP Human Reference Atlas and MakeHuman",
+    "acquisition_date": "2026-11-24",
+    "original_format": "glb",
+    "license_identifier": "CC-BY-4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution_text": "Anatomy: BodyParts3D © The Database Center for Life Science (CC BY 4.0); female organs: Human Reference Atlas 3D Reference Organs, HuBMAP (CC BY 4.0); female body: MakeHuman (CC0). Modified by open-anatomy-3d (https://github.com/MervinR07/open-anatomy-3d), CC BY 4.0. Further modified by PreOp Vision.",
+    "modification_summary": "Added PBR materials coloured from the upstream catalog; skin, muscle and skeleton rendered translucent as anatomical context; geometry and meshopt compression unchanged.",
+    "redistribution_notes": "CC BY 4.0: keep the attribution text and indicate modifications."
+  },
+  "units_and_scale": {
+    "unit": "metre",
+    "scale": 1
+  },
+  "coordinate_system": {
+    "up": "+Y",
+    "forward": "+Z",
+    "orientation": "anatomical position; anterior faces +Z; patient right is -X; feet at y = 0"
+  },
+  "default_camera": {
+    "position": [
+      0,
+      0.95,
+      3.35
+    ],
+    "target": [
+      0,
+      0.9,
+      0
+    ],
+    "fov": 35,
+    "near": 0.01,
+    "far": 50
+  },
+  "display": {
+    "_comment": "Presentation of each upstream system in the derived GLB. Context systems are translucent so organs stay visible and clickable.",
+    "skin": {
+      "opacity": 0.08
+    },
+    "muscles": {
+      "opacity": 0.3
+    },
+    "skeleton": {
+      "opacity": 0.38
+    },
+    "organs": {
+      "opacity": 1
+    },
+    "vessels": {
+      "opacity": 1
+    },
+    "nerves": {
+      "opacity": 1
+    }
+  },
+  "components": [
+    {
+      "node": "liver",
+      "anatomy_id": "liver",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "gallbladder",
+      "anatomy_id": "gallbladder",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "stomach",
+      "anatomy_id": "stomach",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "pancreas",
+      "anatomy_id": "pancreas",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "small_intestine",
+      "anatomy_id": "small-intestine",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "colon",
+      "anatomy_id": "large-intestine",
+      "system": "digestive",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "esophagus",
+      "anatomy_id": "oesophagus",
+      "system": "digestive",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "heart",
+      "anatomy_id": "heart",
+      "system": "cardiovascular",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "aorta",
+      "anatomy_id": "aorta",
+      "system": "cardiovascular",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Vessels"
+    },
+    {
+      "node": "vena_cava_inferior",
+      "anatomy_id": "inferior-vena-cava",
+      "system": "cardiovascular",
+      "region": "abdomen",
+      "laterality": "midline",
+      "layer": "Vessels"
+    },
+    {
+      "node": "lung_l",
+      "anatomy_id": "lung-left",
+      "system": "respiratory",
+      "region": "thorax",
+      "laterality": "left",
+      "layer": "Organs"
+    },
+    {
+      "node": "lung_r",
+      "anatomy_id": "lung-right",
+      "system": "respiratory",
+      "region": "thorax",
+      "laterality": "right",
+      "layer": "Organs"
+    },
+    {
+      "node": "trachea",
+      "anatomy_id": "trachea",
+      "system": "respiratory",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "kidney_l",
+      "anatomy_id": "kidney-left",
+      "system": "urinary",
+      "region": "abdomen",
+      "laterality": "left",
+      "layer": "Organs"
+    },
+    {
+      "node": "kidney_r",
+      "anatomy_id": "kidney-right",
+      "system": "urinary",
+      "region": "abdomen",
+      "laterality": "right",
+      "layer": "Organs"
+    },
+    {
+      "node": "bladder",
+      "anatomy_id": "urinary-bladder",
+      "system": "urinary",
+      "region": "pelvis",
+      "laterality": "midline",
+      "layer": "Organs"
+    },
+    {
+      "node": "brain",
+      "anatomy_id": "brain",
+      "system": "nervous",
+      "region": "head-neck",
+      "laterality": "midline",
+      "layer": "Nerves"
+    },
+    {
+      "node": "spinal_cord",
+      "anatomy_id": "spinal-cord",
+      "system": "nervous",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Nerves"
+    },
+    {
+      "node": "diaphragm",
+      "anatomy_id": "diaphragm",
+      "system": "musculoskeletal",
+      "region": "thorax",
+      "laterality": "midline",
+      "layer": "Muscles"
+    }
+  ],
+  "visibility_groups": [
+    {
+      "name": "Hepatobiliary",
+      "component_ids": [
+        "liver",
+        "gallbladder"
+      ]
+    },
+    {
+      "name": "Stomach and oesophagus",
+      "component_ids": [
+        "stomach",
+        "oesophagus"
+      ]
+    },
+    {
+      "name": "Upper abdominal organs",
+      "component_ids": [
+        "liver",
+        "gallbladder",
+        "stomach",
+        "pancreas",
+        "inferior-vena-cava",
+        "aorta"
+      ]
+    },
+    {
+      "name": "Intestines",
+      "component_ids": [
+        "small-intestine",
+        "large-intestine"
+      ]
+    },
+    {
+      "name": "Abdominal organs",
+      "component_ids": [
+        "liver",
+        "gallbladder",
+        "stomach",
+        "pancreas",
+        "small-intestine",
+        "large-intestine",
+        "kidney-left",
+        "kidney-right",
+        "inferior-vena-cava",
+        "aorta"
+      ]
+    },
+    {
+      "name": "Heart and great vessels",
+      "component_ids": [
+        "heart",
+        "aorta",
+        "inferior-vena-cava"
+      ]
+    },
+    {
+      "name": "Lungs and airway",
+      "component_ids": [
+        "lung-left",
+        "lung-right",
+        "trachea"
+      ]
+    },
+    {
+      "name": "Thoracic organs",
+      "component_ids": [
+        "heart",
+        "lung-left",
+        "lung-right",
+        "trachea",
+        "oesophagus",
+        "aorta"
+      ]
+    },
+    {
+      "name": "Kidneys and bladder",
+      "component_ids": [
+        "kidney-left",
+        "kidney-right",
+        "urinary-bladder"
+      ]
+    },
+    {
+      "name": "Brain and spinal cord",
+      "component_ids": [
+        "brain",
+        "spinal-cord"
+      ]
+    },
+    {
+      "name": "Diaphragm",
+      "component_ids": [
+        "diaphragm"
+      ]
+    }
+  ],
+  "file_size": 8548064,
+  "checksum": "sha256:c5aa3299fb4ad035779d3f797d95bd0859ef79d32d7944dd45119261b6a1fc30",
+  "bounds": {
+    "min": [
+      -0.3332,
+      0,
+      -0.146
+    ],
+    "max": [
+      0.3332,
+      1.7194,
+      0.146
+    ]
+  }
+}

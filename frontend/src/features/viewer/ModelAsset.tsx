@@ -64,7 +64,6 @@ export function ModelAsset({
       }
     });
     onAdapter(adapter);
-    useAnatomyStore.getState().setLoadState('ready');
     return () => {
       unsubscribe();
       onAdapter(null);

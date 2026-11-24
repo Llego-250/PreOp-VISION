@@ -7,6 +7,13 @@
 import { http, HttpResponse, delay } from 'msw';
 import { snakeizeKeys } from '@/api/case';
 import manifestJson from './data/manifest.fullbody-ref.json';
+import openAnatomyManifest from './data/manifest.open-anatomy-3d-male.json';
+
+/** Published model manifests by model_id (latest version each). */
+const MANIFESTS: Record<string, { model_version: string }> = {
+  [manifestJson.model_id]: manifestJson,
+  [openAnatomyManifest.model_id]: openAnatomyManifest,
+};
 import {
   REVIEWER,
   REVIEW_DATE,
@@ -466,13 +473,11 @@ export const handlers = [
   // Model manifest [backend apps/assets] — already snake_case on disk.
   http.get(`${API}/models/:modelId/manifest/`, ({ params, request }) => {
     const version = new URL(request.url).searchParams.get('version');
-    if (
-      params.modelId !== manifestJson.model_id ||
-      (version && version !== manifestJson.model_version)
-    ) {
+    const manifest = MANIFESTS[String(params.modelId)];
+    if (!manifest || (version && version !== manifest.model_version)) {
       return error(404, 'NOT_FOUND', 'Published model manifest not found.');
     }
-    return HttpResponse.json(manifestJson);
+    return HttpResponse.json(manifest);
   }),
 
   // Study [SRS §8.3]

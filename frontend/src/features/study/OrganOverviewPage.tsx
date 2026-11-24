@@ -30,7 +30,7 @@ import {
   Skeleton,
   StaticChip,
 } from '@/components/ui';
-import { useDefaultModel } from '@/features/viewer/useModel';
+import { useModel } from '@/features/viewer/useModel';
 import { coveragePercent } from '@/lib/coverage';
 import { formatDate } from '@/lib/format';
 import styles from './OrganOverview.module.css';
@@ -46,7 +46,9 @@ export function OrganOverviewPage() {
   const { t: tc } = useTranslation();
   const profileQuery = useStudyProfile(profileId);
   const progress = useProfileProgress(profileId);
-  const model = useDefaultModel();
+  // The study views load the profile's exact pinned model version (ASSET-010); check that it is published.
+  const pinned = profileQuery.data;
+  const model = useModel(pinned ? { modelId: pinned.modelId, modelVersion: pinned.modelVersion } : null);
   const bookmarks = useBookmarks();
   const toggleBookmark = useToggleBookmark();
 
@@ -76,9 +78,7 @@ export function OrganOverviewPage() {
   const nextSection = profile.sections.find((s) => !reviewedIds.has(s.id)) ?? profile.sections[0];
   const bookmark = bookmarks.data?.results.find((b) => b.structureId === profile.structureId);
   const loadedVersion = model.manifest?.modelVersion;
-  const compatible =
-    !loadedVersion ||
-    (model.manifest?.modelId === profile.modelId && loadedVersion === profile.modelVersion);
+  const compatible = !model.isError;
   const newer = progress && progress.profileVersion < progress.latestProfileVersion;
   const art = ORGAN_ART[profile.structureId];
   const guideLink = (sectionId?: string) =>

@@ -22,7 +22,7 @@ import { CameraRig } from './CameraRig';
 import { Hotspots, type HotspotLabel } from './Hotspots';
 import { ModelAsset } from './ModelAsset';
 import type { ModelAssetAdapter } from './ModelAssetAdapter';
-import { useDefaultModel } from './useModel';
+import { DEFAULT_MODEL, useModel, type ModelRef } from './useModel';
 import { supportsWebGL2 } from './webgl';
 import styles from './Viewer.module.css';
 
@@ -46,6 +46,11 @@ class ModelErrorBoundary extends Component<
 export type ToolbarPlacement = 'top-right' | 'left' | 'none';
 
 export interface HumanBodyViewerProps {
+  /**
+   * Which model to show. Omitted = the default reference model; `null` = wait (e.g. while a
+   * study profile loads). Study views pass the profile's exact pinned version (ASSET-010).
+   */
+  model?: ModelRef | null;
   hotspots?: HotspotLabel[];
   selectedLabel?: HotspotLabel | null;
   toolbar?: ToolbarPlacement;
@@ -62,6 +67,7 @@ export interface HumanBodyViewerProps {
  * Mounted once per workspace route so view changes never reload the model (FR-001).
  */
 export function HumanBodyViewer({
+  model: modelRef,
   hotspots = [],
   selectedLabel = null,
   toolbar = 'top-right',
@@ -74,7 +80,9 @@ export function HumanBodyViewer({
   const { t } = useTranslation('explorer');
   const { t: tc } = useTranslation();
   const [webgl] = useState(supportsWebGL2);
-  const model = useDefaultModel();
+  const model = useModel(modelRef === undefined ? DEFAULT_MODEL : modelRef);
+  /** URL of the asset whose download/parse failed; a different model starts clean. */
+  const [failedUri, setFailedUri] = useState<string | null>(null);
   const loadState = useAnatomyStore((s) => s.loadState);
   const progress = useAnatomyStore((s) => s.loadProgress);
   const interactionMode = useAnatomyStore((s) => s.interactionMode);
@@ -93,43 +101,49 @@ export function HumanBodyViewer({
   const getAdapter = useCallback(() => adapterRef.current, []);
 
   // Publish model identity + capabilities to the store (single source for every panel).
+  // Replacing the model (06-state-machines 6c: Ready → Disposing → FetchManifest) keeps the
+  // selected anatomy ID but drops the old camera pose, which belongs to the previous asset.
   useEffect(() => {
     const store = useAnatomyStore.getState();
-    if (!webgl) {
-      store.setLoadState('unsupported');
-    } else if (model.isError) {
-      store.setLoadState('error');
-    } else if (model.manifest && model.index) {
-      const { modelId, modelVersion, displayName, defaultCamera } = model.manifest;
-      if (store.model?.modelId !== modelId || store.model.modelVersion !== modelVersion) {
-        store.setModel({ modelId, modelVersion, displayName }, model.index, defaultCamera);
-      }
-      if (store.loadState !== 'ready') store.setLoadState('loading', null);
-    } else {
-      store.setLoadState('fetching-manifest');
+    if (!model.manifest || !model.index) return;
+    const { modelId, modelVersion, displayName, defaultCamera } = model.manifest;
+    if (store.model?.modelId === modelId && store.model.modelVersion === modelVersion) return;
+    const replacing = store.model !== null;
+    store.setModel({ modelId, modelVersion, displayName }, model.index, defaultCamera);
+    if (replacing) {
+      useAnatomyStore.setState({ camera: null });
+      store.sendCamera({ kind: 'reset' });
     }
-    // Capabilities are still useful without WebGL (text-only gating); keep them when available.
-    if (!webgl && model.manifest && model.index && !store.capabilities) {
-      store.setModel(
-        {
-          modelId: model.manifest.modelId,
-          modelVersion: model.manifest.modelVersion,
-          displayName: model.manifest.displayName,
-        },
-        model.index,
-        model.manifest.defaultCamera,
-      );
-    }
-  }, [webgl, model.isError, model.manifest, model.index]);
+  }, [model.manifest, model.index]);
 
-  // Replacing the model frees the previous asset's parsed cache (GPU buffers are freed by the adapter).
+  // Load state is derived, so it can never stick: "ready" means the adapter on screen
+  // belongs to the manifest we asked for.
+  const loadFailed = failedUri !== null && failedUri === model.manifest?.assetUri;
+  const adapterMatches =
+    adapter !== null &&
+    model.manifest !== undefined &&
+    adapter.index.modelId === model.manifest.modelId &&
+    adapter.index.modelVersion === model.manifest.modelVersion;
+  useEffect(() => {
+    const store = useAnatomyStore.getState();
+    if (!webgl) store.setLoadState('unsupported');
+    else if (model.isError || loadFailed) store.setLoadState('error');
+    else if (!model.manifest) store.setLoadState('fetching-manifest');
+    else if (adapterMatches) store.setLoadState('ready');
+    else if (store.loadState !== 'loading') store.setLoadState('loading', null);
+  }, [webgl, model.isError, model.manifest, loadFailed, adapterMatches]);
+
+  // Keep parsed GLBs cached while the workspace is open (switching body ↔ organ views is
+  // instant); free them when the viewer unmounts. GPU buffers are freed by the adapter.
   const assetUri = model.manifest?.assetUri;
-  useEffect(
-    () => () => {
-      if (assetUri) useLoader.clear(GLTFLoader, assetUri);
-    },
-    [assetUri],
-  );
+  const usedUris = useRef(new Set<string>());
+  useEffect(() => {
+    if (assetUri) usedUris.current.add(assetUri);
+  }, [assetUri]);
+  useEffect(() => {
+    const uris = usedUris.current;
+    return () => uris.forEach((uri) => useLoader.clear(GLTFLoader, uri));
+  }, []);
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === frameRef.current);
@@ -145,6 +159,7 @@ export function HumanBodyViewer({
   const retry = () => {
     if (model.isError) void model.refetch();
     if (assetUri) useLoader.clear(GLTFLoader, assetUri);
+    setFailedUri(null);
     useAnatomyStore.getState().setLoadState('loading', null);
     setAttempt((n) => n + 1);
   };
@@ -235,7 +250,7 @@ export function HumanBodyViewer({
             <hemisphereLight args={['#fff6f4', '#c9b4b6', 0.6]} />
             <directionalLight position={[2.5, 4, 3]} intensity={1.6} />
             <directionalLight position={[-3, 2, -2]} intensity={0.45} />
-            <ModelErrorBoundary onError={() => useAnatomyStore.getState().setLoadState('error')}>
+            <ModelErrorBoundary key={model.manifest.assetUri} onError={() => setFailedUri(model.manifest?.assetUri ?? null)}>
               <Suspense fallback={null}>
                 <ModelAsset
                   url={model.manifest.assetUri}

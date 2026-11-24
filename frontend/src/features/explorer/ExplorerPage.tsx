@@ -469,6 +469,8 @@ export function ExplorerPage() {
         aria-label={t('viewer.label')}
       >
         <HumanBodyViewer
+          // Body view: the default reference model. Study views: the profile's exact pinned version (ASSET-010).
+          model={view === 'body' ? undefined : profile ? { modelId: profile.modelId, modelVersion: profile.modelVersion } : null}
           className={styles.viewer}
           toolbar={view === 'body' ? 'top-right' : view === 'organ' ? 'left' : 'none'}
           showPanToggle={view === 'organ'}
