@@ -116,15 +116,21 @@ describe('Anatomy Explorer workspace', () => {
     );
   });
 
-  it('explains a capability the manifest does not declare (falciform ligament cannot be hidden alone)', async () => {
+  it('shows the default reference model in the body view; structures it lacks are text-only (FR-034 / TC-13)', async () => {
     await signInDemo();
     renderExplorer('?structure=falciform-ligament');
-    await waitFor(() => expect(useAnatomyStore.getState().capabilities).not.toBeNull());
+    await waitFor(() => expect(useAnatomyStore.getState().model?.modelId).toBe('open-anatomy-3d-male'));
     const hide = await screen.findByRole('button', { name: /hide falciform ligament/i });
     expect(hide).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      document.getElementById(hide.getAttribute('aria-describedby') as string),
-    ).toHaveTextContent(/hideable/);
+    expect(document.getElementById(hide.getAttribute('aria-describedby') as string)).toHaveTextContent(
+      /not separately modelled in this asset/i,
+    );
+  });
+
+  it('loads the exact model version a study profile is pinned to (ASSET-010)', async () => {
+    await signInDemo();
+    renderExplorer('?view=guide&structure=liver&profile=prof-liver&section=liver-s05');
+    await waitFor(() => expect(useAnatomyStore.getState().model).toMatchObject({ modelId: 'fullbody-ref', modelVersion: '3.2' }));
   });
 });
 

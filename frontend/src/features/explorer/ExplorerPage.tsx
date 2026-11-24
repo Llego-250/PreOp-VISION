@@ -26,6 +26,7 @@ import {
   Tooltip,
 } from '@/components/ui';
 import { HumanBodyViewer } from '@/features/viewer/HumanBodyViewer';
+import { useModel, type ModelRef } from '@/features/viewer/useModel';
 import type { HotspotLabel } from '@/features/viewer/Hotspots';
 import { useAnatomyStore } from '@/stores/anatomyStore';
 import { useStudyStore } from '@/stores/studyStore';
@@ -93,6 +94,12 @@ export function ExplorerPage() {
   const profileId = profileParam ?? derived?.id ?? null;
   const profileQuery = useStudyProfile(view === 'body' ? null : profileId);
   const profile = profileQuery.data;
+  // Study views load the profile's exact pinned model (ASSET-010). If that version is not
+  // published, fall back to the latest version of the same model: the text stays readable and
+  // 3D actions are disabled with a version-mismatch reason (FR-047).
+  const pinnedRef: ModelRef | null = profile ? { modelId: profile.modelId, modelVersion: profile.modelVersion } : null;
+  const pinned = useModel(view === 'body' ? null : pinnedRef);
+  const studyModel: ModelRef | null = !profile ? null : pinned.isError ? { modelId: profile.modelId } : pinned.data ? pinnedRef : null;
   const compat = useModelCompatibility(profile);
   const incompatibleReason = tc('capability.version-mismatch', {
     expected: compat.expected,
@@ -470,7 +477,7 @@ export function ExplorerPage() {
       >
         <HumanBodyViewer
           // Body view: the default reference model. Study views: the profile's exact pinned version (ASSET-010).
-          model={view === 'body' ? undefined : profile ? { modelId: profile.modelId, modelVersion: profile.modelVersion } : null}
+          model={view === 'body' ? undefined : studyModel}
           className={styles.viewer}
           toolbar={view === 'body' ? 'top-right' : view === 'organ' ? 'left' : 'none'}
           showPanToggle={view === 'organ'}

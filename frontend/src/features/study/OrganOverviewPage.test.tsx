@@ -33,6 +33,6 @@ describe('Organ overview', () => {
       route: '/study/prof-stomach',
       path: '/study/:profileId',
     });
-    expect(await screen.findByText(/targets v3\.1 — v3\.2 is loaded/i)).toBeInTheDocument();
+    expect(await screen.findByText(/pinned model v3\.1 is not published/i)).toBeInTheDocument();
   });
 });
