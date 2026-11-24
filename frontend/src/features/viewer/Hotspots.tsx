@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import { Html } from '@react-three/drei';
 import type { Vector3 } from 'three';
 import { useAnatomyStore } from '@/stores/anatomyStore';
@@ -20,19 +20,19 @@ export function Hotspots({ adapter, labels, selectedLabel }: { adapter: ModelAss
   const selectedId = useAnatomyStore((s) => s.selectedId);
   const hiddenIds = useAnatomyStore((s) => s.hiddenIds);
   const visibleSet = useAnatomyStore((s) => s.visibleSet);
-  const [centers, setCenters] = useState<Record<string, Vector3>>({});
-
-  useEffect(() => {
-    if (!adapter) return setCenters({});
+  const centers = useMemo(() => {
+    const next: Record<string, Vector3> = {};
+    if (!adapter) return next;
     const ids = new Set(labels.map((l) => l.id));
     if (selectedLabel) ids.add(selectedLabel.id);
-    const next: Record<string, Vector3> = {};
     for (const id of ids) {
       if (!adapter.isVisible(id)) continue;
       const center = adapter.center(id);
       if (center) next[id] = center;
     }
-    setCenters(next);
+    return next;
+    // hiddenIds / visibleSet change mesh visibility inside the adapter, so they are real dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapter, labels, selectedLabel, hiddenIds, visibleSet]);
 
   return (

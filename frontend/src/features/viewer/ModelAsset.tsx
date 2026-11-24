@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useCursor } from '@react-three/drei';
 import { useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -24,8 +25,9 @@ function reportProgress(event: ProgressEvent) {
 export function ModelAsset({ url, index, onAdapter }: { url: string; index: CapabilityIndex; onAdapter: (adapter: ModelAssetAdapter | null) => void }) {
   const gltf = useLoader(GLTFLoader, url, configureLoader, reportProgress);
   const invalidate = useThree((s) => s.invalidate);
-  const canvas = useThree((s) => s.gl.domElement);
   const adapterRef = useRef<ModelAssetAdapter | null>(null);
+  const [hovering, setHovering] = useState(false);
+  useCursor(hovering);
 
   useEffect(() => {
     const adapter = new ModelAssetAdapter(gltf.scene, index);
@@ -77,11 +79,9 @@ export function ModelAsset({ url, index, onAdapter }: { url: string; index: Capa
         if (id) useAnatomyStore.getState().setSelected(id, 'viewer');
       }}
       onPointerMove={(event: ThreeEvent<PointerEvent>) => {
-        canvas.style.cursor = selectableHit(event.intersections) ? 'pointer' : '';
+        setHovering(Boolean(selectableHit(event.intersections)));
       }}
-      onPointerOut={() => {
-        canvas.style.cursor = '';
-      }}
+      onPointerOut={() => setHovering(false)}
     />
   );
 }

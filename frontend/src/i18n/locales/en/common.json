@@ -87,12 +87,15 @@
   },
   "units": {
     "minutesApprox": "~{{count}} min",
-    "sections": "{{count}} sections",
     "sectionsOf": "{{reviewed}} / {{total}} sections",
-    "steps": "{{count}} steps",
-    "structures": "{{count}} structures",
     "percentReviewed": "{{percent}}% reviewed",
-    "hoursMinutes": "{{hours}}h {{minutes}}m"
+    "hoursMinutes": "{{hours}}h {{minutes}}m",
+    "sections_one": "{{count}} section",
+    "sections_other": "{{count}} sections",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "structures_one": "{{count}} structure",
+    "structures_other": "{{count}} structures"
   },
   "notFound": {
     "title": "Page not found",

@@ -5,8 +5,9 @@
 import type { Activity } from '@/api/schemas';
 import { profiles } from './profiles';
 
-export const DEMO_EMAIL = 'learner@example.org';
-export const DEMO_PASSWORD = 'preop-demo-2026';
+import { DEMO_EMAIL, DEMO_PASSWORD } from '../demoCredentials';
+
+export { DEMO_EMAIL, DEMO_PASSWORD };
 
 export interface MockUser {
   id: string;

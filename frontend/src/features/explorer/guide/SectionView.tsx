@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Layers, ShieldAlert, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useToggleSectionReviewed } from '@/api/queries';
@@ -20,16 +21,19 @@ export function SectionView({ profile, section, reviewedIds, compatible, incompa
   const index = profile.sections.findIndex((s) => s.id === section.id);
   const prev = profile.sections[index - 1];
   const next = profile.sections[index + 1];
-  const reviewed = reviewedIds.includes(section.id);
+  // Local optimistic value so the checkbox flips instantly; the server cache reconciles after save.
+  const [pendingReviewed, setPendingReviewed] = useState<{ sectionId: string; value: boolean } | null>(null);
+  const reviewed = pendingReviewed?.sectionId === section.id ? pendingReviewed.value : reviewedIds.includes(section.id);
   const words = section.title.split(' ');
   const lastWord = words.pop();
 
   const setReviewed = (checked: boolean) => {
     const ids = checked ? [...new Set([...reviewedIds, section.id])] : reviewedIds.filter((id) => id !== section.id);
-    toggle.mutate({ profileId: profile.id, profileVersion: profile.version, reviewedSectionIds: ids });
+    setPendingReviewed({ sectionId: section.id, value: checked });
+    toggle.mutate({ profileId: profile.id, profileVersion: profile.version, reviewedSectionIds: ids }, { onSettled: () => setPendingReviewed(null) });
   };
 
-  const presetReason = !compatible ? incompatibleReason : tourRunning ? t('guide.revertPreset') : null;
+  const presetReason = !compatible ? incompatibleReason : tourRunning ? t('guide.tourRunning') : null;
 
   return (
     <Card as="article" padding="lg" className={styles.sectionCard} aria-labelledby="section-title">

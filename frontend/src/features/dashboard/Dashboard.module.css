@@ -81,3 +81,6 @@
   .itemProgress { grid-column: 2 / -1; grid-row: 2; }
   .stats { gap: var(--pv-space-3); }
 }
+/* Keep edge tooltips inside the card so they never widen the page (TC-22). */
+.barCol:first-child .barTip { left: 0; transform: none; }
+.barCol:last-child .barTip, .barCol:nth-last-child(2) .barTip { left: auto; right: 0; transform: none; }

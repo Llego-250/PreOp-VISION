@@ -8,7 +8,7 @@ import { OrganIcon, structureIcon } from '@/components/icons/OrganIcon';
 import { Badge } from '@/components/ui';
 import { useIsTextOnly } from '@/features/viewer/useModel';
 import { useDebouncedValue, useDismiss } from '@/lib/hooks';
-import { matchReason } from '@/lib/searchMatch';
+import { matchReason, rankByRelevance } from '@/lib/searchMatch';
 import { useAnatomyStore } from '@/stores/anatomyStore';
 import styles from './GlobalSearch.module.css';
 
@@ -32,8 +32,9 @@ export function GlobalSearch() {
   const listId = useId();
   useDismiss(open, () => setOpen(false), [wrapRef]);
 
-  const search = useStructureSearch({ search: debounced, pageSize: MAX_RESULTS }, debounced.length >= 2);
-  const results = debounced.length >= 2 ? search.data?.results ?? [] : [];
+  // Fetch a wider page, then show the most relevant few (exact / prefix name matches first).
+  const search = useStructureSearch({ search: debounced, pageSize: 50 }, debounced.length >= 2);
+  const results = debounced.length >= 2 ? rankByRelevance(search.data?.results ?? [], debounced).slice(0, MAX_RESULTS) : [];
 
   const choose = (id: string) => {
     setSelected(id, 'search');
@@ -99,6 +100,8 @@ export function GlobalSearch() {
             {results.map((s, i) => {
               const reason = matchReason(s, debounced);
               return (
+                // Keyboard selection happens in the combobox input (aria-activedescendant).
+                // eslint-disable-next-line jsx-a11y/click-events-have-key-events
                 <li
                   key={s.id}
                   id={`${listId}-${i}`}

@@ -1,5 +1,8 @@
 {
-  "title": { "light": "Search &", "strong": "library" },
+  "title": {
+    "light": "Search &",
+    "strong": "library"
+  },
   "search": {
     "label": "Search published anatomy, study profiles, tours and diagrams",
     "placeholder": "Search organs, vessels, nerves, synonyms…",
@@ -55,7 +58,8 @@
   },
   "browse": {
     "title": "Browse by system",
-    "count": "{{count}} structures",
-    "filterLabel": "Filter by {{system}}"
+    "filterLabel": "Filter by {{system}}",
+    "count_one": "{{count}} structure",
+    "count_other": "{{count}} structures"
   }
 }

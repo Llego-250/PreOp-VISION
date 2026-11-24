@@ -46,14 +46,15 @@
     "chip3d": "Select {{name}} and highlight it in 3D",
     "chipTextOnly": "{{name}} — not separately modelled in this asset; selection updates the panels only",
     "surgicalNotice": "Generic educational landmarks only — not procedural instructions. Never a substitute for the patient's own imaging or supervised clinical training.",
-    "saveError": "Couldn't save your progress. Please try again."
+    "saveError": "Couldn't save your progress. Please try again.",
+    "tourRunning": "Exit the guided tour to apply a view preset."
   },
   "notes": {
     "title": "My notes",
     "private": "Private",
     "label": "Private study note for {{name}}",
     "placeholder": "Write a private revision note…",
-    "counter": "{{count}} / {{max}}",
+    "counter": "{{current}} / {{max}}",
     "save": "Save note",
     "saved": "Note saved.",
     "tooLong": "Notes are limited to {{max}} characters.",

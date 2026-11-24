@@ -1,6 +1,7 @@
 import i18n from '@/i18n';
 
-const locale = () => i18n.language || 'en';
+/** The mockups use day-month-year ("12 Nov 2026"), so plain English formats as en-GB. */
+const locale = () => (!i18n.language || i18n.language === 'en' ? 'en-GB' : i18n.language);
 
 /** "12 Nov 2026" — matches the mockups. */
 export function formatDate(iso: string | null | undefined): string {

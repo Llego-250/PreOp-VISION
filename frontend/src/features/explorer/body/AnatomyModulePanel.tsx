@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ChevronRight, Filter, Info } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -26,20 +26,22 @@ export function AnatomyModulePanel() {
   const profiles = useStudyProfiles();
   const progress = useStudyProgress();
   const [filter, setFilter] = useState('');
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  /** User expand/collapse choices override the automatic expansion. */
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   const [focusId, setFocusId] = useState<string | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  // Expand the active module and the selected structure's ancestors.
-  useEffect(() => {
-    if (!tree.data) return;
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (activeSystemId) next.add(`system:${activeSystemId}`);
-      if (selectedId) ancestorsOf(tree.data, selectedId)?.forEach((id) => next.add(id));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [tree.data, activeSystemId, selectedId]);
+  // Expand the active module and the selected structure's ancestors unless the user collapsed them.
+  const expanded = useMemo(() => {
+    const auto = new Set<string>();
+    if (activeSystemId) auto.add(`system:${activeSystemId}`);
+    if (tree.data && selectedId) ancestorsOf(tree.data, selectedId)?.forEach((id) => auto.add(id));
+    for (const [id, open] of Object.entries(overrides)) {
+      if (open) auto.add(id);
+      else auto.delete(id);
+    }
+    return auto;
+  }, [tree.data, activeSystemId, selectedId, overrides]);
 
   const rows = useMemo(() => (tree.data ? flattenTree(tree.data, expanded, filter, capabilities) : []), [tree.data, expanded, filter, capabilities]);
 
@@ -52,13 +54,7 @@ export function AnatomyModulePanel() {
     return byStructure;
   }, [profiles.data, progress.data]);
 
-  const toggle = (id: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggle = (id: string) => setOverrides((prev) => ({ ...prev, [id]: !expanded.has(id) }));
 
   const activate = (rowId: string) => {
     const row = rows.find((r) => r.id === rowId);
@@ -133,6 +129,8 @@ export function AnatomyModulePanel() {
             const coverage = showCoverage ? coverageFor.get(row.id) : undefined;
             const selected = row.id === selectedId;
             return (
+              // Keyboard interaction is handled by the tree container (ARIA tree roving focus).
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
                 key={row.id}
                 role="treeitem"
@@ -149,6 +147,8 @@ export function AnatomyModulePanel() {
                 }}
                 onFocus={() => setFocusId(row.id)}
               >
+                {/* Pointer shortcut only; ArrowLeft/ArrowRight expand and collapse from the keyboard. */}
+                {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
                 <span
                   className={clsx(styles.treeChevron, row.expanded && styles.treeChevronOpen)}
                   aria-hidden="true"

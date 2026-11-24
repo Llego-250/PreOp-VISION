@@ -13,7 +13,9 @@ export function useDebouncedValue<T>(value: T, delayMs = 250): T {
 /** Close a popover on outside pointer-down or Escape; returns focus to the trigger on Escape. */
 export function useDismiss(open: boolean, onClose: () => void, refs: RefObject<HTMLElement | null>[], returnFocus?: RefObject<HTMLElement | null>) {
   const close = useRef(onClose);
-  close.current = onClose;
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: PointerEvent) => {

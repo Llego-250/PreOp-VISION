@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { config } from '@/app/config';
 import { paths } from '@/app/paths';
 import { Button, Checkbox, TextField, Tooltip } from '@/components/ui';
-import { DEMO_EMAIL, DEMO_PASSWORD } from '@/mocks/data/seed';
+import { DEMO_EMAIL, DEMO_PASSWORD } from '@/mocks/demoCredentials';
 import { AuthLayout } from './AuthLayout';
 import { authErrorKey, type AuthErrorKey } from './authErrors';
 import { safeNext } from './safeNext';

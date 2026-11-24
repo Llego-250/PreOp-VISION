@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotes, useSaveNote, useWorkspaceMeta } from '@/api/queries';
 import { isApiError } from '@/api/errors';
@@ -12,15 +12,13 @@ export function StudyNotesPanel({ structureId, structureName }: { structureId: s
   const notes = useNotes();
   const save = useSaveNote();
   const existing = notes.data?.results.find((n) => n.structureId === structureId);
-  const [text, setText] = useState('');
+  // null = untouched: show the saved note; any edit becomes a local draft.
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? existing?.text ?? '';
   const [status, setStatus] = useState<string | null>(null);
   const id = useId();
   const max = meta.data?.maxNoteLength ?? 5000;
   const tooLong = text.length > max;
-
-  useEffect(() => {
-    setText(existing?.text ?? '');
-  }, [existing?.id, existing?.text]);
 
   const onSave = () => {
     if (tooLong) return setStatus(t('notes.tooLong', { max: max.toLocaleString() }));
@@ -29,7 +27,10 @@ export function StudyNotesPanel({ structureId, structureName }: { structureId: s
     save.mutate(
       { structureId, text, existing },
       {
-        onSuccess: () => setStatus(t('notes.saved')),
+        onSuccess: () => {
+          setDraft(null);
+          setStatus(t('notes.saved'));
+        },
         onError: (error) => setStatus(isApiError(error) && error.code === 'NOTE_TOO_LONG' ? t('notes.tooLong', { max: max.toLocaleString() }) : error.message),
       },
     );
@@ -51,12 +52,12 @@ export function StudyNotesPanel({ structureId, structureName }: { structureId: s
         placeholder={t('notes.placeholder')}
         aria-invalid={tooLong || undefined}
         aria-describedby={`${id}-warn ${id}-count`}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
       />
       <div className={styles.notesMeta}>
         <span id={`${id}-warn`}>{meta.data?.piiNoteWarning ?? ''}</span>
         <span id={`${id}-count`} className={tooLong ? styles.overLimit : undefined}>
-          {t('notes.counter', { count: text.length.toLocaleString() as unknown as number, max: max.toLocaleString() })}
+          {t('notes.counter', { current: text.length.toLocaleString(), max: max.toLocaleString() })}
         </span>
       </div>
       <Button block onClick={onSave} disabled={save.isPending}>

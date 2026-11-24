@@ -25,7 +25,6 @@ export function ViewerControlBar() {
   const selectedId = useAnatomyStore((s) => s.selectedId);
   const capabilities = useAnatomyStore((s) => s.capabilities);
   const hiddenIds = useAnatomyStore((s) => s.hiddenIds);
-  const visibleSet = useAnatomyStore((s) => s.visibleSet);
   const isolatedGroup = useAnatomyStore((s) => s.isolatedGroup);
   const opacity = useAnatomyStore((s) => s.opacity);
   const mode = useAnatomyStore((s) => s.interactionMode);
