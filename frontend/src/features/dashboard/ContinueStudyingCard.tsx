@@ -17,7 +17,7 @@ function greetingKey(hour: number) {
 }
 
 /** Most recently opened profile that is not complete; otherwise the first unstarted one. */
-export function useContinueTarget() {
+function useContinueTarget() {
   const progress = useStudyProgress();
   const profiles = useStudyProfiles();
   const target = useMemo(() => {
