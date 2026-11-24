@@ -284,11 +284,31 @@ addNode('n_br', place(ellipsoid([0.068, 0.055, 0.08], 40), v(0, 1.665, -0.005)),
 addNode('n_sc', tube([v(0, 1.6, -0.03), v(0, 1.45, -0.07), v(0, 1.2, -0.085), v(0, 1.0, -0.08)], 0.0055, 48), material('#e2c36a'),
   s('spinal-cord', 'Spinal cord', 'nervous', 'thorax'));
 
+// Whole-organ component: one anatomy ID mapped to every liver mesh (SRS §3.2: one structure → many meshes).
+// Hit-testing resolves to the most specific component (a lobe); selecting "Liver" acts on all of them.
+{
+  const liverNodes = ['z_hep_rl', 'z_hep_ll', 'z_hep_cl', 'z_hep_fl', 'z_hep_seg'];
+  components.set('liver', {
+    anatomy_id: 'liver',
+    display_name: 'Liver',
+    scene_node_ids: liverNodes,
+    mesh_ids: liverNodes,
+    laterality: 'midline',
+    anatomical_system: 'digestive',
+    region: 'abdomen',
+    parent_anatomy_id: null,
+    capabilities: { selectable: true, highlightable: true, hideable: true, isolatable: true, opacity_adjustable: true, layer_membership: [] },
+    disabled_reasons: {},
+    validation_status: 'passed',
+  });
+}
+
 // --- visibility groups (isolation + layers) --------------------------------------
 const byLayer = (name) => [...components.values()].filter((c) => c.capabilities.layer_membership.includes(name)).map((c) => c.anatomy_id);
 const group = (name, component_ids, dependency_rules = {}) => ({ name, component_ids, dependency_rules });
 const visibility_groups = [
   group('Liver and hepatobiliary', [
+    'liver',
     ...byLayer('Liver surface'), ...byLayer('Couinaud segments'), ...byLayer('Hepatic arteries'),
     ...byLayer('Portal vein'), ...byLayer('Hepatic veins'), ...byLayer('Biliary tree'),
   ], { 'falciform-ligament': 'follows Liver surface visibility' }),
@@ -321,7 +341,7 @@ const manifest = {
   is_fused_mesh: false,
   units_and_scale: { unit: 'metre', scale: 1 },
   coordinate_system: { up: '+Y', forward: '+Z', orientation: 'anatomical position; anterior faces +Z; patient right is -X' },
-  default_camera: { position: [0, 1.05, 2.55], target: [0, 0.9, 0], fov: 35, near: 0.01, far: 50 },
+  default_camera: { position: [0, 0.95, 3.15], target: [0, 0.88, 0], fov: 35, near: 0.01, far: 50 },
   components: componentList,
   capabilities: aggregate,
   visibility_groups,

@@ -1,0 +1,45 @@
+.frame {
+  position: relative;
+  min-height: 0;
+  height: 100%;
+  border-radius: var(--pv-radius-lg);
+  background: radial-gradient(ellipse at 50% 35%, #f6f1f2 0%, var(--pv-surface-sunken) 75%);
+  box-shadow: var(--pv-shadow-inset);
+  overflow: hidden;
+  isolation: isolate;
+}
+.frame:fullscreen { border-radius: 0; background: var(--pv-bg); }
+.stage { position: absolute; inset: 0; }
+.stage canvas { touch-action: none; }
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pv-space-3);
+  padding: var(--pv-space-6);
+  text-align: center;
+  color: var(--pv-ink-2);
+  font-size: var(--pv-text-sm);
+  background: color-mix(in srgb, var(--pv-surface-sunken) 80%, transparent);
+}
+.progress { display: flex; align-items: center; gap: var(--pv-space-2); width: min(240px, 70%); font-variant-numeric: tabular-nums; }
+.progress > div { flex: 1; }
+
+.toolbar { position: absolute; z-index: 6; display: flex; gap: 6px; }
+.toolbarTopRight { top: var(--pv-space-3); right: var(--pv-space-3); padding: 5px; border-radius: var(--pv-radius-md); background: var(--pv-surface-raised); box-shadow: var(--pv-shadow-raised-sm); }
+.toolbarLeft { top: 50%; left: var(--pv-space-3); transform: translateY(-50%); flex-direction: column; padding: 6px; border-radius: var(--pv-radius-md); background: var(--pv-surface-raised); box-shadow: var(--pv-shadow-raised-sm); }
+.hint { position: absolute; z-index: 4; left: var(--pv-space-4); bottom: var(--pv-space-3); font-size: var(--pv-text-xs); color: var(--pv-ink-3); pointer-events: none; }
+
+/* Hotspot pins (DOM overlays from drei <Html>) */
+.pin { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: var(--pv-radius-pill); background: rgba(255, 255, 255, 0.92); box-shadow: var(--pv-shadow-raised-xs); font: 600 11px/1.2 var(--pv-font); color: var(--pv-ink); white-space: nowrap; cursor: pointer; }
+.pin:hover { box-shadow: var(--pv-shadow-raised-sm); }
+.pinDot { width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%; background: #fff; border: 4px solid var(--pv-brand); box-shadow: 0 0 0 3px rgba(201, 48, 47, 0.22); }
+.pinLabel { pointer-events: none; }
+.selectedPin { display: inline-flex; align-items: center; gap: 8px; pointer-events: none; transform: translateX(calc(50% - 7px)); }
+.selectedCard { display: flex; flex-direction: column; padding: 6px 10px; border-radius: var(--pv-radius-sm); background: rgba(255, 255, 255, 0.94); box-shadow: var(--pv-shadow-raised-sm); font: 400 11px/1.3 var(--pv-font); color: var(--pv-ink-2); white-space: nowrap; }
+.selectedCard strong { font-size: 13px; font-weight: 600; color: var(--pv-ink); }

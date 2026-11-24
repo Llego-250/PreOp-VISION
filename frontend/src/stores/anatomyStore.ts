@@ -56,6 +56,8 @@ interface AnatomyState {
   cameraCommand: CameraCommand | null;
   viewLabel: ViewLabel;
   interactionMode: 'orbit' | 'pan';
+  /** Extra highlighted IDs (e.g. every target of a tour step); cleared on restore. */
+  emphasisIds: string[];
 
   setSelected: (id: string | null, source: SelectionSource) => void;
   setModel: (model: AnatomyState['model'], capabilities: CapabilityIndex | null, defaultCamera: CameraConfig | null) => void;
@@ -72,6 +74,7 @@ interface AnatomyState {
   commitCamera: (pose: CameraPose, label: ViewLabel) => void;
   sendCamera: (command: DistributiveOmit<CameraCommand, 'seq'>) => void;
   setInteractionMode: (mode: 'orbit' | 'pan') => void;
+  setEmphasis: (ids: string[]) => void;
 
   snapshot: () => ViewerSnapshot;
   restore: (snapshot: ViewerSnapshot) => void;
@@ -99,6 +102,7 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
   cameraCommand: null,
   viewLabel: 'anterior',
   interactionMode: 'orbit',
+  emphasisIds: [],
 
   setSelected: (id, source) => {
     if (get().selectedId === id) return;
@@ -162,6 +166,7 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
   commitCamera: (pose, label) => set({ camera: pose, viewLabel: label }),
   sendCamera: (command) => set({ cameraCommand: { ...command, seq: (seq += 1) } as CameraCommand }),
   setInteractionMode: (interactionMode) => set({ interactionMode }),
+  setEmphasis: (emphasisIds) => set({ emphasisIds }),
 
   snapshot: () => {
     const s = get();
@@ -184,6 +189,7 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
       isolatedGroup: snap.isolatedGroup,
       visibleSet: snap.visibleSet ? [...snap.visibleSet] : null,
       opacity: { ...snap.opacity },
+      emphasisIds: [],
     });
     if (snap.camera) get().sendCamera({ kind: 'pose', pose: snap.camera, animate: true });
     else get().sendCamera({ kind: 'reset' });

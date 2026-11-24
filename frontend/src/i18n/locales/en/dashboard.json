@@ -1,1 +1,64 @@
-{}
+{
+  "pageTitle": "Dashboard",
+  "greeting": {
+    "morning": "Good morning, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}"
+  },
+  "continue": {
+    "title": "Continue studying",
+    "organ": "the {{organ}}",
+    "startTitle": "Start studying",
+    "nextSection": "Next section: <strong>{{section}}</strong> · about {{minutes}} min.",
+    "allReviewed": "Every section has been reviewed.",
+    "newerVersion": "Content v{{version}} is newer than the version you started.",
+    "reviewed": "{{reviewed}} of {{total}} sections reviewed",
+    "progressLabel": "Study coverage for {{organ}}",
+    "resume": "Resume study",
+    "start": "Start study",
+    "tour": "Guided tour",
+    "empty": "Choose an organ in the Library to begin your first study profile.",
+    "browse": "Browse the library",
+    "imageAlt": "Generic reference illustration of the {{organ}}"
+  },
+  "week": {
+    "title": "This week",
+    "across": "Study time across {{count}} organs",
+    "chartLabel": "Study time per day over the last 7 days",
+    "tableCaption": "Study time per day, last 7 days",
+    "day": "Day",
+    "minutes": "Study time",
+    "today": "today",
+    "minutesValue": "{{count}} min",
+    "empty": "No study time recorded in the last 7 days."
+  },
+  "stats": {
+    "label": "Study summary",
+    "organs": "Organs studied",
+    "organsSub": "of {{total}} published",
+    "sections": "Sections reviewed",
+    "sectionsSub": "across all profiles",
+    "bookmarks": "Bookmarks",
+    "bookmarksSub": "structures",
+    "time": "Study time",
+    "timeSub": "last 7 days"
+  },
+  "recent": {
+    "title": "Recently viewed organs",
+    "viewHistory": "View history",
+    "open": "Open",
+    "openLabel": "Open {{organ}} study profile",
+    "meta": "{{system}} · {{when}}",
+    "progressLabel": "{{organ}}: {{percent}}% reviewed",
+    "empty": "Organs you study will appear here."
+  },
+  "coverage": {
+    "title": "Coverage by system",
+    "rowLabel": "{{system}} coverage",
+    "empty": "No published study profiles yet."
+  },
+  "recommended": {
+    "title": "Recommended by your educator",
+    "empty": "No recommendations yet."
+  }
+}

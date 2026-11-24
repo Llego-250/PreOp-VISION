@@ -1,1 +1,85 @@
-{}
+{
+  "nav": {
+    "label": "Landing page sections",
+    "features": "Features",
+    "how": "How it works",
+    "guide": "Study guide",
+    "safety": "Safety",
+    "signIn": "Sign in",
+    "createAccount": "Create account"
+  },
+  "hero": {
+    "badge": "3D human anatomy study workspace",
+    "titleLine1": "Study every organ",
+    "titleLine2": "before the operation.",
+    "lead": "Explore a generic human body in 3D, one organ at a time. Work through a clinically reviewed guide to each organ's parts, relations, vessels and nerves — and see every structure highlighted in the model.",
+    "start": "Start studying",
+    "explore": "Open the explorer",
+    "imageAlt": "Generic full-body reference anatomy model with highlighted structures",
+    "selectionLabel": "3D selection",
+    "selectionName": "Liver",
+    "selectionMeta": "Digestive system",
+    "coverageLabel": "Study coverage",
+    "coverageValue": "8",
+    "coverageTotal": "/ 13",
+    "coverageBar": "Liver study coverage: 8 of 13 sections",
+    "isolatedTitle": "Isolated view",
+    "isolatedMeta": "Hepatic portal vein"
+  },
+  "stats": {
+    "label": "At a glance",
+    "sectionsValue": "13",
+    "sectionsLabel": "standard study sections",
+    "practiceValue": "0",
+    "practiceLabel": "practice or simulated steps",
+    "webglValue": "WebGL2",
+    "webglLabel": "runs in your browser"
+  },
+  "features": {
+    "eyebrow": "Features",
+    "titleLight": "Everything about an organ,",
+    "titleStrong": "in one workspace.",
+    "profiles": { "title": "Organ study profiles", "body": "A clinically reviewed guide for every organ, with each named structure linked to the 3D model." },
+    "tours": { "title": "Guided organ tours", "body": "Step through landmarks, parts, relations, vessels and nerves at your own pace. Never scored." },
+    "presets": { "title": "View presets", "body": "One click shows exactly what a section describes — and one click restores your view." },
+    "isolate": { "title": "Isolate and hide", "body": "Isolate a structure or fade its surroundings, wherever the model separates it." },
+    "coverage": { "title": "Study coverage", "body": "Mark sections reviewed and see reviewed / total coverage for every organ." },
+    "bookmarks": { "title": "Bookmarks and notes", "body": "Save structures and keep private plain-text notes to revise before a session." }
+  },
+  "how": {
+    "titleLight": "How it",
+    "titleStrong": "works",
+    "cta": "Try the explorer",
+    "step1": { "title": "Choose an organ", "body": "Pick a body system, search or browse the structure tree." },
+    "step2": { "title": "See it in context", "body": "The intact body stays visible, so every organ is seen where it lives." },
+    "step3": { "title": "Work through the guide", "body": "Thirteen standard sections, linked to the model for every organ." },
+    "step4": { "title": "Revise before surgery", "body": "Return to your bookmarks, notes and key facts before a procedure." }
+  },
+  "guide": {
+    "eyebrow": "Study guide",
+    "titleLight": "Same thirteen sections.",
+    "titleStrong": "Every organ.",
+    "body": "You always know where to look. Sections without approved content say so — they're never filled with inferred facts.",
+    "listLabel": "The thirteen standard study sections",
+    "sections": {
+      "s01": "Overview",
+      "s02": "Location and surface anatomy",
+      "s03": "Parts and subdivisions",
+      "s04": "Relations",
+      "s05": "Arterial supply",
+      "s06": "Venous drainage",
+      "s07": "Lymphatic drainage",
+      "s08": "Innervation",
+      "s09": "Function",
+      "s10": "Anatomical variations",
+      "s11": "Surgical anatomy notes",
+      "s12": "Key facts summary",
+      "s13": "References"
+    }
+  },
+  "safety": {
+    "title": "An educational tool — not a surgical system.",
+    "body": "PreOp Vision uses generic reference anatomy. It is not a surgical simulator, navigation system or patient-specific planning platform, and does not replace review of the patient's own imaging or supervised clinical training.",
+    "cta": "Get started"
+  }
+}

@@ -44,9 +44,15 @@ export type CapabilityCheck =
 export function buildCapabilityIndex(manifest: ModelManifest): CapabilityIndex {
   const components: Record<string, ManifestComponent> = {};
   const nodeToAnatomy: Record<string, string> = {};
+  const nodeCount = (c: ManifestComponent) => new Set([...c.sceneNodeIds, ...c.meshIds]).size;
   for (const component of manifest.components) {
     components[component.anatomyId] = component;
-    for (const id of [...component.sceneNodeIds, ...component.meshIds]) nodeToAnatomy[id] = component.anatomyId;
+    for (const id of [...component.sceneNodeIds, ...component.meshIds]) {
+      // A node may belong to an organ and to one of its parts; hits resolve to the most specific (fewest nodes).
+      const current = nodeToAnatomy[id];
+      const currentComponent = current ? components[current] : undefined;
+      if (!currentComponent || nodeCount(component) < nodeCount(currentComponent)) nodeToAnatomy[id] = component.anatomyId;
+    }
   }
   const groups: Record<string, string[]> = {};
   for (const group of manifest.visibilityGroups) {

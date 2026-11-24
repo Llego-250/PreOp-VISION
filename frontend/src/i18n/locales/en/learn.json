@@ -1,1 +1,44 @@
-{}
+{
+  "title": { "light": "Learning", "strong": "resources" },
+  "lead": "Study guides, guided tours, diagrams and terminology — all clinically reviewed and linked to the 3D model.",
+  "filters": {
+    "label": "Filter resources",
+    "all": "All",
+    "study_guide": "Study guides",
+    "guided_tour": "Guided tours",
+    "diagram": "Diagrams",
+    "terminology": "Terminology"
+  },
+  "featured": {
+    "eyebrow": "Featured guided tour",
+    "start": "Start tour",
+    "imageAlt": "Generic reference illustration of the {{organ}}"
+  },
+  "kind": {
+    "study_guide": "Study guide",
+    "guided_tour": "Guided tour",
+    "diagram": "Diagram"
+  },
+  "card": {
+    "reviewed": "{{percent}}% reviewed",
+    "notStarted": "Not started",
+    "progressLabel": "{{title}}: {{percent}}% reviewed",
+    "continue": "Continue",
+    "start": "Start",
+    "startTour": "Start tour",
+    "open": "Open"
+  },
+  "grid": {
+    "label": "Resources",
+    "empty": "No resources of this type yet."
+  },
+  "terms": {
+    "title": "Terminology · {{organ}}",
+    "searchLabel": "Search terms",
+    "searchPlaceholder": "Search terms",
+    "term": "Term",
+    "definition": "Definition",
+    "bookmark": "Bookmark",
+    "empty": "No terms match “{{query}}”."
+  }
+}

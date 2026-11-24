@@ -1,1 +1,63 @@
-{}
+{
+  "title": { "light": "Bookmarks &", "strong": "history" },
+  "lead": "Everything you saved and studied, private to you.",
+  "tabs": {
+    "label": "Bookmarks, notes and history",
+    "bookmarks": "Bookmarks · {{count}}",
+    "notes": "Notes · {{count}}",
+    "history": "History"
+  },
+  "filters": {
+    "label": "Filter bookmarks",
+    "all": "All",
+    "withNotes": "With notes"
+  },
+  "card": {
+    "meta": "{{system}} · saved {{when}}",
+    "noNote": "No note",
+    "textOnly": "Text only in model v{{version}}",
+    "open": "Open {{name}} in the explorer",
+    "noteLabel": "Your note"
+  },
+  "empty": {
+    "bookmarksTitle": "No bookmarks yet",
+    "bookmarksBody": "Bookmark a structure from the explorer or library to find it here.",
+    "filteredTitle": "Nothing matches this filter",
+    "filteredBody": "Try another system or show all bookmarks.",
+    "notesTitle": "No notes yet",
+    "notesBody": "Write a private note from a structure's study guide.",
+    "historyTitle": "No study history",
+    "historyBody": "Structures you view and sections you review will appear here."
+  },
+  "activity": {
+    "title": "Recent activity",
+    "clear": "Clear",
+    "clearPrompt": "Clear all study history? This can't be undone.",
+    "clearConfirm": "Clear history",
+    "cleared": "Study history cleared.",
+    "revisit": "Revisit",
+    "revisitLabel": "Revisit {{title}}",
+    "viewAll": "View full history"
+  },
+  "notes": {
+    "updated": "Updated {{when}}",
+    "edit": "Edit",
+    "editLabel": "Edit note for {{name}}",
+    "delete": "Delete",
+    "deletePrompt": "Delete this note?",
+    "deleteConfirm": "Delete note",
+    "fieldLabel": "Note for {{name}}",
+    "counter": "{{length}} / {{max}}",
+    "tooLong": "Notes are limited to {{max}} characters. Shorten this note by {{over}} characters.",
+    "empty": "A note can't be empty.",
+    "saved": "Note saved.",
+    "deleted": "Note deleted.",
+    "save": "Save note",
+    "openStructure": "Open {{name}} in the explorer"
+  },
+  "errors": {
+    "load": "We couldn't load your saved items.",
+    "action": "That didn't work. Please try again."
+  },
+  "removed": "Bookmark removed."
+}

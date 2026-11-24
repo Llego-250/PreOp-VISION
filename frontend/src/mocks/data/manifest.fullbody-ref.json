@@ -20,12 +20,12 @@
   "default_camera": {
     "position": [
       0,
-      1.05,
-      2.55
+      0.95,
+      3.15
     ],
     "target": [
       0,
-      0.9,
+      0.88,
       0
     ],
     "fov": 35,
@@ -622,6 +622,38 @@
       "validation_status": "passed"
     },
     {
+      "anatomy_id": "liver",
+      "display_name": "Liver",
+      "scene_node_ids": [
+        "z_hep_rl",
+        "z_hep_ll",
+        "z_hep_cl",
+        "z_hep_fl",
+        "z_hep_seg"
+      ],
+      "mesh_ids": [
+        "z_hep_rl",
+        "z_hep_ll",
+        "z_hep_cl",
+        "z_hep_fl",
+        "z_hep_seg"
+      ],
+      "laterality": "midline",
+      "anatomical_system": "digestive",
+      "region": "abdomen",
+      "parent_anatomy_id": null,
+      "capabilities": {
+        "selectable": true,
+        "highlightable": true,
+        "hideable": true,
+        "isolatable": true,
+        "opacity_adjustable": true,
+        "layer_membership": []
+      },
+      "disabled_reasons": {},
+      "validation_status": "passed"
+    },
+    {
       "anatomy_id": "liver-caudate-lobe",
       "display_name": "Caudate lobe",
       "scene_node_ids": [
@@ -1032,6 +1064,7 @@
     {
       "name": "Liver and hepatobiliary",
       "component_ids": [
+        "liver",
         "liver-right-lobe",
         "liver-left-lobe",
         "liver-caudate-lobe",

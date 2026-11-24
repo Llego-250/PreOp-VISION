@@ -1,1 +1,104 @@
-{}
+{
+  "pageTitle": "Anatomy Explorer",
+  "notch": {
+    "label": "Workspace status",
+    "ready": "Ready",
+    "loading": "Loading model",
+    "loadingPct": "Loading model · {{percent}}%",
+    "fetching": "Loading manifest",
+    "error": "Model failed to load",
+    "unsupported": "WebGL2 unavailable",
+    "tour": "Study tour · Step {{step}} of {{total}}",
+    "nothingSelected": "No structure selected",
+    "views": {
+      "anterior": "Anterior view",
+      "posterior": "Posterior view",
+      "left": "Left lateral view",
+      "right": "Right lateral view",
+      "superior": "Superior view",
+      "inferior": "Inferior view"
+    }
+  },
+  "viewer": {
+    "label": "3D reference model",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "reset": "Reset camera",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit fullscreen",
+    "panMode": "Pan mode",
+    "hint": "Orbit: drag · Pan: Shift + drag · Zoom: scroll",
+    "loading": "Loading the reference model…",
+    "progress": "Model download progress",
+    "error": "The 3D model could not be loaded. Your selection is kept.",
+    "manifestError": "The model manifest could not be loaded.",
+    "unsupported": "This device or browser doesn't support WebGL2, which the 3D viewer needs. Text content stays available.",
+    "placeholderNotice": "Placeholder geometry — the licensed anatomy model is pending (D-02).",
+    "selected": "Selected",
+    "notMapped": "Not separately modelled in this asset",
+    "modules": "Body systems"
+  },
+  "controls": {
+    "label": "Viewer controls",
+    "show": "Show {{name}}",
+    "hide": "Hide {{name}}",
+    "hideGeneric": "Hide or show the selected structure",
+    "isolate": "Isolate",
+    "exitIsolation": "Exit isolation",
+    "restore": "Restore full body",
+    "opacity": "Opacity",
+    "opacityFor": "Opacity of {{name}}",
+    "selectFirst": "Select a structure first."
+  },
+  "info": {
+    "label": "Structure information",
+    "selected": "Selected",
+    "overview": "Overview",
+    "location": "Location",
+    "function": "Function",
+    "related": "Related structures",
+    "empty": "Select a structure in the model, the anatomy tree or search to see its details.",
+    "textOnly": "Described in the guide but not separately addressable in this model."
+  },
+  "tree": {
+    "title": "Anatomy",
+    "label": "Anatomy structure tree",
+    "fullBody": "Full body",
+    "filter": "Filter structures",
+    "textOnly": "text only",
+    "textOnlyNote": "“Text only” structures are described in the guide but not separately addressable in this model.",
+    "coverage": "{{percent}}% of the study profile reviewed",
+    "noMatches": "No structures match “{{query}}”."
+  },
+  "organ": {
+    "title": "{{name}} · 3D viewer",
+    "subtitle": "{{model}}",
+    "subtitlePreset": "{{model}} · Preset: {{preset}}",
+    "back": "Back to the full-body explorer",
+    "isolate": "Isolate {{name}}",
+    "exitIsolate": "Show surroundings",
+    "revertPreset": "Revert preset",
+    "presets": "View presets",
+    "layers": "Layers",
+    "showAll": "Show all",
+    "layerVisibility": "Toggle {{name}} visibility",
+    "layerOpacity": "{{name}} opacity",
+    "openGuide": "Open study guide",
+    "startTour": "Start guided tour",
+    "noProfile": "No published study profile for this structure yet."
+  },
+  "tour": {
+    "label": "Guided tour",
+    "step": "Guided tour · Step {{step}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Finish",
+    "exit": "Exit tour",
+    "unscored": "Unscored · exit at any time",
+    "disabled3d": "This step's structure is not separately modelled in this asset; the text stays available."
+  },
+  "panels": {
+    "info": "Details",
+    "tree": "Anatomy"
+  }
+}

@@ -1,1 +1,83 @@
-{}
+{
+  "title": { "light": "Profile &", "strong": "settings" },
+  "nav": {
+    "label": "Settings sections",
+    "profile": "Profile",
+    "studyPreferences": "Study preferences",
+    "viewer": "Viewer",
+    "notifications": "Notifications",
+    "security": "Security",
+    "yourData": "Your data",
+    "signOut": "Sign out"
+  },
+  "profile": {
+    "heading": "Profile",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "emailHint": "Contact your administrator to change your sign-in email.",
+    "institution": "Institution",
+    "institutionPlaceholder": "Optional",
+    "discard": "Discard",
+    "save": "Save profile",
+    "saving": "Saving…",
+    "saved": "Profile saved.",
+    "required": "This field is required."
+  },
+  "preferences": {
+    "heading": "Study preferences",
+    "learnerLevel": "Learner level",
+    "defaultView": "Default view",
+    "views": {
+      "anterior_full_body": "Anterior · full body",
+      "posterior_full_body": "Posterior · full body",
+      "last_studied_organ": "Last organ studied"
+    },
+    "coverage": "Show study coverage in the tree",
+    "coverageHint": "Reviewed / total sections next to each organ",
+    "reduceMotion": "Reduce motion",
+    "reduceMotionHint": "Instant camera moves and tour transitions",
+    "notify": "Notify me when content I studied is updated",
+    "notifyHint": "A newer clinically reviewed version is published",
+    "saved": "{{setting}} saved.",
+    "failed": "Couldn't save {{setting}}. Your previous choice was restored."
+  },
+  "coverage": {
+    "heading": "Overall coverage",
+    "summary": "{{studied}} of {{total}} published organs studied",
+    "bar": "Overall study coverage"
+  },
+  "security": {
+    "heading": "Security",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "newPasswordHint": "At least 12 characters",
+    "confirmPassword": "Confirm new password",
+    "mismatch": "The new passwords don't match.",
+    "tooShort": "Use at least 12 characters.",
+    "submit": "Update password",
+    "cancel": "Cancel",
+    "updated": "Password updated.",
+    "invalidCurrent": "Your current password is incorrect.",
+    "activeSessions": "Active sessions",
+    "sessionsUnavailable": "Session management isn't available yet. Signing out ends this session; a password change protects your account on other devices."
+  },
+  "data": {
+    "heading": "Your data",
+    "privacy": "Notes and bookmarks are visible only to you.",
+    "export": "Export my notes",
+    "exportEmpty": "You don't have any notes to export yet.",
+    "exported": "Your notes were downloaded as a text file.",
+    "exportFileHeader": "PreOp Vision — private study notes",
+    "exportUpdated": "Updated",
+    "delete": "Delete account",
+    "deletePrompt": "This permanently deletes your account, private notes, bookmarks and study progress. This can't be undone.",
+    "deleteConfirm": "Delete permanently",
+    "deleteCancel": "Keep my account",
+    "deleteFailed": "We couldn't delete your account. Please try again."
+  },
+  "errors": {
+    "generic": "That didn't work. Please try again."
+  }
+}

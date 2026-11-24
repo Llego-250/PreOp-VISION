@@ -1,1 +1,61 @@
-{}
+{
+  "title": { "light": "Search &", "strong": "library" },
+  "search": {
+    "label": "Search published anatomy, study profiles, tours and diagrams",
+    "placeholder": "Search organs, vessels, nerves, synonyms…",
+    "submit": "Search"
+  },
+  "recent": {
+    "label": "Recent:",
+    "groupLabel": "Recent searches"
+  },
+  "filters": {
+    "title": "Filters",
+    "toggle": "Filters",
+    "clear": "Clear",
+    "system": "System",
+    "region": "Region",
+    "regionEmpty": "Search to see regions.",
+    "type": "Content type",
+    "types": {
+      "structure": "Structure",
+      "profile": "Study profile",
+      "tour": "Guided tour",
+      "diagram": "Diagram"
+    },
+    "publishedOnly": "Only published content is shown."
+  },
+  "results": {
+    "label": "Search results",
+    "summaryQuery": "<strong>{{count}} results</strong> for “{{query}}”",
+    "summaryBrowse": "<strong>{{count}} results</strong>",
+    "in": " in {{scope}}",
+    "prompt": "Search by common name, approved synonym or body system — or browse a system below.",
+    "empty": "No published content matches your search.",
+    "emptyHint": "Try a synonym, a broader term or clear the filters.",
+    "sortLabel": "Sort results",
+    "sort": {
+      "relevance": "Sort: Relevance",
+      "name": "Sort: Name A–Z"
+    }
+  },
+  "row": {
+    "structureMeta": "Structure · {{system}} · {{region}}",
+    "profileMeta": "Study profile · {{count}} sections · ~{{minutes}} min",
+    "tourMeta": "Guided tour · {{count}} steps",
+    "diagramMeta": "Diagram · {{meta}}",
+    "tourTitle": "Tour title",
+    "profileTitle": "Profile title",
+    "diagramTitle": "Diagram title",
+    "studyOrgan": "Study this organ",
+    "showIn3d": "Show in 3D",
+    "openProfile": "Open profile",
+    "startTour": "Start tour",
+    "openDiagram": "Open"
+  },
+  "browse": {
+    "title": "Browse by system",
+    "count": "{{count}} structures",
+    "filterLabel": "Filter by {{system}}"
+  }
+}
