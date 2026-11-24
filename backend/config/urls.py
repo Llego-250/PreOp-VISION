@@ -8,11 +8,7 @@ from apps.anatomy.urls import admin_anatomy_urlpatterns, anatomy_urlpatterns
 from apps.assets.urls import admin_models_urlpatterns, models_urlpatterns
 from apps.common.views import HealthCheckView, WorkspaceMetaView
 from apps.governance.urls import admin_governance_urlpatterns
-from apps.study.urls import (
-    admin_study_urlpatterns,
-    study_profile_urlpatterns,
-    tour_urlpatterns,
-)
+from apps.study.urls import admin_study_urlpatterns, study_urlpatterns
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
@@ -22,10 +18,7 @@ urlpatterns = [
     path("api/v1/users/", include(user_urlpatterns)),
     path("api/v1/anatomy/", include(anatomy_urlpatterns)),
     path("api/v1/models/", include(models_urlpatterns)),
-    path("api/v1/study-profiles", include(study_profile_urlpatterns)),
-    path("api/v1/study-profiles/", include(study_profile_urlpatterns)),
-    path("api/v1/tours", include(tour_urlpatterns)),
-    path("api/v1/tours/", include(tour_urlpatterns)),
+    path("api/v1/", include(study_urlpatterns)),
     path("api/v1/admin/users/", include(admin_user_urlpatterns)),
     path("api/v1/admin/anatomy/", include(admin_anatomy_urlpatterns)),
     path("api/v1/admin/models/", include(admin_models_urlpatterns)),

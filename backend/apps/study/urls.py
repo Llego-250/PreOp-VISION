@@ -16,18 +16,19 @@ from apps.study.views import (
     StudyProfileListView,
 )
 
-study_profile_urlpatterns = [
-    re_path(r"^$", StudyProfileListView.as_view(), name="study-profiles-list"),
+study_urlpatterns = [
+    re_path(r"^study-profiles/?$", StudyProfileListView.as_view(), name="study-profiles-list"),
     re_path(
-        r"^(?P<profile_id>[0-9a-f-]+)/?$",
+        r"^study-profiles/(?P<profile_id>[0-9a-f-]+)/?$",
         StudyProfileDetailView.as_view(),
         name="study-profile-detail",
     ),
-]
-
-tour_urlpatterns = [
-    re_path(r"^$", GuidedTourListView.as_view(), name="tours-list"),
-    re_path(r"^(?P<tour_id>[0-9a-f-]+)/?$", GuidedTourDetailView.as_view(), name="tour-detail"),
+    re_path(r"^tours/?$", GuidedTourListView.as_view(), name="tours-list"),
+    re_path(
+        r"^tours/(?P<tour_id>[0-9a-f-]+)/?$",
+        GuidedTourDetailView.as_view(),
+        name="tour-detail",
+    ),
 ]
 
 admin_study_urlpatterns = [
