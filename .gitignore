@@ -1,0 +1,26 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+.ruff_cache/
+.mypy_cache/
+
+# Local env & database
+.env
+*.sqlite3
+db.sqlite3
+staticfiles/
+media/
+
+# OS / Editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
