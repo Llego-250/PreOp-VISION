@@ -30,7 +30,7 @@ from apps.accounts.constants import LearnerLevel, RoleCode
 from apps.accounts.models import EducatorLearnerLink, User
 from apps.accounts.services import create_user, ensure_default_roles
 from apps.anatomy.models import AnatomyStructure, AnatomySystem, AnatomyTerm, StructureRelation
-from apps.assets.models import ModelAsset
+from apps.assets.models import ModelAsset, ModelComponent
 from apps.assets.services import (
     approve_model_clinical_review,
     attach_and_validate_manifest,
@@ -238,12 +238,28 @@ class Command(BaseCommand):
             )
             systems[sid] = sys_obj
 
-        # Clean up legacy pre-integration seed structures whose slug collides
-        # with canonical hyphenated IDs (e.g. old underscore ID 'hepatic_lymph_nodes').
+        # Retire legacy pre-integration seed structures whose slug collides with
+        # canonical hyphenated IDs (preserving PROTECT FK integrity).
         canonical_ids = {item["id"] for item in STRUCTURES_SPEC}
-        AnatomyStructure.objects.filter(slug__in=canonical_ids).exclude(
+        for legacy in AnatomyStructure.objects.filter(slug__in=canonical_ids).exclude(
             id__in=canonical_ids
-        ).delete()
+        ):
+            AnatomyStructure.objects.filter(pk=legacy.pk).update(
+                slug=f"legacy-{legacy.id}",
+                review_state=ContentState.RETIRED,
+            )
+
+        # Also retire any other legacy structures attached only to pre-integration seed models
+        legacy_model_ids = ("full_body_ref", "abdomen_ref", "fullbody_ref")
+        legacy_component_anatomy_ids = set(
+            ModelComponent.objects.filter(model_asset__model_id__in=legacy_model_ids).values_list(
+                "anatomy_id", flat=True
+            )
+        ) - canonical_ids
+        if legacy_component_anatomy_ids:
+            AnatomyStructure.objects.filter(id__in=legacy_component_anatomy_ids).update(
+                review_state=ContentState.RETIRED
+            )
 
         # Pass 1: create/update all structures without parent FK ordering issues
         for item in STRUCTURES_SPEC:
@@ -414,13 +430,18 @@ class Command(BaseCommand):
             )
             publish_model_asset(asset=fused, actor=admin)
 
-        # Retire any legacy pre-integration profiles/assets pinned to underscore model_id='fullbody_ref'
+        # Retire any legacy pre-integration profiles, tours, and assets pinned to old model IDs
+        legacy_model_ids = ("full_body_ref", "abdomen_ref", "fullbody_ref")
+        GuidedTour.objects.filter(
+            model_asset__model_id__in=legacy_model_ids,
+            state=ContentState.PUBLISHED,
+        ).update(state=ContentState.RETIRED)
         OrganStudyProfile.objects.filter(
-            model_asset__model_id="fullbody_ref",
+            model_asset__model_id__in=legacy_model_ids,
             state=ContentState.PUBLISHED,
         ).update(state=ContentState.RETIRED)
         ModelAsset.objects.filter(
-            model_id="fullbody_ref",
+            model_id__in=legacy_model_ids,
             publication_status=ContentState.PUBLISHED,
         ).update(publication_status=ContentState.RETIRED)
 

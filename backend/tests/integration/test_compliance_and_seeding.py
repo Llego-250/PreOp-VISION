@@ -185,7 +185,9 @@ def test_seed_preop_data_upgrades_legacy_colliding_structure_slugs():
 
     call_command("seed_preop_data")
 
-    assert not AnatomyStructure.objects.filter(id="hepatic_lymph_nodes").exists()
+    legacy = AnatomyStructure.objects.get(id="hepatic_lymph_nodes")
+    assert legacy.review_state == ContentState.RETIRED
+    assert legacy.slug == "legacy-hepatic_lymph_nodes"
     assert AnatomyStructure.objects.filter(
         id="hepatic-lymph-nodes", slug="hepatic-lymph-nodes"
     ).exists()
