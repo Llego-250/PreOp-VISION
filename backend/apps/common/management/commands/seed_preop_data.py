@@ -251,11 +251,14 @@ class Command(BaseCommand):
 
         # Also retire any other legacy structures attached only to pre-integration seed models
         legacy_model_ids = ("full_body_ref", "abdomen_ref", "fullbody_ref")
-        legacy_component_anatomy_ids = set(
-            ModelComponent.objects.filter(model_asset__model_id__in=legacy_model_ids).values_list(
-                "anatomy_id", flat=True
+        legacy_component_anatomy_ids = (
+            set(
+                ModelComponent.objects.filter(
+                    model_asset__model_id__in=legacy_model_ids
+                ).values_list("anatomy_id", flat=True)
             )
-        ) - canonical_ids
+            - canonical_ids
+        )
         if legacy_component_anatomy_ids:
             AnatomyStructure.objects.filter(id__in=legacy_component_anatomy_ids).update(
                 review_state=ContentState.RETIRED
