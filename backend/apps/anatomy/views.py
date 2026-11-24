@@ -10,7 +10,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import CanAccessPublishedContent, IsContentAdmin
-from apps.anatomy.models import AnatomyStructure, AnatomySystem, StructureRelation
+from apps.anatomy.models import AnatomyStructure, AnatomySystem, AnatomyTerm, StructureRelation
+from django.db.models import Q
 from apps.anatomy.selectors import (
     build_published_anatomy_tree,
     get_published_structure_by_id,
@@ -110,6 +111,34 @@ class AnatomyTreeView(APIView):
     @extend_schema(tags=["Anatomy"])
     def get(self, request: Request) -> Response:
         return Response({"systems": build_published_anatomy_tree()})
+
+
+class AnatomyTermListView(APIView):
+    """GET /api/v1/anatomy/terms?structure={id} — curated glossary terms for an organ and its parts."""
+
+    permission_classes = [CanAccessPublishedContent]
+
+    @extend_schema(
+        parameters=[OpenApiParameter("structure", str, description="Filter by structure ID or parent")],
+        tags=["Anatomy"],
+    )
+    def get(self, request: Request) -> Response:
+        qs = AnatomyTerm.objects.filter(
+            structure__review_state=ContentState.PUBLISHED
+        ).select_related("structure")
+        structure_id = request.query_params.get("structure")
+        if structure_id:
+            qs = qs.filter(Q(structure_id=structure_id) | Q(structure__parent_id=structure_id))
+        return Response(
+            [
+                {
+                    "term": item.term,
+                    "definition": item.definition,
+                    "structure_id": item.structure_id,
+                }
+                for item in qs.order_by("term")
+            ]
+        )
 
 
 # --- Content Admin Endpoints (AC-11: strictly IsContentAdmin) ---

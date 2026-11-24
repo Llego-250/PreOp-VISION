@@ -186,3 +186,28 @@ class StructureRelation(UUIDTimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.source_id} --{self.relation_type}--> {self.target_id}"
+
+
+class AnatomyTerm(UUIDTimeStampedModel):
+    """Curated anatomical glossary term linked to a published structure (Learn page)."""
+
+    structure = models.ForeignKey(
+        AnatomyStructure,
+        on_delete=models.CASCADE,
+        related_name="glossary_terms",
+    )
+    term = models.CharField(max_length=150, db_index=True)
+    definition = models.TextField()
+
+    class Meta:
+        db_table = "anatomy_term"
+        ordering = ["term"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["structure", "term"],
+                name="uniq_anatomy_term_per_structure",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.term} ({self.structure_id})"

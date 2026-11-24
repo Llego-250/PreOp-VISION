@@ -43,5 +43,6 @@ class WorkspaceMetaView(APIView):
                 "pii_note_warning": PII_NOTE_WARNING,
                 "guest_access_enabled": bool(settings.PREOP_ALLOW_GUEST_ACCESS),
                 "max_note_length": int(settings.PREOP_MAX_NOTE_LENGTH),
+                "content_set_version": "2.1",
             }
         )

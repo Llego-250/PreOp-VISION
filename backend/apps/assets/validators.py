@@ -38,6 +38,14 @@ def validate_provenance_and_license(data: dict[str, Any]) -> list[str]:
 
 def _validate_asset_metadata(asset: ModelAsset) -> list[str]:
     errors: list[str] = []
+    if not (
+        asset.asset_uri.startswith("https://")
+        or asset.asset_uri.startswith("http://")
+        or asset.asset_uri.startswith("/models/")
+    ):
+        errors.append(
+            "asset_uri must be an approved HTTPS/HTTP CDN URI or '/models/' static path (§7.2, §8.2)."
+        )
     if asset.published_format.lower() not in ALLOWED_RUNTIME_FORMATS:
         errors.append(
             f"Unsupported published_format '{asset.published_format}'; must be 'glb' or 'gltf' (§7.1)."

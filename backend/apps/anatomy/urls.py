@@ -13,6 +13,7 @@ from apps.anatomy.views import (
     AnatomyStructureDetailView,
     AnatomyStructureListView,
     AnatomySystemListView,
+    AnatomyTermListView,
     AnatomyTreeView,
 )
 
@@ -25,6 +26,7 @@ anatomy_urlpatterns = [
         name="anatomy-structure-detail",
     ),
     re_path(r"^tree/?$", AnatomyTreeView.as_view(), name="anatomy-tree"),
+    re_path(r"^terms/?$", AnatomyTermListView.as_view(), name="anatomy-terms"),
 ]
 
 admin_anatomy_urlpatterns = [

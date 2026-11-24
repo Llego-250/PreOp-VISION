@@ -36,7 +36,7 @@ class AdminModelCandidateCreateSerializer(serializers.Serializer):
     model_version = serializers.CharField(max_length=64)
     display_name = serializers.CharField(max_length=200)
     anatomical_scope = serializers.CharField(max_length=64, default="full_body")
-    asset_uri = serializers.URLField(max_length=500)
+    asset_uri = serializers.CharField(max_length=500)
     source_name = serializers.CharField(max_length=200, allow_blank=True, default="")
     source_url = serializers.URLField(max_length=500, allow_blank=True, default="")
     source_version_or_commit = serializers.CharField(max_length=128, allow_blank=True, default="")

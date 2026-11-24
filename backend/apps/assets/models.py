@@ -51,7 +51,10 @@ class ModelAsset(UUIDTimeStampedModel):
     model_version = models.CharField(max_length=64, db_index=True)
     display_name = models.CharField(max_length=200)
     anatomical_scope = models.CharField(max_length=64, default="full_body")
-    asset_uri = models.URLField(max_length=500)
+    asset_uri = models.CharField(
+        max_length=500,
+        help_text="Approved CDN URL or static /models/ path (never streamed through Django).",
+    )
 
     # Provenance (ASSET-001)
     source_name = models.CharField(max_length=200)
