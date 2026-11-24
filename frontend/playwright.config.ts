@@ -3,7 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 // TC-22 viewports (1440 / 1024 / 375) and TC-23 browser matrix.
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  // One worker: the tests share one dev server and WebGL may be software-rendered in CI.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],
