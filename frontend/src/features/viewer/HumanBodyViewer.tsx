@@ -164,6 +164,14 @@ export function HumanBodyViewer({
     setAttempt((n) => n + 1);
   };
 
+  const provenance = model.manifest?.licenseAndProvenance as Record<string, unknown> | undefined;
+  const credit = provenance
+    ? {
+        short: [provenance.sourceName, provenance.licenseIdentifier].filter(Boolean).join(' · '),
+        full: String(provenance.attributionText ?? ''),
+      }
+    : null;
+
   const send = useAnatomyStore.getState().sendCamera;
   const ready = loadState === 'ready';
   const tools = toolbar !== 'none' && webgl && (
@@ -298,6 +306,13 @@ export function HumanBodyViewer({
 
       {tools}
       {showHint && ready && <p className={styles.hint}>{t('viewer.hint')}</p>}
+      {credit && ready && toolbar !== 'none' && (
+        // SRS §7.6 "Publish" + license terms: show the model's required attribution.
+        <details className={styles.credit}>
+          <summary>{t('viewer.credit', { credit: credit.short })}</summary>
+          <p>{credit.full}</p>
+        </details>
+      )}
       {children}
     </div>
   );

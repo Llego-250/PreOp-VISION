@@ -20,7 +20,6 @@ export function useModel(ref: ModelRef | null) {
     queryFn: () => modelApi.manifest(ref!.modelId, ref!.modelVersion),
     enabled: Boolean(ref),
     staleTime: Infinity,
-    retry: 1,
   });
   const index = useMemo<CapabilityIndex | null>(() => (query.data ? buildCapabilityIndex(query.data) : null), [query.data]);
   return { ...query, manifest: query.data, index };

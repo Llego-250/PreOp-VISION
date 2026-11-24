@@ -97,7 +97,14 @@ Recommended backend follow-up: issue the refresh token as an HttpOnly cookie and
 
 ## Placeholders and open decisions
 
-- **3D model (D-02).** `public/models/fullbody-ref-v3.2.glb` is generated stylised geometry, not anatomy. It has 37 mapped components and 15 visibility groups, so every control has something real to act on. To swap in the licensed asset, publish its manifest; no code change is needed. Meshopt decoding is bundled. Add a Draco decoder if the approved asset needs it.
+- **3D models (D-02).** The viewer shows two models:
+  - **Body view:** the default reference model, **Open Anatomy 3D · male** (`open-anatomy-3d-male` v0.1.0-pv1, CC BY 4.0). It has 19 catalogue structures mapped. Its organs are whole meshes only, so liver lobes, vessels and ducts are text-only there.
+  - **Study views (organ viewer, guide):** each study profile's **exact pinned version**, which is `fullbody-ref` v3.2, the generated placeholder with liver lobes, vessels and ducts (ASSET-010). If a pinned version isn't published, the viewer falls back to the latest version of that model and disables 3D with a reason (FR-047).
+  - **Rebuilding:**
+    1. Run `npm run model:open-anatomy`. It reads `asset-intake/open-anatomy-3d/`, adds materials, writes `public/models/open-anatomy-3d-male-v0.1.0-pv1.glb`, and fills the checksum and bounds into `backend/apps/assets/data/open_anatomy_3d_male.json`.
+    2. Register it with `python manage.py register_open_anatomy_model`, which leaves the model as a draft for review. In development only, add `--dev-publish`.
+    3. Published versions are immutable, so any GLB change needs a new `model_version`.
+  - **Override the default model:** set `VITE_DEFAULT_MODEL_ID`.
 - **Organ images.** `src/assets/anatomy/*.png` are the supplied renders. Organs without art fall back to an icon.
 - **Clinical content (D-06).** The mock study content is demo text and is **not clinically reviewed**. The reviewer shows as `[Clinical reviewer]`.
 - **Not built.**

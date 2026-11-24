@@ -2,7 +2,7 @@
 
 Downloaded on 24 Nov 2026 for the Phase 0 asset audit (SRS §7.4–7.6, Feasibility Gate A, decision D-02).
 
-**Status:** downloaded as candidate inputs only. Nothing here is approved for production. Each package still has to pass the SRS §7.6 workflow (review terms → inspect → map → validate → optimise → publish), and the product owner still has to decide D-02.
+**Status:** Open Anatomy 3D (male) is integrated as the default viewer model `open-anatomy-3d-male` v0.1.0-pv1 (see `frontend/README.md`). The other packages are candidate inputs only. Nothing here is approved for production. Each package still has to pass the SRS §7.6 workflow (review terms → inspect → map → validate → optimise → publish), and the product owner still has to decide D-02.
 
 **Layout:** one folder per library. Each holds the model payload, the upstream license and attribution files, a `SHA256SUMS` file, and a `PROVENANCE.md` record (ASSET-001/002).
 

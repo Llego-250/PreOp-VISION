@@ -36,7 +36,8 @@
     "placeholderNotice": "Placeholder geometry — the licensed anatomy model is pending (D-02).",
     "selected": "Selected",
     "notMapped": "Not separately modelled in this asset",
-    "modules": "Body systems"
+    "modules": "Body systems",
+    "credit": "Model: {{credit}}"
   },
   "controls": {
     "label": "Viewer controls",
