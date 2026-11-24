@@ -184,7 +184,7 @@ export function LearnPage() {
   const resources = useLearningResources();
   const profiles = useStudyProfiles();
 
-  const list = resources.data?.results ?? [];
+  const list = useMemo(() => resources.data?.results ?? [], [resources.data]);
   const visible = useMemo(() => (filter === 'all' ? list : list.filter((r) => r.kind === filter)), [list, filter]);
   const featuredTourId = list.find((r) => r.kind === 'guided_tour' && r.tourId)?.tourId ?? null;
   const termsStructureId = list.find((r) => r.kind === 'study_guide')?.structureId ?? 'liver';

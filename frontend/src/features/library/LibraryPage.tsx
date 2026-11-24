@@ -15,8 +15,8 @@ import { pushRecentSearch, readRecentSearches } from './recentSearches';
 import { useBookmarkToggle } from './useBookmarkToggle';
 import styles from './Library.module.css';
 
-export const CONTENT_TYPES = ['structure', 'profile', 'tour', 'diagram'] as const;
-export type ContentType = (typeof CONTENT_TYPES)[number];
+const CONTENT_TYPES = ['structure', 'profile', 'tour', 'diagram'] as const;
+type ContentType = (typeof CONTENT_TYPES)[number];
 
 interface ResultRow {
   key: string;
