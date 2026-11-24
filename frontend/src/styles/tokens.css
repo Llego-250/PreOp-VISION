@@ -1,0 +1,118 @@
+/*
+ * PreOp Vision design tokens — sampled from the accepted UI mockups.
+ * Soft-neumorphic surfaces on a warm off-white ground, clinical red accent,
+ * deep maroon emphasis panels. Text colours meet WCAG 2.2 AA on --pv-bg (NFR-006).
+ */
+:root {
+  /* Ground & surfaces */
+  --pv-bg: #efe9ea;
+  --pv-surface: #efe9ea;
+  --pv-surface-raised: #f2edee;
+  --pv-surface-sunken: #e9e2e3;
+  --pv-border-light: rgba(255, 255, 255, 0.75);
+  --pv-divider: #e1d7d9;
+
+  /* Ink */
+  --pv-ink: #2a1f21; /* 13.3:1 */
+  --pv-ink-2: #62555a; /* 5.9:1 */
+  --pv-ink-3: #716467; /* ≥4.5:1 */
+  --pv-ink-inverse: #ffffff;
+
+  /* Brand */
+  --pv-brand: #c9302f; /* fills; white text on it is 5.3:1 */
+  --pv-brand-hover: #b42827;
+  --pv-brand-pressed: #9f2221;
+  --pv-brand-text: #b5292a; /* brand-coloured text on --pv-bg, 5.3:1 */
+  --pv-brand-soft: #f6d6d7;
+  --pv-brand-tint: #f3e0e1;
+
+  /* Emphasis (dark) panels */
+  --pv-dark: #2a0e11;
+  --pv-dark-2: #3b161a;
+  --pv-dark-3: #5a2328;
+  --pv-dark-ink-2: #c8b2b5;
+  --pv-coral: #f0646a;
+
+  /* Status */
+  --pv-ok: #2e8b57;
+  --pv-warn: #b7891b;
+  --pv-danger: #c9302f;
+
+  /* Progress */
+  --pv-progress-fill: linear-gradient(90deg, #d9484c 0%, #ee8e90 100%);
+  --pv-progress-track: #e4d9db;
+
+  /* Anatomy layer colours (3D organ viewer legend) */
+  --pv-layer-surface: #c2454b;
+  --pv-layer-couinaud: #f4c9c6;
+  --pv-layer-artery: #f25c5c;
+  --pv-layer-portal: #5e5a9e;
+  --pv-layer-hepvein: #8fa6d6;
+  --pv-layer-biliary: #7fa36b;
+  --pv-layer-nerve: #d4b762;
+
+  /* Neumorphic elevation */
+  --pv-shadow-raised: 8px 8px 18px rgba(163, 135, 140, 0.32), -8px -8px 18px rgba(255, 255, 255, 0.9);
+  --pv-shadow-raised-sm: 4px 4px 10px rgba(163, 135, 140, 0.3), -4px -4px 10px rgba(255, 255, 255, 0.92);
+  --pv-shadow-raised-xs: 2px 2px 5px rgba(163, 135, 140, 0.28), -2px -2px 5px rgba(255, 255, 255, 0.95);
+  --pv-shadow-inset: inset 3px 3px 7px rgba(163, 135, 140, 0.32), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+  --pv-shadow-inset-sm: inset 2px 2px 4px rgba(163, 135, 140, 0.3), inset -2px -2px 4px rgba(255, 255, 255, 0.9);
+  --pv-shadow-brand: 0 8px 18px rgba(201, 48, 47, 0.32), 0 2px 4px rgba(201, 48, 47, 0.25);
+  --pv-shadow-dark: 0 18px 36px rgba(42, 14, 17, 0.28);
+
+  /* Radii */
+  --pv-radius-xs: 6px;
+  --pv-radius-sm: 10px;
+  --pv-radius-md: 14px;
+  --pv-radius-lg: 20px;
+  --pv-radius-xl: 26px;
+  --pv-radius-pill: 999px;
+
+  /* Spacing (4px scale) */
+  --pv-space-1: 4px;
+  --pv-space-2: 8px;
+  --pv-space-3: 12px;
+  --pv-space-4: 16px;
+  --pv-space-5: 20px;
+  --pv-space-6: 24px;
+  --pv-space-8: 32px;
+  --pv-space-10: 40px;
+  --pv-space-12: 48px;
+  --pv-space-16: 64px;
+
+  /* Type */
+  --pv-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --pv-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --pv-text-xs: 0.75rem;
+  --pv-text-sm: 0.8125rem;
+  --pv-text-md: 0.875rem;
+  --pv-text-base: 1rem;
+  --pv-text-lg: 1.125rem;
+  --pv-text-xl: 1.375rem;
+  --pv-text-2xl: 1.75rem;
+  --pv-text-3xl: 2.25rem;
+  --pv-text-4xl: clamp(2.25rem, 1.6rem + 2.2vw, 3rem);
+  --pv-text-hero: clamp(2.75rem, 1.8rem + 3.6vw, 4.25rem);
+
+  /* Layout */
+  --pv-container: 1280px;
+  --pv-gutter: clamp(16px, 3.2vw, 48px);
+  --pv-topbar-h: 72px;
+
+  /* Motion */
+  --pv-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --pv-dur-fast: 120ms;
+  --pv-dur: 200ms;
+
+  /* Focus */
+  --pv-focus-ring: 0 0 0 3px var(--pv-bg), 0 0 0 5px var(--pv-brand);
+
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --pv-dur-fast: 0ms;
+    --pv-dur: 0ms;
+  }
+}
