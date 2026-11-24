@@ -28,8 +28,20 @@ from apps.assets.services import (
     publish_model_asset,
     register_candidate_asset,
 )
-from apps.common.constants import ErrorCode
+from apps.common.constants import ContentState, ErrorCode
 from apps.common.exceptions import DomainError
+
+
+class PublishedModelListView(generics.ListAPIView):
+    """GET /api/v1/models — list published 3D reference models."""
+
+    permission_classes = [CanAccessPublishedContent]
+    serializer_class = ModelAssetSummarySerializer
+
+    def get_queryset(self):
+        return ModelAsset.objects.filter(
+            publication_status=ContentState.PUBLISHED
+        ).order_by("model_id", "-created_at")
 
 
 class ModelManifestView(APIView):
