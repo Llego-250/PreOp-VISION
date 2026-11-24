@@ -7,6 +7,7 @@ Traces to:
 - Test Plan TC-13 (FR-034, FR-035 text-only structure exposes disabled capabilities + reasons)
 - SRS AC-11 (non-admins get 403 on admin asset endpoints)
 """
+
 from __future__ import annotations
 
 from datetime import date

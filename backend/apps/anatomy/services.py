@@ -1,4 +1,5 @@
 """Domain write services for anatomy systems, structures, versioning, and relations."""
+
 from __future__ import annotations
 
 from datetime import date

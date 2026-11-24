@@ -1,4 +1,5 @@
 """Serializers for authentication, user profile, and system admin user management."""
+
 from __future__ import annotations
 
 from rest_framework import serializers
@@ -42,8 +43,12 @@ class RegisterSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True, min_length=1)
     first_name = serializers.CharField(max_length=100)
     last_name = serializers.CharField(max_length=100)
-    display_name = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
-    institution = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    display_name = serializers.CharField(
+        max_length=150, required=False, allow_blank=True, default=""
+    )
+    institution = serializers.CharField(
+        max_length=200, required=False, allow_blank=True, default=""
+    )
     role = serializers.ChoiceField(
         choices=RoleCode.choices,
         default=RoleCode.LEARNER,

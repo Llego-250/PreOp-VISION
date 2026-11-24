@@ -1,4 +1,5 @@
 """URL routes for authentication, user profile, and system admin account controls."""
+
 from django.urls import path
 
 from apps.accounts.views import (

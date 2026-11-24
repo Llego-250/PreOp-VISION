@@ -4,6 +4,7 @@ Sources:
 - SRS v2.0 §8.1-8.4, §10 (NFR-007, NFR-008, NFR-010, NFR-011, NFR-013), §11.2
 - Architecture 02-architecture.md
 """
+
 from __future__ import annotations
 
 import os
@@ -215,9 +216,7 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(
         minutes=int(os.environ.get("PREOP_JWT_ACCESS_MINUTES", "30"))
     ),
-    "REFRESH_TOKEN_LIFETIME": timedelta(
-        days=int(os.environ.get("PREOP_JWT_REFRESH_DAYS", "7"))
-    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.environ.get("PREOP_JWT_REFRESH_DAYS", "7"))),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,

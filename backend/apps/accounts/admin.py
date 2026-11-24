@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from apps.accounts.models import EducatorLearnerLink, Permission, Role, RolePermission, User, UserRole
+from apps.accounts.models import (
+    EducatorLearnerLink,
+    Permission,
+    Role,
+    RolePermission,
+    User,
+    UserRole,
+)
 
 admin.site.register(User)
 admin.site.register(Role)

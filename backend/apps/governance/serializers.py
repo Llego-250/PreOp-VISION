@@ -1,4 +1,5 @@
 """Serializers for ContentReview and AuditEvent admin endpoints."""
+
 from __future__ import annotations
 
 from rest_framework import serializers

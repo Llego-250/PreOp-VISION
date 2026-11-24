@@ -1,4 +1,5 @@
 """Serializers for published anatomy catalogue and content-admin authoring APIs."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -130,9 +131,9 @@ class AnatomyStructureDetailSerializer(AnatomyStructureListSerializer):
         relations = getattr(
             obj,
             "published_outgoing_relations",
-            obj.outgoing_relations.filter(target__review_state=ContentState.PUBLISHED).select_related(
-                "target"
-            ),
+            obj.outgoing_relations.filter(
+                target__review_state=ContentState.PUBLISHED
+            ).select_related("target"),
         )
         return RelatedStructureOutSerializer(relations, many=True).data
 
@@ -140,9 +141,9 @@ class AnatomyStructureDetailSerializer(AnatomyStructureListSerializer):
         relations = getattr(
             obj,
             "published_incoming_relations",
-            obj.incoming_relations.filter(source__review_state=ContentState.PUBLISHED).select_related(
-                "source"
-            ),
+            obj.incoming_relations.filter(
+                source__review_state=ContentState.PUBLISHED
+            ).select_related("source"),
         )
         return RelatedStructureInSerializer(relations, many=True).data
 
@@ -198,8 +199,12 @@ class AdminStructureCreateSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
     )
-    body_region = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
-    structure_group = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
+    body_region = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
+    structure_group = serializers.CharField(
+        max_length=100, required=False, allow_blank=True, default=""
+    )
     name = serializers.CharField(max_length=200)
     slug = serializers.SlugField(max_length=200)
     synonyms = serializers.ListField(
@@ -213,7 +218,9 @@ class AdminStructureCreateSerializer(serializers.Serializer):
 
 
 class AdminStructureUpdateSerializer(serializers.Serializer):
-    system = serializers.PrimaryKeyRelatedField(queryset=AnatomySystem.objects.all(), required=False)
+    system = serializers.PrimaryKeyRelatedField(
+        queryset=AnatomySystem.objects.all(), required=False
+    )
     parent = serializers.PrimaryKeyRelatedField(
         queryset=AnatomyStructure.objects.all(),
         required=False,

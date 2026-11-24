@@ -1,4 +1,5 @@
 """Root URL configuration for PreOp Vision backend (SRS §8.3, §8.4)."""
+
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView

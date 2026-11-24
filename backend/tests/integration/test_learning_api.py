@@ -9,6 +9,7 @@ Traces to:
 - Test Plan TC-20 (FR-045: 5,001-char note rejected with NOTE_TOO_LONG & PII warning)
 - SRS §3.1 (Educator recommendations & learner coverage without exposing private notes)
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -46,8 +47,12 @@ class TestLearningAPI:
             clinical_reviewer="Dr. Elena Rostova",
             review_date=date(2026, 11, 12),
         )
-        transition_study_profile_state(profile=profile, target_state=ContentState.APPROVED, actor=content_admin_user)
-        transition_study_profile_state(profile=profile, target_state=ContentState.PUBLISHED, actor=content_admin_user)
+        transition_study_profile_state(
+            profile=profile, target_state=ContentState.APPROVED, actor=content_admin_user
+        )
+        transition_study_profile_state(
+            profile=profile, target_state=ContentState.PUBLISHED, actor=content_admin_user
+        )
         return liver, portal_vein, asset, profile
 
     def test_tc18_study_progress_persists_8_of_13_as_62_percent_and_detects_newer_version(
@@ -101,8 +106,12 @@ class TestLearningAPI:
             clinical_reviewer="Dr. Elena Rostova",
             review_date=date(2026, 11, 20),
         )
-        transition_study_profile_state(profile=profile_v2, target_state=ContentState.APPROVED, actor=content_admin_user)
-        transition_study_profile_state(profile=profile_v2, target_state=ContentState.PUBLISHED, actor=content_admin_user)
+        transition_study_profile_state(
+            profile=profile_v2, target_state=ContentState.APPROVED, actor=content_admin_user
+        )
+        transition_study_profile_state(
+            profile=profile_v2, target_state=ContentState.PUBLISHED, actor=content_admin_user
+        )
 
         get_prog = client_a.get("/api/v1/users/me/study-progress")
         assert get_prog.status_code == 200

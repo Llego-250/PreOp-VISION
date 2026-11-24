@@ -8,6 +8,7 @@ Traces to:
 - Test Plan TC-07 (FR-012 missing content shows 'Not provided in this content set')
 - SRS FR-010, FR-013, FR-015, AC-06, AC-11
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -165,7 +166,9 @@ class TestAnatomyCatalogueAPI:
         # Draft related structure must NOT leak
         related_ids = [r["target_id"] for r in liver_data["related_structures"]]
         assert "secret_draft_organ" not in related_ids
-        assert any(r["source_id"] == "hepatic_portal_vein" for r in liver_data["incoming_relations"])
+        assert any(
+            r["source_id"] == "hepatic_portal_vein" for r in liver_data["incoming_relations"]
+        )
 
         # Tree returns the exact same immutable anatomy ID (TC-06 / FR-008)
         tree_resp = client.get("/api/v1/anatomy/tree")

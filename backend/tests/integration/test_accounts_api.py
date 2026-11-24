@@ -7,6 +7,7 @@ Traces to:
 - SRS §11.2 (JWT refresh/revocation, profile scoping, password validation)
 - SRS §3.1, AC-11 (RBAC enforcement on system-admin user management endpoints)
 """
+
 from __future__ import annotations
 
 import pytest

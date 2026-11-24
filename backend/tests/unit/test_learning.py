@@ -5,6 +5,7 @@ Traces to:
 - SRS FR-043, TC-18 (8 / 13 = 62% coverage calculation)
 - SRS FR-044, FR-045, §11.2, §11.3, TC-19, TC-20 (private plain-text notes <=5000 chars, hard-delete on account delete)
 """
+
 from __future__ import annotations
 
 import pytest
@@ -34,7 +35,9 @@ def test_note_text_validator_enforces_5000_char_limit_and_plain_text():
     from apps.learning.services import validate_plain_note_text
 
     # Plain text with medical comparison operators must pass
-    clean = validate_plain_note_text("Arterial pH < 7.35 or > 7.45; portal vein supplies ~75% flow.")
+    clean = validate_plain_note_text(
+        "Arterial pH < 7.35 or > 7.45; portal vein supplies ~75% flow."
+    )
     assert "pH < 7.35" in clean
 
     # Exactly 5,000 characters is allowed

@@ -1,4 +1,5 @@
 """Development settings for PreOp Vision backend."""
+
 from .base import *  # noqa: F401, F403
 
 DEBUG = True

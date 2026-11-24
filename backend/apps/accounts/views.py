@@ -1,4 +1,5 @@
 """API views for authentication, user profile, and system admin user management."""
+
 from __future__ import annotations
 
 from django.contrib.auth import logout as django_logout
@@ -41,7 +42,9 @@ class RegisterView(APIView):
     authentication_classes: list = []
     throttle_scope = "auth"
 
-    @extend_schema(request=RegisterSerializer, responses={201: UserProfileSerializer}, tags=["Auth"])
+    @extend_schema(
+        request=RegisterSerializer, responses={201: UserProfileSerializer}, tags=["Auth"]
+    )
     def post(self, request: Request) -> Response:
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

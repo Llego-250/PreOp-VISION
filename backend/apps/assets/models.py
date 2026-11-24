@@ -1,4 +1,5 @@
 """3D ModelAsset, ModelComponent, and VisibilityGroup entities (SRS §7.2, §7.5, 03-data-model.md)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -190,8 +191,13 @@ class ModelComponent(UUIDTimeStampedModel):
                     )
                 elif not self.has_geometry_mapping():
                     reasons[key] = TEXT_ONLY_UNAVAILABLE_REASON
-                elif self.validation_status != ValidationStatus.PASSED or not self.model_asset.manual_interaction_tested:
-                    reasons[key] = "Component capability has not passed automated validation and manual interaction QA."
+                elif (
+                    self.validation_status != ValidationStatus.PASSED
+                    or not self.model_asset.manual_interaction_tested
+                ):
+                    reasons[key] = (
+                        "Component capability has not passed automated validation and manual interaction QA."
+                    )
                 elif not raw.get(key, False):
                     reasons[key] = (
                         f"Capability '{key}' is not declared in model manifest "

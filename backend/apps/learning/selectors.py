@@ -1,4 +1,5 @@
 """Read-only selectors for user-scoped progress, coverage math, dashboard, and educator coverage."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -123,7 +124,9 @@ def get_user_study_progress_payload(user: User) -> dict[str, Any]:
     for bucket in sorted(system_buckets.values(), key=lambda b: b["system_name"]):
         organ_count = len(bucket["published_organs"])
         total_possible = organ_count * TOTAL_STANDARD_SECTIONS
-        percent = round((bucket["reviewed_sections"] / total_possible) * 100) if total_possible else 0
+        percent = (
+            round((bucket["reviewed_sections"] / total_possible) * 100) if total_possible else 0
+        )
         coverage_by_system.append(
             {
                 "system_id": bucket["system_id"],

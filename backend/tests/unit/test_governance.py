@@ -4,6 +4,7 @@ Traces to:
 - 06-state-machines.md (6a Content lifecycle: Draft -> InReview -> Approved -> Published -> Retired)
 - SRS §6.4, §11.1, §11.2, AC-11
 """
+
 from __future__ import annotations
 
 import pytest

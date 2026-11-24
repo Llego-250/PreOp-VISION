@@ -1,4 +1,5 @@
 """ContentReview and AuditEvent entities (SRS §11.1, §11.2, 03-data-model.md)."""
+
 from __future__ import annotations
 
 from django.conf import settings

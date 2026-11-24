@@ -3,6 +3,7 @@
 Traces to:
 - SRS §8.2, §11.1, §11.2, AC-11 (non-admins get 403 on admin endpoints)
 """
+
 from __future__ import annotations
 
 import pytest

@@ -1,4 +1,5 @@
 """Health check and workspace metadata endpoints (SRS AC-13, FR-012, FR-045, D-01)."""
+
 from __future__ import annotations
 
 from django.conf import settings

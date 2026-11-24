@@ -1,4 +1,5 @@
 """Write services for study profiles, 13 sections, view presets, and guided tours."""
+
 from __future__ import annotations
 
 from datetime import date

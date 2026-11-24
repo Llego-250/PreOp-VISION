@@ -1,12 +1,12 @@
 """Normative constants, notices, and stable API error codes (SRS v2.0)."""
+
 from __future__ import annotations
 
 from django.db import models
 
 # SRS AC-13 / FR-046 / 01-scope-boundary.md
 EDUCATIONAL_USE_NOTICE = (
-    "Educational anatomy study tool · Generic reference anatomy · "
-    "Not for patient-specific planning"
+    "Educational anatomy study tool · Generic reference anatomy · Not for patient-specific planning"
 )
 
 # SRS FR-012 / §6.2 / TC-07

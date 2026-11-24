@@ -1,4 +1,5 @@
 """Lifecycle state-machine enforcement, review recording, and audit trail services."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -27,9 +28,7 @@ def validate_state_transition(current_state: str, target_state: str) -> None:
     if target_state not in allowed:
         raise DomainError(
             code=ErrorCode.INVALID_STATE_TRANSITION,
-            message=(
-                f"Cannot transition content from '{current_state}' to '{target_state}'."
-            ),
+            message=(f"Cannot transition content from '{current_state}' to '{target_state}'."),
             status_code=status.HTTP_409_CONFLICT,
             details={
                 "current_state": current_state,
@@ -102,8 +101,7 @@ def record_content_review(
         entity_type=entity_type,
         entity_id=str(entity_id),
         change_summary=(
-            f"Recorded {review_kind} review ({decision}) by {reviewer_name} "
-            f"for {content_ref}"
+            f"Recorded {review_kind} review ({decision}) by {reviewer_name} for {content_ref}"
         ),
     )
     return review

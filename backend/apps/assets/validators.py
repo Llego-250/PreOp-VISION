@@ -1,4 +1,5 @@
 """Automated manifest and provenance validators (SRS §7.3, §7.4 ASSET-001..010)."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -29,7 +30,9 @@ def validate_provenance_and_license(data: dict[str, Any]) -> list[str]:
     for field in required_fields:
         val = data.get(field)
         if val is None or (isinstance(val, str) and not val.strip()):
-            errors.append(f"Mandatory provenance/license field '{field}' is missing (ASSET-001..003).")
+            errors.append(
+                f"Mandatory provenance/license field '{field}' is missing (ASSET-001..003)."
+            )
     return errors
 
 
@@ -62,7 +65,9 @@ def _validate_asset_metadata(asset: ModelAsset) -> list[str]:
         or len(b_max) != 3
         or any(b_min[i] >= b_max[i] for i in range(3))
     ):
-        errors.append("bounds must provide 3-element 'min' and 'max' vectors with min < max (§7.2).")
+        errors.append(
+            "bounds must provide 3-element 'min' and 'max' vectors with min < max (§7.2)."
+        )
 
     if not asset.units_and_scale:
         errors.append("units_and_scale metadata is required (§7.2).")

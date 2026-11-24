@@ -6,6 +6,7 @@ Traces to:
 - 05-capability-gating.md & 07-sequences.md (7d)
 - Test Plan §4 (validated manifest, fused mesh, broken manifest), TC-09, TC-13
 """
+
 from __future__ import annotations
 
 from datetime import date

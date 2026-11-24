@@ -1,4 +1,5 @@
 """API views for published study profiles, guided tours, and Content Admin study management."""
+
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404

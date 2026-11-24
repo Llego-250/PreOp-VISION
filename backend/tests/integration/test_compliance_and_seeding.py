@@ -6,6 +6,7 @@ Traces to:
 - Test Plan §4 & SRS AC-02, AC-07 (seed command idempotency, >=20 mapped structures, 13-section Liver profile, 8-step tour, fused-mesh asset)
 - Full HTTP coverage of admin asset, anatomy, and study authoring endpoints
 """
+
 from __future__ import annotations
 
 import pytest
@@ -23,7 +24,9 @@ def _collect_all_url_patterns(patterns, prefix: str = "") -> list[str]:
         if isinstance(entry, URLPattern):
             collected.append(f"{prefix}{entry.pattern}")
         elif isinstance(entry, URLResolver):
-            collected.extend(_collect_all_url_patterns(entry.url_patterns, f"{prefix}{entry.pattern}"))
+            collected.extend(
+                _collect_all_url_patterns(entry.url_patterns, f"{prefix}{entry.pattern}")
+            )
     return collected
 
 
@@ -66,7 +69,9 @@ def test_tc24_ac01_no_out_of_scope_routes_or_model_fields_exist():
         for field in model._meta.get_fields():
             fname = field.name.lower()
             for term in forbidden_terms:
-                assert term not in fname, f"Forbidden out-of-scope field {model.__name__}.{field.name}"
+                assert term not in fname, (
+                    f"Forbidden out-of-scope field {model.__name__}.{field.name}"
+                )
 
 
 @pytest.mark.integration
@@ -128,10 +133,14 @@ def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
     assert fused.is_fused_mesh is True
 
     # Full 13-section Liver study profile + empty-section profile + 8-step tour
-    liver_profile = OrganStudyProfile.objects.get(structure_id="liver", state=ContentState.PUBLISHED)
+    liver_profile = OrganStudyProfile.objects.get(
+        structure_id="liver", state=ContentState.PUBLISHED
+    )
     assert liver_profile.sections.exclude(body_text="").count() == 13
 
-    kidney_profile = OrganStudyProfile.objects.get(structure_id="right_kidney", state=ContentState.PUBLISHED)
+    kidney_profile = OrganStudyProfile.objects.get(
+        structure_id="right_kidney", state=ContentState.PUBLISHED
+    )
     assert kidney_profile.sections.filter(body_text="").exists()
 
     tour = GuidedTour.objects.get(profile=liver_profile, state=ContentState.PUBLISHED)
@@ -155,7 +164,9 @@ def test_seed_preop_data_command_is_idempotent_and_meets_test_plan_section_4():
 
 @pytest.mark.integration
 @pytest.mark.django_db
-def test_end_to_end_admin_http_authoring_pipeline(content_admin_user, system_admin_user, learner_user):
+def test_end_to_end_admin_http_authoring_pipeline(
+    content_admin_user, system_admin_user, learner_user
+):
     """End-to-end HTTP test across anatomy, assets, presets, study profiles, tours, and user unlock."""
     ca = auth_client(content_admin_user)
     sa = auth_client(system_admin_user)
@@ -254,8 +265,18 @@ def test_end_to_end_admin_http_authoring_pipeline(content_admin_user, system_adm
             "attribution_text": "Z-Anatomy CC BY-SA 4.0",
             "redistribution_notes": "CC BY-SA 4.0",
             "units_and_scale": {"unit": "meter", "scale_factor": 1.0},
-            "coordinate_system": {"up": "+Y", "forward": "+Z", "anatomical_orientation": "anterior"},
-            "default_camera": {"position": [0, 1.2, 2], "target": [0, 1.2, 0], "fov": 45, "near": 0.05, "far": 100},
+            "coordinate_system": {
+                "up": "+Y",
+                "forward": "+Z",
+                "anatomical_orientation": "anterior",
+            },
+            "default_camera": {
+                "position": [0, 1.2, 2],
+                "target": [0, 1.2, 0],
+                "fov": 45,
+                "near": 0.05,
+                "far": 100,
+            },
             "bounds": {"min": [-0.3, 0.9, -0.2], "max": [0.3, 1.5, 0.2]},
         },
         format="json",
@@ -281,9 +302,7 @@ def test_end_to_end_admin_http_authoring_pipeline(content_admin_user, system_adm
                         },
                     }
                 ],
-                "visibility_groups": [
-                    {"name": "pulmonary_group", "component_ids": ["right_lung"]}
-                ],
+                "visibility_groups": [{"name": "pulmonary_group", "component_ids": ["right_lung"]}],
             },
             format="json",
         ).status_code
@@ -344,7 +363,11 @@ def test_end_to_end_admin_http_authoring_pipeline(content_admin_user, system_adm
     )
     for state in ("in_review", "approved", "published"):
         payload = (
-            {"target_state": state, "clinical_reviewer": "Dr. Clinical Lead", "review_date": "2026-11-15"}
+            {
+                "target_state": state,
+                "clinical_reviewer": "Dr. Clinical Lead",
+                "review_date": "2026-11-15",
+            }
             if state == "in_review"
             else {"target_state": state}
         )
@@ -383,12 +406,18 @@ def test_end_to_end_admin_http_authoring_pipeline(content_admin_user, system_adm
     )
     for state in ("in_review", "approved", "published"):
         payload = (
-            {"target_state": state, "clinical_reviewer": "Dr. Clinical Lead", "review_date": "2026-11-15"}
+            {
+                "target_state": state,
+                "clinical_reviewer": "Dr. Clinical Lead",
+                "review_date": "2026-11-15",
+            }
             if state == "in_review"
             else {"target_state": state}
         )
         assert (
-            ca.post(f"/api/v1/admin/tours/{tour_id}/transition/", payload, format="json").status_code
+            ca.post(
+                f"/api/v1/admin/tours/{tour_id}/transition/", payload, format="json"
+            ).status_code
             == 200
         )
 

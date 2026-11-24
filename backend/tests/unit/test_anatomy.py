@@ -9,6 +9,7 @@ Traces to:
 - SRS FR-015 (hierarchy: body region, system, structure group, structure)
 - 03-data-model.md & 06-state-machines.md (immutable published rows -> version n+1)
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -87,7 +88,9 @@ def test_structure_lifecycle_and_immutable_versioning(content_admin_user):
 
     structure.refresh_from_db()
     assert structure.review_state == ContentState.PUBLISHED
-    assert AuditEvent.objects.filter(entity_type="anatomy_structure", entity_id="liver").count() >= 4
+    assert (
+        AuditEvent.objects.filter(entity_type="anatomy_structure", entity_id="liver").count() >= 4
+    )
 
     # Attempting to mutate published structure directly MUST fail (immutable!)
     with pytest.raises(DomainError) as mut_exc:

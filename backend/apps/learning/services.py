@@ -1,4 +1,5 @@
 """Domain write services for user-scoped progress, bookmarks, and private plain-text notes."""
+
 from __future__ import annotations
 
 import re
@@ -74,9 +75,9 @@ def upsert_study_progress(
     3. Every reviewed section ID belongs to this profile.
     """
     try:
-        profile = OrganStudyProfile.objects.select_related(
-            "structure", "structure__system"
-        ).get(pk=profile_id)
+        profile = OrganStudyProfile.objects.select_related("structure", "structure__system").get(
+            pk=profile_id
+        )
     except OrganStudyProfile.DoesNotExist as exc:
         raise DomainError(
             code=ErrorCode.NOT_FOUND,

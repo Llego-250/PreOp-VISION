@@ -1,4 +1,5 @@
 """Server-side RBAC and guest-access DRF permissions (SRS §3.1, D-01, AC-11)."""
+
 from __future__ import annotations
 
 from django.conf import settings
@@ -17,8 +18,7 @@ class CanAccessPublishedContent(BasePermission):
         if user and user.is_authenticated:
             return True
         return bool(
-            getattr(settings, "PREOP_ALLOW_GUEST_ACCESS", False)
-            and request.method in SAFE_METHODS
+            getattr(settings, "PREOP_ALLOW_GUEST_ACCESS", False) and request.method in SAFE_METHODS
         )
 
 

@@ -1,4 +1,5 @@
 """Admin API views for content reviews and administrative audit logs (AC-11)."""
+
 from __future__ import annotations
 
 from django_filters.rest_framework import DjangoFilterBackend
@@ -27,7 +28,9 @@ class AdminContentReviewListCreateView(generics.ListCreateAPIView):
     """List reviews (any admin) or record a new review (Content Admin only)."""
 
     serializer_class = ContentReviewSerializer
-    queryset = ContentReview.objects.select_related("reviewer").order_by("-review_date", "-created_at")
+    queryset = ContentReview.objects.select_related("reviewer").order_by(
+        "-review_date", "-created_at"
+    )
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["entity_type", "entity_id", "review_kind", "decision"]
     throttle_scope = "writes"

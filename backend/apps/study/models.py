@@ -4,6 +4,7 @@ Sources:
 - SRS §6.1-6.4, §11.1, ASSET-010, FR-036..047
 - 03-data-model.md & 06-state-machines.md
 """
+
 from __future__ import annotations
 
 from django.conf import settings

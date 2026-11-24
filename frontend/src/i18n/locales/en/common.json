@@ -1,0 +1,102 @@
+{
+  "product": "PreOp Vision",
+  "skipToContent": "Skip to main content",
+  "nav": {
+    "label": "Main",
+    "dashboard": "Dashboard",
+    "explorer": "Explorer",
+    "library": "Library",
+    "learn": "Learn",
+    "bookmarks": "Bookmarks"
+  },
+  "search": {
+    "label": "Search anatomy",
+    "placeholder": "Search organs, vessels, nerves",
+    "noResults": "No published structures match “{{query}}”.",
+    "viewAll": "See all results in Library",
+    "loading": "Searching…",
+    "matchName": "Name match",
+    "matchSynonym": "Approved synonym: “{{synonym}}”",
+    "matchSystem": "System match",
+    "textOnly": "Text only"
+  },
+  "account": {
+    "menu": "Account menu for {{name}}",
+    "profile": "Profile & settings",
+    "signOut": "Sign out",
+    "notifications": "Notifications",
+    "noNotifications": "You're up to date. We'll tell you here when content you studied is updated.",
+    "contentUpdated": "A newer clinically reviewed version is available."
+  },
+  "actions": {
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "open": "Open",
+    "continue": "Continue",
+    "back": "Back",
+    "clear": "Clear",
+    "showIn3d": "Show in 3D",
+    "studyThisOrgan": "Study this organ",
+    "bookmark": "Bookmark {{name}}",
+    "removeBookmark": "Remove bookmark for {{name}}",
+    "revisit": "Revisit"
+  },
+  "notice": {
+    "footer": "Educational anatomy study tool · Generic reference anatomy · Not for patient-specific planning",
+    "contentVersion": "PreOp Vision · Content v{{version}}",
+    "reference": "Generic reference anatomy for education and pre-procedure review. Never presented as an individual patient's anatomy."
+  },
+  "content": {
+    "notProvided": "Not provided in this content set",
+    "reviewed": "Content v{{version}} · Clinically reviewed {{date}}",
+    "reviewedBy": "Content v{{version}} · Reviewed by {{reviewer}} · {{date}} · Educational use only"
+  },
+  "capability": {
+    "no-model": "The 3D model is not loaded yet.",
+    "text-only": "Not separately modelled in this asset.",
+    "fused-mesh": "This model is a fused mesh; component actions are unavailable until a segmented asset is published.",
+    "not-declared": "This action is not declared for this structure in the model manifest.",
+    "no-isolation-group": "No isolation group is declared for this structure in this model.",
+    "version-mismatch": "This content targets model v{{expected}}; v{{loaded}} is loaded. 3D actions are disabled; the text stays readable.",
+    "notAddressable": "Not separately addressable in model v{{version}}"
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "network": "You appear to be offline. Check your connection and try again.",
+    "notFound": "We couldn't find that page.",
+    "sessionExpired": "Your session has ended. Please sign in again.",
+    "rateLimited": "Too many requests. Please wait a moment and try again."
+  },
+  "time": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "roles": {
+    "learner": "Learner / student",
+    "clinician": "Clinician",
+    "educator": "Educator",
+    "content_admin": "Content administrator",
+    "system_admin": "System administrator"
+  },
+  "levels": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "units": {
+    "minutesApprox": "~{{count}} min",
+    "sections": "{{count}} sections",
+    "sectionsOf": "{{reviewed}} / {{total}} sections",
+    "steps": "{{count}} steps",
+    "structures": "{{count}} structures",
+    "percentReviewed": "{{percent}}% reviewed",
+    "hoursMinutes": "{{hours}}h {{minutes}}m"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you were looking for doesn't exist or has moved.",
+    "home": "Go to dashboard"
+  }
+}

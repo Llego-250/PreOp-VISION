@@ -56,4 +56,4 @@ exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "B", "UP", "SIM"]
-ignore = ["B008"]
+ignore = ["B008", "E501"]

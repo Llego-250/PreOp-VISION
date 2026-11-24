@@ -1,4 +1,5 @@
 """Serializers for user-scoped progress, bookmarks, private notes, and educator recommendations."""
+
 from __future__ import annotations
 
 from rest_framework import serializers

@@ -3,6 +3,7 @@
 Uses PostgreSQL when POSTGRES_DB is set (e.g. CI / local PostgreSQL test server),
 otherwise falls back to fast in-memory SQLite for unit/integration TDD speed.
 """
+
 import os
 
 from .base import *  # noqa: F401, F403

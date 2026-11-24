@@ -7,6 +7,7 @@ Traces to:
 - SRS AC-13 (educational-use notice)
 - SRS NFR-011 / §11.2 (never log passwords, tokens, note_text, or search input)
 """
+
 from __future__ import annotations
 
 import logging

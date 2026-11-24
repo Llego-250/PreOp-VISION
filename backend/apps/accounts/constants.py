@@ -1,4 +1,5 @@
 """Role, permission, and user status definitions (SRS §3.1, §11.1)."""
+
 from __future__ import annotations
 
 from django.db import models

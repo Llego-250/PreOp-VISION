@@ -1,4 +1,5 @@
 """Serializers for 3D ModelAsset registration, manifest upload, and admin inspection."""
+
 from __future__ import annotations
 
 from rest_framework import serializers

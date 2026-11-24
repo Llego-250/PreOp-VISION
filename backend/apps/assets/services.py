@@ -1,4 +1,5 @@
 """Asset ingestion, validation, review, and immutable publication services (SRS §7.6, ASSET-001..010)."""
+
 from __future__ import annotations
 
 from datetime import date

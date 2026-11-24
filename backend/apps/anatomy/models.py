@@ -1,4 +1,5 @@
 """Anatomy catalogue models (SRS §11.1, FR-006..FR-015, 03-data-model.md)."""
+
 from __future__ import annotations
 
 from django.db import models

@@ -10,6 +10,7 @@ Traces to:
 - Test Plan TC-21 (FR-046, FR-047 surgical anatomy metadata + older model version disables 3D with reason while text stays readable)
 - SRS AC-11 (non-admins get 403 on admin study endpoints)
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -87,8 +88,12 @@ class TestStudyProfileAndTourAPI:
             clinical_reviewer="Dr. Elena Rostova",
             review_date=date(2026, 11, 12),
         )
-        transition_study_profile_state(profile=profile, target_state=ContentState.APPROVED, actor=content_admin_user)
-        transition_study_profile_state(profile=profile, target_state=ContentState.PUBLISHED, actor=content_admin_user)
+        transition_study_profile_state(
+            profile=profile, target_state=ContentState.APPROVED, actor=content_admin_user
+        )
+        transition_study_profile_state(
+            profile=profile, target_state=ContentState.PUBLISHED, actor=content_admin_user
+        )
 
         # Draft profile on another organ / version MUST be excluded from learner listing (FR-047)
         draft_profile = create_study_profile(
@@ -122,8 +127,12 @@ class TestStudyProfileAndTourAPI:
             clinical_reviewer="Dr. Elena Rostova",
             review_date=date(2026, 11, 12),
         )
-        transition_guided_tour_state(tour=tour, target_state=ContentState.APPROVED, actor=content_admin_user)
-        transition_guided_tour_state(tour=tour, target_state=ContentState.PUBLISHED, actor=content_admin_user)
+        transition_guided_tour_state(
+            tour=tour, target_state=ContentState.APPROVED, actor=content_admin_user
+        )
+        transition_guided_tour_state(
+            tour=tour, target_state=ContentState.PUBLISHED, actor=content_admin_user
+        )
 
         return {
             "liver": liver,
@@ -177,7 +186,9 @@ class TestStudyProfileAndTourAPI:
         chips = {c["anatomy_id"]: c for c in arterial["linked_structures"]}
         assert chips["hepatic_portal_vein"]["mapped_3d"] is True
         assert chips["hepatic_plexus"]["mapped_3d"] is False
-        assert chips["hepatic_plexus"]["unavailable_reason"] == "Not separately modelled in this asset"
+        assert (
+            chips["hepatic_plexus"]["unavailable_reason"] == "Not separately modelled in this asset"
+        )
 
         # Draft profile direct access returns 404
         assert client.get(f"/api/v1/study-profiles/{draft_profile.id}").status_code == 404
@@ -204,7 +215,9 @@ class TestStudyProfileAndTourAPI:
         assert surgical["governance_notice"]["clinical_reviewer"] == "Dr. Elena Rostova"
         assert surgical["governance_notice"]["review_date"] == "2026-11-12"
         assert surgical["governance_notice"]["content_version"] == 1
-        assert "Generic reference anatomy" in surgical["governance_notice"]["educational_use_notice"]
+        assert (
+            "Generic reference anatomy" in surgical["governance_notice"]["educational_use_notice"]
+        )
 
         # View preset disabled due to model version mismatch
         arterial = data["sections"][4]
@@ -230,7 +243,9 @@ class TestStudyProfileAndTourAPI:
         assert list_resp.status_code == 200
         assert [t["id"] for t in list_resp.json()["results"]] == [str(tour.id)]
 
-        detail_resp = client.get(f"/api/v1/tours/{tour.id}?model_id=abdomen_ref&model_version=3.2.0")
+        detail_resp = client.get(
+            f"/api/v1/tours/{tour.id}?model_id=abdomen_ref&model_version=3.2.0"
+        )
         assert detail_resp.status_code == 200
         data = detail_resp.json()
         assert len(data["steps"]) == 8
@@ -243,7 +258,10 @@ class TestStudyProfileAndTourAPI:
         self, learner_user, content_admin_user, published_study_fixture
     ):
         learner_client = auth_client(learner_user)
-        assert learner_client.post("/api/v1/admin/study-profiles/", {}, format="json").status_code == 403
+        assert (
+            learner_client.post("/api/v1/admin/study-profiles/", {}, format="json").status_code
+            == 403
+        )
         assert learner_client.post("/api/v1/admin/tours/", {}, format="json").status_code == 403
 
         ca_client = auth_client(content_admin_user)

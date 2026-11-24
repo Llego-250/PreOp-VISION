@@ -6,6 +6,7 @@ Traces to:
 - SRS D-01, FR-001 (guest access feature flag)
 - Test Plan TC-01, TC-02, TC-03, AC-11
 """
+
 from __future__ import annotations
 
 from datetime import timedelta

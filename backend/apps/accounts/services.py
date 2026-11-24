@@ -1,8 +1,9 @@
 """Domain services for user accounts, authentication, lockout, and RBAC."""
+
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import timedelta
-from typing import Iterable
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password

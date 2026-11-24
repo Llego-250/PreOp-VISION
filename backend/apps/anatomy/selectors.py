@@ -1,4 +1,5 @@
 """Read-only query selectors for published anatomy catalogue, search, and hierarchy."""
+
 from __future__ import annotations
 
 from typing import Any

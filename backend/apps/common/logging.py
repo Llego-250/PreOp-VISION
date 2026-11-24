@@ -1,4 +1,5 @@
 """Log redaction filter preventing secret/note/search leakage (SRS NFR-011, §11.2)."""
+
 from __future__ import annotations
 
 import logging

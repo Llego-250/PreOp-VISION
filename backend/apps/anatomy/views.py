@@ -1,4 +1,5 @@
 """API views for published anatomy catalogue and content-admin authoring endpoints."""
+
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
@@ -62,7 +63,9 @@ class AnatomyStructureListView(generics.ListAPIView):
             OpenApiParameter("parent", str, description="Filter by parent anatomy ID or 'root'"),
             OpenApiParameter("body_region", str, description="Filter by body region"),
             OpenApiParameter("structure_group", str, description="Filter by structure group"),
-            OpenApiParameter("search", str, description="Search by common name, synonym, or system"),
+            OpenApiParameter(
+                "search", str, description="Search by common name, synonym, or system"
+            ),
         ],
         tags=["Anatomy"],
     )
@@ -204,7 +207,9 @@ class AdminAnatomyStructureDetailView(APIView):
     @extend_schema(responses={200: AnatomyStructureDetailSerializer}, tags=["Admin - Anatomy"])
     def get(self, request: Request, anatomy_id: str) -> Response:
         structure = get_object_or_404(AnatomyStructure, pk=anatomy_id)
-        return Response(AnatomyStructureDetailSerializer(structure, context={"request": request}).data)
+        return Response(
+            AnatomyStructureDetailSerializer(structure, context={"request": request}).data
+        )
 
     @extend_schema(
         request=AdminStructureUpdateSerializer,

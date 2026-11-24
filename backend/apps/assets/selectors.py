@@ -1,4 +1,5 @@
 """Read-only selectors for validated 3D manifests and semantic mesh resolution."""
+
 from __future__ import annotations
 
 from typing import Any

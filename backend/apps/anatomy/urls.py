@@ -1,4 +1,5 @@
 """URL routes for anatomy catalogue (SRS §8.3) and content-admin anatomy APIs."""
+
 from django.urls import path, re_path
 
 from apps.anatomy.views import (

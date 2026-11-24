@@ -1,4 +1,5 @@
 """Selectors for published study profiles, guided tours, 3D chip resolution, and compatibility."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -204,9 +205,7 @@ def build_study_profile_detail(
     for sec in sections_by_type.values():
         all_linked_ids.update(sec.linked_structure_ids or [])
 
-    structures_by_id = {
-        s.id: s for s in AnatomyStructure.objects.filter(id__in=all_linked_ids)
-    }
+    structures_by_id = {s.id: s for s in AnatomyStructure.objects.filter(id__in=all_linked_ids)}
     components_by_id = (
         {
             c.anatomy_id: c
@@ -229,9 +228,7 @@ def build_study_profile_detail(
         preset = sec.view_preset if sec else None
 
         view_preset_enabled = bool(preset and is_compatible)
-        view_preset_disabled_reason = (
-            disabled_reason if (preset and not is_compatible) else None
-        )
+        view_preset_disabled_reason = disabled_reason if (preset and not is_compatible) else None
 
         section_payload: dict[str, Any] = {
             "id": str(sec.id) if sec else None,
@@ -317,9 +314,7 @@ def build_guided_tour_detail(
     for step in steps_list:
         all_target_ids.update(step.target_ids or [])
 
-    structures_by_id = {
-        s.id: s for s in AnatomyStructure.objects.filter(id__in=all_target_ids)
-    }
+    structures_by_id = {s.id: s for s in AnatomyStructure.objects.filter(id__in=all_target_ids)}
     components_by_id = (
         {
             c.anatomy_id: c

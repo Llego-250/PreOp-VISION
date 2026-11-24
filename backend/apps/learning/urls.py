@@ -1,4 +1,5 @@
 """URL routes for /api/v1/users/me/* learning resources (SRS §8.3) and Educator APIs."""
+
 from django.urls import path, re_path
 
 from apps.learning.views import (

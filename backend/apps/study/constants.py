@@ -1,4 +1,5 @@
 """Standard 13 organ study sections in fixed canonical order (SRS §6.2, FR-037, TC-14)."""
+
 from __future__ import annotations
 
 from django.db import models

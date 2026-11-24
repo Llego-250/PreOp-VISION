@@ -6,6 +6,7 @@ Traces to:
 - SRS ASSET-010 (exact immutable model version pinning)
 - Test Plan TC-07, TC-12, TC-14, TC-15, TC-16, TC-17, TC-21
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -77,8 +78,18 @@ def _setup_liver_and_model(admin_user):
         modification_summary="Optimized GLB",
         redistribution_notes="CC BY-SA 4.0",
         units_and_scale={"unit": "meter", "scale_factor": 1.0},
-        coordinate_system={"up": "+Y", "forward": "+Z", "anatomical_orientation": "anterior_facing"},
-        default_camera={"position": [0, 1, 2], "target": [0, 0.8, 0], "fov": 45, "near": 0.05, "far": 100},
+        coordinate_system={
+            "up": "+Y",
+            "forward": "+Z",
+            "anatomical_orientation": "anterior_facing",
+        },
+        default_camera={
+            "position": [0, 1, 2],
+            "target": [0, 0.8, 0],
+            "fov": 45,
+            "near": 0.05,
+            "far": 100,
+        },
         bounds={"min": [-0.4, 0.5, -0.3], "max": [0.4, 1.3, 0.3]},
     )
     attach_and_validate_manifest(
@@ -304,8 +315,12 @@ def test_guided_tour_has_no_scoring_fields_and_preserves_step_order(content_admi
         clinical_reviewer="Dr. Elena Rostova",
         review_date=date(2026, 11, 12),
     )
-    transition_study_profile_state(profile=profile, target_state=ContentState.APPROVED, actor=content_admin_user)
-    transition_study_profile_state(profile=profile, target_state=ContentState.PUBLISHED, actor=content_admin_user)
+    transition_study_profile_state(
+        profile=profile, target_state=ContentState.APPROVED, actor=content_admin_user
+    )
+    transition_study_profile_state(
+        profile=profile, target_state=ContentState.PUBLISHED, actor=content_admin_user
+    )
 
     tour = create_guided_tour(
         actor=content_admin_user,

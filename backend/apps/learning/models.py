@@ -4,6 +4,7 @@ STRICT SCOPE COMPLIANCE (NFR-008, §2.2):
 - No patient fields, no file/image attachments, no clinical diagnosis fields.
 - StudyNote.user uses CASCADE so notes are ALWAYS hard-deleted when an account is deleted (§11.3).
 """
+
 from __future__ import annotations
 
 from django.conf import settings

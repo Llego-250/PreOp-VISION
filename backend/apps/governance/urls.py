@@ -1,4 +1,5 @@
 """URL routes for governance review and audit admin APIs."""
+
 from django.urls import path
 
 from apps.governance.views import AdminAuditEventListView, AdminContentReviewListCreateView

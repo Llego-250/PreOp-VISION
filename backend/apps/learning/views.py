@@ -1,4 +1,5 @@
 """API views for /api/v1/users/me/* (progress, bookmarks, notes, dashboard) and Educator APIs."""
+
 from __future__ import annotations
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema

@@ -1,4 +1,5 @@
 """URL routes for published study profiles, guided tours, and Content Admin study APIs."""
+
 from django.urls import path, re_path
 
 from apps.study.views import (

@@ -1,4 +1,5 @@
 """User and explicit RBAC models matching SRS §11.1 and 03-data-model.md."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -112,9 +113,9 @@ class User(AbstractBaseUser, PermissionsMixin, UUIDTimeStampedModel):
 
     def get_permission_codes(self) -> set[str]:
         return set(
-            Permission.objects.filter(
-                role_permissions__role__user_roles__user=self
-            ).values_list("code", flat=True)
+            Permission.objects.filter(role_permissions__role__user_roles__user=self).values_list(
+                "code", flat=True
+            )
         )
 
     def has_permission(self, permission_code: str) -> bool:

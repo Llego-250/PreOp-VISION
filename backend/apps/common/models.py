@@ -1,4 +1,5 @@
 """Reusable abstract base models for PreOp Vision apps."""
+
 from __future__ import annotations
 
 import uuid

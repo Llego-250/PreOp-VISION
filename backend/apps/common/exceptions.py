@@ -1,4 +1,5 @@
 """Domain exceptions and unified DRF error response formatting (SRS §8.4)."""
+
 from __future__ import annotations
 
 from typing import Any

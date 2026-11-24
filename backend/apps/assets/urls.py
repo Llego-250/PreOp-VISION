@@ -1,4 +1,5 @@
 """URL routes for 3D model manifests (SRS §8.3) and Content Admin asset intake."""
+
 from django.urls import path, re_path
 
 from apps.assets.views import (

@@ -1,4 +1,5 @@
 """API views for published 3D model manifests and Content Admin asset intake."""
+
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
@@ -39,9 +40,9 @@ class PublishedModelListView(generics.ListAPIView):
     serializer_class = ModelAssetSummarySerializer
 
     def get_queryset(self):
-        return ModelAsset.objects.filter(
-            publication_status=ContentState.PUBLISHED
-        ).order_by("model_id", "-created_at")
+        return ModelAsset.objects.filter(publication_status=ContentState.PUBLISHED).order_by(
+            "model_id", "-created_at"
+        )
 
 
 class ModelManifestView(APIView):
@@ -51,7 +52,9 @@ class ModelManifestView(APIView):
 
     @extend_schema(
         parameters=[
-            OpenApiParameter("version", str, description="Exact immutable model_version (optional)"),
+            OpenApiParameter(
+                "version", str, description="Exact immutable model_version (optional)"
+            ),
         ],
         tags=["Models"],
     )

@@ -1,4 +1,5 @@
 """Standard DRF pagination enforcing maximum page sizes (SRS §8.4)."""
+
 from __future__ import annotations
 
 from rest_framework.pagination import PageNumberPagination
