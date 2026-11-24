@@ -185,6 +185,15 @@ class AdminUserRolesView(APIView):
             role_codes=serializer.validated_data["roles"],
             actor=request.user,
         )
+        from apps.governance.services import record_audit_event
+
+        record_audit_event(
+            actor=request.user,
+            action="user.roles_updated",
+            entity_type="user",
+            entity_id=str(target.id),
+            change_summary=f"Updated roles for {target.email} to {sorted(serializer.validated_data['roles'])}",
+        )
         return Response(AdminUserListSerializer(target).data, status=status.HTTP_200_OK)
 
 
@@ -198,4 +207,13 @@ class AdminUserUnlockView(APIView):
     def post(self, request: Request, user_id: str) -> Response:
         target = get_object_or_404(User, pk=user_id)
         unlock_user_account(target)
+        from apps.governance.services import record_audit_event
+
+        record_audit_event(
+            actor=request.user,
+            action="user.unlocked",
+            entity_type="user",
+            entity_id=str(target.id),
+            change_summary=f"Unlocked account {target.email}",
+        )
         return Response(AdminUserListSerializer(target).data, status=status.HTTP_200_OK)
