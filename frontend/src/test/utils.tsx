@@ -10,13 +10,25 @@ import { DEMO_EMAIL, DEMO_PASSWORD } from '@/mocks/data/seed';
 import { useSession } from '@/features/auth/session';
 
 export function createTestQueryClient() {
-  return new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } });
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
+  });
 }
 
 /** Render a component inside providers and a memory router. */
-export function renderWithProviders(ui: ReactElement, { route = '/', path = '/', extraRoutes = [] as RouteObject[] } = {}) {
+export function renderWithProviders(
+  ui: ReactElement,
+  { route = '/', path = '/', extraRoutes = [] as RouteObject[] } = {},
+) {
   const client = createTestQueryClient();
-  const router = createMemoryRouter([{ path, element: ui }, ...extraRoutes, { path: '*', element: <div data-testid="navigated" /> }], { initialEntries: [route] });
+  const router = createMemoryRouter(
+    [
+      { path, element: ui },
+      ...extraRoutes,
+      { path: '*', element: <div data-testid="navigated" /> },
+    ],
+    { initialEntries: [route] },
+  );
   const result = render(
     <I18nextProvider i18n={i18n}>
       <QueryClientProvider client={client}>
@@ -29,7 +41,11 @@ export function renderWithProviders(ui: ReactElement, { route = '/', path = '/',
 
 /** Sign the demo learner in against the mock API (sets tokens + session store). */
 export async function signInDemo() {
-  const { user, tokens } = await authApi.login({ email: DEMO_EMAIL, password: DEMO_PASSWORD, rememberMe: false });
+  const { user, tokens } = await authApi.login({
+    email: DEMO_EMAIL,
+    password: DEMO_PASSWORD,
+    rememberMe: false,
+  });
   tokenStore.set(tokens, false);
   useSession.setState({ status: 'authenticated', user, expired: false });
   return user;

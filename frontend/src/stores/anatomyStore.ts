@@ -9,10 +9,18 @@
  */
 import { create } from 'zustand';
 import type { CameraConfig, ViewPreset } from '@/api/schemas';
-import { checkCapability, checkGroupCapability, clampOpacity, isolationGroupFor, type CapabilityIndex } from '@/features/viewer/capabilities';
+import {
+  checkCapability,
+  checkGroupCapability,
+  clampOpacity,
+  isolationGroupFor,
+  type CapabilityIndex,
+} from '@/features/viewer/capabilities';
 
-export type LoadState = 'idle' | 'unsupported' | 'fetching-manifest' | 'loading' | 'ready' | 'error';
-export type SelectionSource = 'tree' | 'search' | 'viewer' | 'panel' | 'guide' | 'tour' | 'preset' | 'url' | 'system';
+export type LoadState =
+  'idle' | 'unsupported' | 'fetching-manifest' | 'loading' | 'ready' | 'error';
+export type SelectionSource =
+  'tree' | 'search' | 'viewer' | 'panel' | 'guide' | 'tour' | 'preset' | 'url' | 'system';
 export type ViewLabel = 'anterior' | 'posterior' | 'left' | 'right' | 'superior' | 'inferior';
 
 export interface CameraPose {
@@ -60,7 +68,11 @@ interface AnatomyState {
   emphasisIds: string[];
 
   setSelected: (id: string | null, source: SelectionSource) => void;
-  setModel: (model: AnatomyState['model'], capabilities: CapabilityIndex | null, defaultCamera: CameraConfig | null) => void;
+  setModel: (
+    model: AnatomyState['model'],
+    capabilities: CapabilityIndex | null,
+    defaultCamera: CameraConfig | null,
+  ) => void;
   setLoadState: (state: LoadState, progress?: number | null) => void;
 
   toggleHidden: (id: string) => boolean;
@@ -114,7 +126,11 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
 
   toggleHidden: (id) => {
     if (!checkCapability(get().capabilities, id, 'hide').allowed) return false;
-    set((s) => ({ hiddenIds: s.hiddenIds.includes(id) ? s.hiddenIds.filter((x) => x !== id) : [...s.hiddenIds, id] }));
+    set((s) => ({
+      hiddenIds: s.hiddenIds.includes(id)
+        ? s.hiddenIds.filter((x) => x !== id)
+        : [...s.hiddenIds, id],
+    }));
     return true;
   },
 
@@ -123,7 +139,9 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
     if (!checkGroupCapability(capabilities, groupName, 'hide').allowed) return false;
     const ids = capabilities?.groups[groupName] ?? [];
     set((s) => ({
-      hiddenIds: hidden ? [...new Set([...s.hiddenIds, ...ids])] : s.hiddenIds.filter((x) => !ids.includes(x)),
+      hiddenIds: hidden
+        ? [...new Set([...s.hiddenIds, ...ids])]
+        : s.hiddenIds.filter((x) => !ids.includes(x)),
     }));
     return true;
   },
@@ -197,19 +215,31 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
 
   applyPreset: (preset, options = {}) => {
     const { capabilities } = get();
-    const groupIds = preset.isolatedGroup ? capabilities?.groups[preset.isolatedGroup] ?? null : null;
+    const groupIds = preset.isolatedGroup
+      ? (capabilities?.groups[preset.isolatedGroup] ?? null)
+      : null;
     let visibleSet: string[] | null = groupIds ? [...groupIds] : null;
-    if (preset.visibleIds) visibleSet = visibleSet ? visibleSet.filter((id) => preset.visibleIds?.includes(id)) : [...preset.visibleIds];
+    if (preset.visibleIds)
+      visibleSet = visibleSet
+        ? visibleSet.filter((id) => preset.visibleIds?.includes(id))
+        : [...preset.visibleIds];
     const opacity: Record<string, number> = {};
     for (const entry of preset.opacity) {
-      if (checkCapability(capabilities, entry.anatomyId, 'opacity').allowed) opacity[entry.anatomyId] = clampOpacity(entry.opacity);
+      if (checkCapability(capabilities, entry.anatomyId, 'opacity').allowed)
+        opacity[entry.anatomyId] = clampOpacity(entry.opacity);
     }
     set({
       isolatedGroup: preset.isolatedGroup,
       visibleSet,
       hiddenIds: [],
       opacity,
-      ...(preset.selectedId ? { selectedId: preset.selectedId, selectionSource: 'preset' as const, selectedAt: performance.now() } : {}),
+      ...(preset.selectedId
+        ? {
+            selectedId: preset.selectedId,
+            selectionSource: 'preset' as const,
+            selectedAt: performance.now(),
+          }
+        : {}),
     });
     get().sendCamera({
       kind: 'pose',
@@ -220,7 +250,10 @@ export const useAnatomyStore = create<AnatomyState>()((set, get) => ({
 }));
 
 /** Pure visibility rule shared by the adapter and the UI. */
-export function isComponentVisible(state: Pick<AnatomyState, 'hiddenIds' | 'visibleSet'>, anatomyId: string): boolean {
+export function isComponentVisible(
+  state: Pick<AnatomyState, 'hiddenIds' | 'visibleSet'>,
+  anatomyId: string,
+): boolean {
   if (state.hiddenIds.includes(anatomyId)) return false;
   return !state.visibleSet || state.visibleSet.includes(anatomyId);
 }

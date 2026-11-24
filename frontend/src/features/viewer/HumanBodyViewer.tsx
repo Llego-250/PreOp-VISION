@@ -1,4 +1,12 @@
-import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Component,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -18,7 +26,10 @@ import { useDefaultModel } from './useModel';
 import { supportsWebGL2 } from './webgl';
 import styles from './Viewer.module.css';
 
-class ModelErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+class ModelErrorBoundary extends Component<
+  { children: ReactNode; onError: () => void },
+  { failed: boolean }
+> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
@@ -50,7 +61,16 @@ export interface HumanBodyViewerProps {
  * HumanBodyViewer (SRS §9.2): Three.js scene, loader, raycasting, camera and highlighting.
  * Mounted once per workspace route so view changes never reload the model (FR-001).
  */
-export function HumanBodyViewer({ hotspots = [], selectedLabel = null, toolbar = 'top-right', showPanToggle = false, showHint = false, children, className, label }: HumanBodyViewerProps) {
+export function HumanBodyViewer({
+  hotspots = [],
+  selectedLabel = null,
+  toolbar = 'top-right',
+  showPanToggle = false,
+  showHint = false,
+  children,
+  className,
+  label,
+}: HumanBodyViewerProps) {
   const { t } = useTranslation('explorer');
   const { t: tc } = useTranslation();
   const [webgl] = useState(supportsWebGL2);
@@ -90,15 +110,26 @@ export function HumanBodyViewer({ hotspots = [], selectedLabel = null, toolbar =
     }
     // Capabilities are still useful without WebGL (text-only gating); keep them when available.
     if (!webgl && model.manifest && model.index && !store.capabilities) {
-      store.setModel({ modelId: model.manifest.modelId, modelVersion: model.manifest.modelVersion, displayName: model.manifest.displayName }, model.index, model.manifest.defaultCamera);
+      store.setModel(
+        {
+          modelId: model.manifest.modelId,
+          modelVersion: model.manifest.modelVersion,
+          displayName: model.manifest.displayName,
+        },
+        model.index,
+        model.manifest.defaultCamera,
+      );
     }
   }, [webgl, model.isError, model.manifest, model.index]);
 
   // Replacing the model frees the previous asset's parsed cache (GPU buffers are freed by the adapter).
   const assetUri = model.manifest?.assetUri;
-  useEffect(() => () => {
-    if (assetUri) useLoader.clear(GLTFLoader, assetUri);
-  }, [assetUri]);
+  useEffect(
+    () => () => {
+      if (assetUri) useLoader.clear(GLTFLoader, assetUri);
+    },
+    [assetUri],
+  );
 
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === frameRef.current);
@@ -121,8 +152,23 @@ export function HumanBodyViewer({ hotspots = [], selectedLabel = null, toolbar =
   const send = useAnatomyStore.getState().sendCamera;
   const ready = loadState === 'ready';
   const tools = toolbar !== 'none' && webgl && (
-    <div className={clsx(styles.toolbar, toolbar === 'left' ? styles.toolbarLeft : styles.toolbarTopRight)} role="toolbar" aria-label={t('controls.label')}>
-      {toolbar === 'left' && <IconButton size="sm" label={t('viewer.reset')} icon={<RotateCcw size={16} />} disabled={!ready} onClick={() => send({ kind: 'reset' })} />}
+    <div
+      className={clsx(
+        styles.toolbar,
+        toolbar === 'left' ? styles.toolbarLeft : styles.toolbarTopRight,
+      )}
+      role="toolbar"
+      aria-label={t('controls.label')}
+    >
+      {toolbar === 'left' && (
+        <IconButton
+          size="sm"
+          label={t('viewer.reset')}
+          icon={<RotateCcw size={16} />}
+          disabled={!ready}
+          onClick={() => send({ kind: 'reset' })}
+        />
+      )}
       {showPanToggle && (
         <IconButton
           size="sm"
@@ -130,13 +176,42 @@ export function HumanBodyViewer({ hotspots = [], selectedLabel = null, toolbar =
           icon={<Move size={16} />}
           pressed={interactionMode === 'pan'}
           disabled={!ready}
-          onClick={() => useAnatomyStore.getState().setInteractionMode(interactionMode === 'pan' ? 'orbit' : 'pan')}
+          onClick={() =>
+            useAnatomyStore
+              .getState()
+              .setInteractionMode(interactionMode === 'pan' ? 'orbit' : 'pan')
+          }
         />
       )}
-      <IconButton size="sm" label={t('viewer.zoomIn')} icon={<ZoomIn size={16} />} disabled={!ready} onClick={() => send({ kind: 'zoom', direction: 1 })} />
-      <IconButton size="sm" label={t('viewer.zoomOut')} icon={<ZoomOut size={16} />} disabled={!ready} onClick={() => send({ kind: 'zoom', direction: -1 })} />
-      {toolbar !== 'left' && <IconButton size="sm" label={t('viewer.reset')} icon={<RotateCcw size={16} />} disabled={!ready} onClick={() => send({ kind: 'reset' })} />}
-      <IconButton size="sm" label={fullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')} icon={fullscreen ? <Minimize size={16} /> : <Maximize size={16} />} onClick={toggleFullscreen} />
+      <IconButton
+        size="sm"
+        label={t('viewer.zoomIn')}
+        icon={<ZoomIn size={16} />}
+        disabled={!ready}
+        onClick={() => send({ kind: 'zoom', direction: 1 })}
+      />
+      <IconButton
+        size="sm"
+        label={t('viewer.zoomOut')}
+        icon={<ZoomOut size={16} />}
+        disabled={!ready}
+        onClick={() => send({ kind: 'zoom', direction: -1 })}
+      />
+      {toolbar !== 'left' && (
+        <IconButton
+          size="sm"
+          label={t('viewer.reset')}
+          icon={<RotateCcw size={16} />}
+          disabled={!ready}
+          onClick={() => send({ kind: 'reset' })}
+        />
+      )}
+      <IconButton
+        size="sm"
+        label={fullscreen ? t('viewer.exitFullscreen') : t('viewer.fullscreen')}
+        icon={fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+        onClick={toggleFullscreen}
+      />
     </div>
   );
 
@@ -162,10 +237,18 @@ export function HumanBodyViewer({ hotspots = [], selectedLabel = null, toolbar =
             <directionalLight position={[-3, 2, -2]} intensity={0.45} />
             <ModelErrorBoundary onError={() => useAnatomyStore.getState().setLoadState('error')}>
               <Suspense fallback={null}>
-                <ModelAsset url={model.manifest.assetUri} index={model.index} onAdapter={onAdapter} />
+                <ModelAsset
+                  url={model.manifest.assetUri}
+                  index={model.index}
+                  onAdapter={onAdapter}
+                />
               </Suspense>
             </ModelErrorBoundary>
-            <CameraRig defaultCamera={model.manifest.defaultCamera} reduceMotion={reduceMotion} getAdapter={getAdapter} />
+            <CameraRig
+              defaultCamera={model.manifest.defaultCamera}
+              reduceMotion={reduceMotion}
+              getAdapter={getAdapter}
+            />
             <Hotspots adapter={adapter} labels={hotspots} selectedLabel={selectedLabel} />
           </Canvas>
         )}

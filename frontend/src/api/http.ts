@@ -46,10 +46,13 @@ async function toApiError(response: Response): Promise<ApiError> {
   } catch {
     /* non-JSON error body */
   }
-  const envelope = (payload as { error?: { code?: string; message?: string; details?: unknown } } | null)?.error;
+  const envelope = (
+    payload as { error?: { code?: string; message?: string; details?: unknown } } | null
+  )?.error;
   return new ApiError(
     response.status,
-    envelope?.code ?? (response.status === 401 ? ErrorCode.AUTHENTICATION_REQUIRED : `HTTP_${response.status}`),
+    envelope?.code ??
+      (response.status === 401 ? ErrorCode.AUTHENTICATION_REQUIRED : `HTTP_${response.status}`),
     envelope?.message ?? response.statusText ?? 'Request failed',
     camelizeKeys(envelope?.details ?? {}),
   );
@@ -79,7 +82,12 @@ export function refreshAccessToken(): Promise<boolean> {
   return refreshInFlight;
 }
 
-async function send(method: string, path: string, options: RequestOptions<z.ZodType>, retried: boolean): Promise<Response> {
+async function send(
+  method: string,
+  path: string,
+  options: RequestOptions<z.ZodType>,
+  retried: boolean,
+): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   const auth = options.auth ?? true;
   const access = tokenStore.getAccess();
@@ -127,16 +135,28 @@ export async function request<S extends z.ZodType>(
   const parsed = options.schema.safeParse(data);
   if (!parsed.success) {
     // Never log payloads (they may contain note text) — only the failing path.
-    console.error(`[api] ${method} ${path} response did not match schema`, parsed.error.issues.map((i) => i.path.join('.')));
-    throw new ApiError(response.status, ErrorCode.SCHEMA_MISMATCH, 'Unexpected response from server');
+    console.error(
+      `[api] ${method} ${path} response did not match schema`,
+      parsed.error.issues.map((i) => i.path.join('.')),
+    );
+    throw new ApiError(
+      response.status,
+      ErrorCode.SCHEMA_MISMATCH,
+      'Unexpected response from server',
+    );
   }
   return parsed.data;
 }
 
 export const http = {
-  get: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) => request('GET', path, options),
-  post: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) => request('POST', path, options),
-  put: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) => request('PUT', path, options),
-  patch: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) => request('PATCH', path, options),
-  delete: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) => request('DELETE', path, options),
+  get: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) =>
+    request('GET', path, options),
+  post: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) =>
+    request('POST', path, options),
+  put: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) =>
+    request('PUT', path, options),
+  patch: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) =>
+    request('PATCH', path, options),
+  delete: <S extends z.ZodType>(path: string, options?: RequestOptions<S>) =>
+    request('DELETE', path, options),
 };

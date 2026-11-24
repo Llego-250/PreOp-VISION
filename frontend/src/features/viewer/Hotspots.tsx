@@ -16,7 +16,15 @@ export interface HotspotLabel {
  * authored hotspots (organ view) get small clickable pins. Positions update inside
  * drei's frame loop — no React re-render per frame.
  */
-export function Hotspots({ adapter, labels, selectedLabel }: { adapter: ModelAssetAdapter | null; labels: HotspotLabel[]; selectedLabel: HotspotLabel | null }) {
+export function Hotspots({
+  adapter,
+  labels,
+  selectedLabel,
+}: {
+  adapter: ModelAssetAdapter | null;
+  labels: HotspotLabel[];
+  selectedLabel: HotspotLabel | null;
+}) {
   const selectedId = useAnatomyStore((s) => s.selectedId);
   const hiddenIds = useAnatomyStore((s) => s.hiddenIds);
   const visibleSet = useAnatomyStore((s) => s.visibleSet);
@@ -41,7 +49,11 @@ export function Hotspots({ adapter, labels, selectedLabel }: { adapter: ModelAss
         .filter((l) => l.id !== selectedId && centers[l.id])
         .map((l) => (
           <Html key={l.id} position={centers[l.id]} center zIndexRange={[20, 0]}>
-            <button type="button" className={styles.pin} onClick={() => useAnatomyStore.getState().setSelected(l.id, 'viewer')}>
+            <button
+              type="button"
+              className={styles.pin}
+              onClick={() => useAnatomyStore.getState().setSelected(l.id, 'viewer')}
+            >
               <span className={styles.pinDot} aria-hidden="true" />
               <span className={styles.pinLabel}>{l.name}</span>
             </button>

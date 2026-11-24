@@ -8,13 +8,22 @@ describe('DashboardPage', () => {
     await signInDemo();
     renderWithProviders(<DashboardPage />, { route: '/dashboard', path: '/dashboard' });
 
-    const continueCard = (await screen.findByRole('heading', { level: 1, name: /continue studying the liver/i })).closest('section')!;
+    const continueCard = (
+      await screen.findByRole('heading', { level: 1, name: /continue studying the liver/i })
+    ).closest('section')!;
     expect(await within(continueCard).findByText('8 of 13 sections reviewed')).toBeInTheDocument();
     expect(within(continueCard).getByText('62%')).toBeInTheDocument();
-    expect(within(continueCard).getByText(/newer than the version you started/)).toBeInTheDocument();
-    expect(within(continueCard).getByRole('link', { name: 'Guided tour' })).toHaveAttribute('href', expect.stringContaining('tour=tour-liver'));
+    expect(
+      within(continueCard).getByText(/newer than the version you started/),
+    ).toBeInTheDocument();
+    expect(within(continueCard).getByRole('link', { name: 'Guided tour' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('tour=tour-liver'),
+    );
 
-    const recent = screen.getByRole('heading', { name: 'Recently viewed organs' }).closest('section')!;
+    const recent = screen
+      .getByRole('heading', { name: 'Recently viewed organs' })
+      .closest('section')!;
     const liverRow = (await within(recent).findByText('Liver')).closest('li')!;
     expect(within(liverRow).getByText('8 / 13 sections')).toBeInTheDocument();
     expect(within(liverRow).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '62');

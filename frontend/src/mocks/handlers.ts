@@ -7,7 +7,15 @@
 import { http, HttpResponse, delay } from 'msw';
 import { snakeizeKeys } from '@/api/case';
 import manifestJson from './data/manifest.fullbody-ref.json';
-import { REVIEWER, REVIEW_DATE, structureById, structures, systemById, systems, type MockStructure } from './data/catalogue';
+import {
+  REVIEWER,
+  REVIEW_DATE,
+  structureById,
+  structures,
+  systemById,
+  systems,
+  type MockStructure,
+} from './data/catalogue';
 import { EDUCATIONAL_NOTICE, profileById, profiles } from './data/profiles';
 import { learningResources, terms, tourById, tours } from './data/tours';
 import type { MockUser } from './data/seed';
@@ -19,7 +27,8 @@ const MAX_FAILED_LOGINS = 5;
 const FALLBACK = 'Not provided in this content set';
 
 // --- helpers -------------------------------------------------------------------------
-const json = (data: unknown, status = 200) => HttpResponse.json(snakeizeKeys(data) as never, { status });
+const json = (data: unknown, status = 200) =>
+  HttpResponse.json(snakeizeKeys(data) as never, { status });
 const error = (status: number, code: string, message: string, details: unknown = {}) =>
   HttpResponse.json({ error: { code, message, details } }, { status });
 
@@ -28,7 +37,12 @@ function page<T>(items: T[], request: Request) {
   const size = Math.min(Number(url.searchParams.get('page_size') ?? 20) || 20, 100);
   const num = Math.max(Number(url.searchParams.get('page') ?? 1) || 1, 1);
   const results = items.slice((num - 1) * size, num * size);
-  return { count: items.length, next: num * size < items.length ? `?page=${num + 1}` : null, previous: num > 1 ? `?page=${num - 1}` : null, results };
+  return {
+    count: items.length,
+    next: num * size < items.length ? `?page=${num + 1}` : null,
+    previous: num > 1 ? `?page=${num - 1}` : null,
+    results,
+  };
 }
 
 function currentUser(request: Request): MockUser | null {
@@ -38,7 +52,8 @@ function currentUser(request: Request): MockUser | null {
   return db.users.find((u) => u.id === userId) ?? null;
 }
 
-const unauthenticated = () => error(401, 'AUTHENTICATION_REQUIRED', 'Authentication credentials were not provided.');
+const unauthenticated = () =>
+  error(401, 'AUTHENTICATION_REQUIRED', 'Authentication credentials were not provided.');
 
 function issueTokens(userId: string) {
   const access = `mock-access-${newId('a')}`;
@@ -54,7 +69,8 @@ function serializeUser(u: MockUser) {
   return rest;
 }
 
-const isPublished = (s: MockStructure | undefined): s is MockStructure => Boolean(s && s.reviewState === 'published');
+const isPublished = (s: MockStructure | undefined): s is MockStructure =>
+  Boolean(s && s.reviewState === 'published');
 const fallback = (value: string) => (value.trim() ? value : FALLBACK);
 
 function structureSummary(s: MockStructure) {
@@ -110,11 +126,29 @@ function bookmarkView(b: (typeof db.bookmarks)[number]) {
 }
 
 function noteView(n: (typeof db.notes)[number]) {
-  return { id: n.id, structureId: n.structureId, structureName: structureById.get(n.structureId)?.name ?? n.structureId, text: n.text, createdAt: n.createdAt, updatedAt: n.updatedAt };
+  return {
+    id: n.id,
+    structureId: n.structureId,
+    structureName: structureById.get(n.structureId)?.name ?? n.structureId,
+    text: n.text,
+    createdAt: n.createdAt,
+    updatedAt: n.updatedAt,
+  };
 }
 
 const profileSummary = (p: (typeof profiles)[number]) => {
-  const { subtitle: _s, overview: _o, sections: _sec, surroundings: _sur, layers: _l, hotspotIds: _h, presets: _p, tourIds: _t, educationalUseNotice: _e, ...summary } = p;
+  const {
+    subtitle: _s,
+    overview: _o,
+    sections: _sec,
+    surroundings: _sur,
+    layers: _l,
+    hotspotIds: _h,
+    presets: _p,
+    tourIds: _t,
+    educationalUseNotice: _e,
+    ...summary
+  } = p;
   return summary;
 };
 const tourSummary = (tour: (typeof tours)[number]) => {
@@ -130,7 +164,8 @@ export const handlers = [
       product: 'PreOp Vision',
       educationalUseNotice: EDUCATIONAL_NOTICE,
       missingContentFallback: FALLBACK,
-      piiNoteWarning: 'Do not enter patient-identifiable information. Notes are private, plain-text educational study aids (maximum 5,000 characters).',
+      piiNoteWarning:
+        'Do not enter patient-identifiable information. Notes are private, plain-text educational study aids (maximum 5,000 characters).',
       guestAccessEnabled: false,
       maxNoteLength: MAX_NOTE,
       contentSetVersion: '2.1',
@@ -141,9 +176,15 @@ export const handlers = [
   http.post(`${API}/auth/login/`, async ({ request }) => {
     await delay(250);
     const body = (await request.json()) as { email?: string; password?: string };
-    const user = db.users.find((u) => u.email.toLowerCase() === (body.email ?? '').trim().toLowerCase());
+    const user = db.users.find(
+      (u) => u.email.toLowerCase() === (body.email ?? '').trim().toLowerCase(),
+    );
     if (user?.status === 'locked') {
-      return error(403, 'ACCOUNT_LOCKED', 'This account is temporarily locked after repeated failed sign-in attempts.');
+      return error(
+        403,
+        'ACCOUNT_LOCKED',
+        'This account is temporarily locked after repeated failed sign-in attempts.',
+      );
     }
     if (!user || user.password !== body.password) {
       if (user) {
@@ -151,7 +192,11 @@ export const handlers = [
         if (user.failedLoginAttempts >= MAX_FAILED_LOGINS) user.status = 'locked';
         persist();
         if (user.status === 'locked') {
-          return error(403, 'ACCOUNT_LOCKED', 'This account is temporarily locked after repeated failed sign-in attempts.');
+          return error(
+            403,
+            'ACCOUNT_LOCKED',
+            'This account is temporarily locked after repeated failed sign-in attempts.',
+          );
         }
       }
       return error(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
@@ -164,18 +209,24 @@ export const handlers = [
   http.post(`${API}/auth/register/`, async ({ request }) => {
     await delay(300);
     const body = (await request.json()) as Record<string, unknown>;
-    const email = String(body.email ?? '').trim().toLowerCase();
+    const email = String(body.email ?? '')
+      .trim()
+      .toLowerCase();
     const details: Record<string, string[]> = {};
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) details.email = ['Enter a valid email address.'];
-    else if (db.users.some((u) => u.email === email)) details.email = ['An account with this email already exists.'];
+    else if (db.users.some((u) => u.email === email))
+      details.email = ['An account with this email already exists.'];
     if (!String(body.first_name ?? '').trim()) details.first_name = ['This field is required.'];
     if (!String(body.last_name ?? '').trim()) details.last_name = ['This field is required.'];
-    if (String(body.password ?? '').length < 12) details.password = ['This password is too short. It must contain at least 12 characters.'];
+    if (String(body.password ?? '').length < 12)
+      details.password = ['This password is too short. It must contain at least 12 characters.'];
     if (!['learner', 'clinician', 'educator'].includes(String(body.role ?? 'learner'))) {
       return error(403, 'ROLE_NOT_SELF_ASSIGNABLE', 'This role cannot be self-assigned.');
     }
-    if (Object.keys(details).length) return error(400, 'VALIDATION_ERROR', 'Request validation failed.', details);
-    if (body.terms_accepted !== true) return error(400, 'TERMS_REQUIRED', 'You must accept the educational-use terms.');
+    if (Object.keys(details).length)
+      return error(400, 'VALIDATION_ERROR', 'Request validation failed.', details);
+    if (body.terms_accepted !== true)
+      return error(400, 'TERMS_REQUIRED', 'You must accept the educational-use terms.');
     const now = new Date().toISOString();
     const user: MockUser = {
       id: newId('u'),
@@ -263,9 +314,12 @@ export const handlers = [
     const user = currentUser(request);
     if (!user) return unauthenticated();
     const body = (await request.json()) as { current_password?: string; new_password?: string };
-    if (body.current_password !== user.password) return error(400, 'INVALID_PASSWORD', 'Current password is incorrect.');
+    if (body.current_password !== user.password)
+      return error(400, 'INVALID_PASSWORD', 'Current password is incorrect.');
     if ((body.new_password ?? '').length < 12) {
-      return error(400, 'VALIDATION_ERROR', 'Request validation failed.', { new_password: ['Use at least 12 characters.'] });
+      return error(400, 'VALIDATION_ERROR', 'Request validation failed.', {
+        new_password: ['Use at least 12 characters.'],
+      });
     }
     user.password = body.new_password as string;
     persist();
@@ -279,7 +333,8 @@ export const handlers = [
         systems.map((s) => ({
           ...s,
           publicationStatus: 'published',
-          publishedStructureCount: structures.filter((x) => x.systemId === s.id && isPublished(x)).length,
+          publishedStructureCount: structures.filter((x) => x.systemId === s.id && isPublished(x))
+            .length,
         })),
         request,
       ),
@@ -301,10 +356,16 @@ export const handlers = [
       .filter((s) => {
         if (!term) return true;
         const systemName = systemById.get(s.systemId)?.name.toLowerCase() ?? '';
-        return s.name.toLowerCase().includes(term) || s.synonyms.some((syn) => syn.toLowerCase().includes(term)) || systemName.includes(term);
+        return (
+          s.name.toLowerCase().includes(term) ||
+          s.synonyms.some((syn) => syn.toLowerCase().includes(term)) ||
+          systemName.includes(term)
+        );
       })
       .sort((a, b) => {
-        const order = (systemById.get(a.systemId)?.displayOrder ?? 0) - (systemById.get(b.systemId)?.displayOrder ?? 0);
+        const order =
+          (systemById.get(a.systemId)?.displayOrder ?? 0) -
+          (systemById.get(b.systemId)?.displayOrder ?? 0);
         return order || a.name.localeCompare(b.name);
       })
       .map(structureSummary);
@@ -313,8 +374,11 @@ export const handlers = [
 
   http.get(`${API}/anatomy/structures/:id/`, ({ params }) => {
     const s = structureById.get(String(params.id));
-    if (!isPublished(s)) return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
-    const components = (manifestJson.components as { anatomy_id: string }[]).filter((c) => c.anatomy_id === s.id);
+    if (!isPublished(s))
+      return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
+    const components = (manifestJson.components as { anatomy_id: string }[]).filter(
+      (c) => c.anatomy_id === s.id,
+    );
     return json({
       ...structureSummary(s),
       description: fallback(s.description),
@@ -322,13 +386,36 @@ export const handlers = [
       function: fallback(s.function),
       relatedStructures: s.relations
         .filter((r) => isPublished(structureById.get(r.targetId)))
-        .map((r, i) => ({ id: `${s.id}-rel-${i}`, relationType: r.type, targetId: r.targetId, targetName: structureById.get(r.targetId)?.name ?? r.targetId, notes: r.notes ?? '' })),
+        .map((r, i) => ({
+          id: `${s.id}-rel-${i}`,
+          relationType: r.type,
+          targetId: r.targetId,
+          targetName: structureById.get(r.targetId)?.name ?? r.targetId,
+          notes: r.notes ?? '',
+        })),
       incomingRelations: structures
         .filter(isPublished)
-        .flatMap((src) => src.relations.filter((r) => r.targetId === s.id).map((r, i) => ({ id: `${src.id}-in-${i}`, relationType: r.type, sourceId: src.id, sourceName: src.name, notes: r.notes ?? '' }))),
+        .flatMap((src) =>
+          src.relations
+            .filter((r) => r.targetId === s.id)
+            .map((r, i) => ({
+              id: `${src.id}-in-${i}`,
+              relationType: r.type,
+              sourceId: src.id,
+              sourceName: src.name,
+              notes: r.notes ?? '',
+            })),
+        ),
       children: structures
         .filter((c) => c.parentId === s.id && isPublished(c))
-        .map((c) => ({ id: c.id, name: c.name, slug: c.id, bodyRegion: c.bodyRegion, structureGroup: c.structureGroup, version: c.version })),
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.id,
+          bodyRegion: c.bodyRegion,
+          structureGroup: c.structureGroup,
+          version: c.version,
+        })),
       modelComponents: components,
       educationalUseNotice: EDUCATIONAL_NOTICE,
     });
@@ -343,7 +430,10 @@ export const handlers = [
       bodyRegion: s.bodyRegion,
       structureGroup: s.structureGroup,
       version: s.version,
-      children: published.filter((c) => c.parentId === s.id).sort((a, b) => a.name.localeCompare(b.name)).map(node),
+      children: published
+        .filter((c) => c.parentId === s.id)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(node),
     });
     return json({
       systems: systems.map((sys) => ({
@@ -351,21 +441,35 @@ export const handlers = [
         name: sys.name,
         description: sys.description,
         displayOrder: sys.displayOrder,
-        structures: published.filter((s) => s.systemId === sys.id && (s.parentId === null || !isPublished(structureById.get(s.parentId)))).map(node),
+        structures: published
+          .filter(
+            (s) =>
+              s.systemId === sys.id &&
+              (s.parentId === null || !isPublished(structureById.get(s.parentId))),
+          )
+          .map(node),
       })),
     });
   }),
 
   http.get(`${API}/anatomy/terms/`, ({ request }) => {
     const structure = new URL(request.url).searchParams.get('structure');
-    const relevant = terms.filter((t) => !structure || t.structureId === structure || structureById.get(t.structureId)?.parentId === structure);
+    const relevant = terms.filter(
+      (t) =>
+        !structure ||
+        t.structureId === structure ||
+        structureById.get(t.structureId)?.parentId === structure,
+    );
     return json(relevant);
   }),
 
   // Model manifest [backend apps/assets] — already snake_case on disk.
   http.get(`${API}/models/:modelId/manifest/`, ({ params, request }) => {
     const version = new URL(request.url).searchParams.get('version');
-    if (params.modelId !== manifestJson.model_id || (version && version !== manifestJson.model_version)) {
+    if (
+      params.modelId !== manifestJson.model_id ||
+      (version && version !== manifestJson.model_version)
+    ) {
       return error(404, 'NOT_FOUND', 'Published model manifest not found.');
     }
     return HttpResponse.json(manifestJson);
@@ -376,7 +480,11 @@ export const handlers = [
     const url = new URL(request.url);
     const structure = url.searchParams.get('structure');
     const system = url.searchParams.get('system');
-    const list = profiles.filter((p) => (!structure || p.structureId === structure) && (!system || p.systemId === system)).map(profileSummary);
+    const list = profiles
+      .filter(
+        (p) => (!structure || p.structureId === structure) && (!system || p.systemId === system),
+      )
+      .map(profileSummary);
     return json(page(list, request));
   }),
   http.get(`${API}/study-profiles/:id/`, ({ params }) => {
@@ -385,7 +493,12 @@ export const handlers = [
   }),
   http.get(`${API}/tours/`, ({ request }) => {
     const structure = new URL(request.url).searchParams.get('structure');
-    return json(page(tours.filter((t) => !structure || t.structureId === structure).map(tourSummary), request));
+    return json(
+      page(
+        tours.filter((t) => !structure || t.structureId === structure).map(tourSummary),
+        request,
+      ),
+    );
   }),
   http.get(`${API}/tours/:id/`, ({ params }) => {
     const tour = tourById.get(String(params.id));
@@ -397,7 +510,10 @@ export const handlers = [
   http.get(`${API}/users/me/study-progress/`, ({ request }) => {
     const user = currentUser(request);
     if (!user) return unauthenticated();
-    const list = db.progress.filter((p) => p.userId === user.id).map(progressView).filter(Boolean);
+    const list = db.progress
+      .filter((p) => p.userId === user.id)
+      .map(progressView)
+      .filter(Boolean);
     return json(page(list, request));
   }),
   http.put(`${API}/users/me/study-progress/:profileId/`, async ({ request, params }) => {
@@ -405,17 +521,35 @@ export const handlers = [
     if (!user) return unauthenticated();
     const profile = profileById.get(String(params.profileId));
     if (!profile) return error(404, 'PROFILE_NOT_PUBLISHED', 'Study profile is not published.');
-    const body = (await request.json()) as { profile_version?: number; reviewed_section_ids?: string[] };
+    const body = (await request.json()) as {
+      profile_version?: number;
+      reviewed_section_ids?: string[];
+    };
     if (body.profile_version !== profile.version) {
-      return error(409, 'PROFILE_VERSION_MISMATCH', 'A newer version of this study profile has been published.');
+      return error(
+        409,
+        'PROFILE_VERSION_MISMATCH',
+        'A newer version of this study profile has been published.',
+      );
     }
     const valid = new Set(profile.sections.map((s) => s.id));
     const ids = [...new Set(body.reviewed_section_ids ?? [])];
-    if (ids.some((id) => !valid.has(id))) return error(400, 'INVALID_SECTION_ID', 'One or more section IDs do not belong to this profile.');
+    if (ids.some((id) => !valid.has(id)))
+      return error(
+        400,
+        'INVALID_SECTION_ID',
+        'One or more section IDs do not belong to this profile.',
+      );
     let record = db.progress.find((p) => p.userId === user.id && p.profileId === profile.id);
     const previous = new Set(record?.reviewedSectionIds ?? []);
     if (!record) {
-      record = { userId: user.id, profileId: profile.id, profileVersion: profile.version, reviewedSectionIds: [], lastOpenedAt: null };
+      record = {
+        userId: user.id,
+        profileId: profile.id,
+        profileVersion: profile.version,
+        reviewedSectionIds: [],
+        lastOpenedAt: null,
+      };
       db.progress.push(record);
     }
     record.profileVersion = profile.version;
@@ -428,7 +562,10 @@ export const handlers = [
         userId: user.id,
         kind: ids.length === profile.sections.length ? 'completed_profile' : 'studied',
         title: `${profile.structureName} · ${added.title}`,
-        detail: ids.length === profile.sections.length ? 'Studied · Completed profile' : 'Studied · Marked reviewed',
+        detail:
+          ids.length === profile.sections.length
+            ? 'Studied · Completed profile'
+            : 'Studied · Marked reviewed',
         occurredAt: new Date().toISOString(),
         target: { type: 'profile_section', id: profile.id, sectionId: added.id },
       });
@@ -446,11 +583,17 @@ export const handlers = [
     const user = currentUser(request);
     if (!user) return unauthenticated();
     const { structure_id: structureId } = (await request.json()) as { structure_id?: string };
-    if (!isPublished(structureById.get(structureId ?? ''))) return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
+    if (!isPublished(structureById.get(structureId ?? '')))
+      return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
     if (db.bookmarks.some((b) => b.userId === user.id && b.structureId === structureId)) {
       return error(409, 'DUPLICATE_BOOKMARK', 'This structure is already bookmarked.');
     }
-    const bookmark = { id: newId('bm'), userId: user.id, structureId: structureId as string, createdAt: new Date().toISOString() };
+    const bookmark = {
+      id: newId('bm'),
+      userId: user.id,
+      structureId: structureId as string,
+      createdAt: new Date().toISOString(),
+    };
     db.bookmarks.unshift(bookmark);
     persist();
     return json(bookmarkView(bookmark), 201);
@@ -468,18 +611,42 @@ export const handlers = [
   http.get(`${API}/users/me/notes/`, ({ request }) => {
     const user = currentUser(request);
     if (!user) return unauthenticated();
-    return json(page(db.notes.filter((n) => n.userId === user.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(noteView), request));
+    return json(
+      page(
+        db.notes
+          .filter((n) => n.userId === user.id)
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+          .map(noteView),
+        request,
+      ),
+    );
   }),
   http.post(`${API}/users/me/notes/`, async ({ request }) => {
     const user = currentUser(request);
     if (!user) return unauthenticated();
     const body = (await request.json()) as { structure_id?: string; text?: string };
     const text = body.text ?? '';
-    if (text.length > MAX_NOTE) return error(400, 'NOTE_TOO_LONG', `Notes are limited to ${MAX_NOTE.toLocaleString('en')} characters.`);
-    if (!text.trim()) return error(400, 'VALIDATION_ERROR', 'Request validation failed.', { text: ['This field may not be blank.'] });
-    if (!isPublished(structureById.get(body.structure_id ?? ''))) return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
+    if (text.length > MAX_NOTE)
+      return error(
+        400,
+        'NOTE_TOO_LONG',
+        `Notes are limited to ${MAX_NOTE.toLocaleString('en')} characters.`,
+      );
+    if (!text.trim())
+      return error(400, 'VALIDATION_ERROR', 'Request validation failed.', {
+        text: ['This field may not be blank.'],
+      });
+    if (!isPublished(structureById.get(body.structure_id ?? '')))
+      return error(404, 'NOT_FOUND', 'Published anatomical structure not found.');
     const now = new Date().toISOString();
-    const note = { id: newId('note'), userId: user.id, structureId: body.structure_id as string, text, createdAt: now, updatedAt: now };
+    const note = {
+      id: newId('note'),
+      userId: user.id,
+      structureId: body.structure_id as string,
+      text,
+      createdAt: now,
+      updatedAt: now,
+    };
     db.notes.unshift(note);
     persist();
     return json(noteView(note), 201);
@@ -490,7 +657,12 @@ export const handlers = [
     const note = db.notes.find((n) => n.id === params.id && n.userId === user.id);
     if (!note) return error(404, 'NOT_FOUND', 'Not found.');
     const { text = '' } = (await request.json()) as { text?: string };
-    if (text.length > MAX_NOTE) return error(400, 'NOTE_TOO_LONG', `Notes are limited to ${MAX_NOTE.toLocaleString('en')} characters.`);
+    if (text.length > MAX_NOTE)
+      return error(
+        400,
+        'NOTE_TOO_LONG',
+        `Notes are limited to ${MAX_NOTE.toLocaleString('en')} characters.`,
+      );
     note.text = text;
     note.updatedAt = new Date().toISOString();
     persist();
@@ -527,11 +699,17 @@ export const handlers = [
     const user = currentUser(request);
     if (!user) return unauthenticated();
     const days = user.id === db.users[0]?.id ? db.studyDays : [];
-    return json({ totalMinutes: days.reduce((sum, d) => sum + d.minutes, 0), organCount: days.length ? 4 : 0, days });
+    return json({
+      totalMinutes: days.reduce((sum, d) => sum + d.minutes, 0),
+      organCount: days.length ? 4 : 0,
+      days,
+    });
   }),
   http.get(`${API}/users/me/recommendations/`, ({ request }) => {
     const user = currentUser(request);
     if (!user) return unauthenticated();
-    return json(db.recommendations.filter((r) => r.userId === user.id).map(({ userId: _u, ...rest }) => rest));
+    return json(
+      db.recommendations.filter((r) => r.userId === user.id).map(({ userId: _u, ...rest }) => rest),
+    );
   }),
 ];

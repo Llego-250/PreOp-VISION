@@ -60,7 +60,12 @@ describe('AnatomyStore', () => {
     s.isolate('Portal vein');
     useAnatomyStore.getState().restoreFullBody();
     const after = useAnatomyStore.getState();
-    expect(after).toMatchObject({ hiddenIds: [], isolatedGroup: null, visibleSet: null, opacity: {} });
+    expect(after).toMatchObject({
+      hiddenIds: [],
+      isolatedGroup: null,
+      visibleSet: null,
+      opacity: {},
+    });
   });
 
   it('changes opacity only for the given component (FR-032)', () => {

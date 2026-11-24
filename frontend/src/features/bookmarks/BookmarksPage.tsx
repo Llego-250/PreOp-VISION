@@ -4,7 +4,15 @@ import { Bookmark as BookmarkIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useBookmarks, useNotes, useToggleBookmark } from '@/api/queries';
 import type { StudyNote } from '@/api/schemas';
-import { Card, Chip, EmptyState, ErrorState, PageTitle, Skeleton, segmentedClasses } from '@/components/ui';
+import {
+  Card,
+  Chip,
+  EmptyState,
+  ErrorState,
+  PageTitle,
+  Skeleton,
+  segmentedClasses,
+} from '@/components/ui';
 import { useDefaultModel } from '@/features/viewer/useModel';
 import { isMapped } from '@/features/viewer/capabilities';
 import { ActivityPanel } from './ActivityPanel';
@@ -15,7 +23,8 @@ import styles from './Bookmarks.module.css';
 
 const TABS = ['bookmarks', 'notes', 'history'] as const;
 type Tab = (typeof TABS)[number];
-const parseTab = (value: string | null): Tab => (TABS.includes(value as Tab) ? (value as Tab) : 'bookmarks');
+const parseTab = (value: string | null): Tab =>
+  TABS.includes(value as Tab) ? (value as Tab) : 'bookmarks';
 
 type Filter = { kind: 'all' } | { kind: 'system'; systemId: string } | { kind: 'notes' };
 
@@ -26,7 +35,11 @@ export function BookmarksPage() {
   const tab = parseTab(params.get('tab'));
   const [filter, setFilter] = useState<Filter>({ kind: 'all' });
   const [status, setStatus] = useState('');
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ bookmarks: null, notes: null, history: null });
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
+    bookmarks: null,
+    notes: null,
+    history: null,
+  });
 
   const bookmarks = useBookmarks();
   const notes = useNotes();
@@ -46,7 +59,8 @@ export function BookmarksPage() {
   const list = useMemo(() => bookmarks.data?.results ?? [], [bookmarks.data]);
   const systems = useMemo(() => {
     const seen = new Map<string, string>();
-    for (const b of list) if (b.systemId && !seen.has(b.systemId)) seen.set(b.systemId, b.systemName);
+    for (const b of list)
+      if (b.systemId && !seen.has(b.systemId)) seen.set(b.systemId, b.systemName);
     return [...seen.entries()].map(([id, name]) => ({ id, name }));
   }, [list]);
 
@@ -71,7 +85,12 @@ export function BookmarksPage() {
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const i = TABS.indexOf(tab);
-    const map: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 };
+    const map: Record<string, number> = {
+      ArrowRight: i + 1,
+      ArrowLeft: i - 1,
+      Home: 0,
+      End: TABS.length - 1,
+    };
     if (!(event.key in map)) return;
     event.preventDefault();
     const nextTab = TABS[(map[event.key]! + TABS.length) % TABS.length]!;
@@ -85,7 +104,14 @@ export function BookmarksPage() {
   };
 
   const filterChip = (key: string, label: string, active: boolean, next: Filter) => (
-    <Chip key={key} pill size="sm" active={active} aria-pressed={active} onClick={() => setFilter(next)}>
+    <Chip
+      key={key}
+      pill
+      size="sm"
+      active={active}
+      aria-pressed={active}
+      onClick={() => setFilter(next)}
+    >
       {label}
     </Chip>
   );
@@ -96,7 +122,12 @@ export function BookmarksPage() {
     <div className={styles.main}>
       <div className={styles.filters} role="group" aria-label={t('filters.label')}>
         {filterChip('all', t('filters.all'), filter.kind === 'all', { kind: 'all' })}
-        {systems.map((s) => filterChip(s.id, s.name, filter.kind === 'system' && filter.systemId === s.id, { kind: 'system', systemId: s.id }))}
+        {systems.map((s) =>
+          filterChip(s.id, s.name, filter.kind === 'system' && filter.systemId === s.id, {
+            kind: 'system',
+            systemId: s.id,
+          }),
+        )}
         {filterChip('notes', t('filters.withNotes'), filter.kind === 'notes', { kind: 'notes' })}
       </div>
 
@@ -112,13 +143,17 @@ export function BookmarksPage() {
           ))}
         </ul>
       )}
-      {bookmarks.isError && <ErrorState title={t('errors.load')} onRetry={() => void bookmarks.refetch()} />}
+      {bookmarks.isError && (
+        <ErrorState title={t('errors.load')} onRetry={() => void bookmarks.refetch()} />
+      )}
       {bookmarks.isSuccess && list.length === 0 && (
         <EmptyState icon={<BookmarkIcon size={20} />} title={t('empty.bookmarksTitle')}>
           {t('empty.bookmarksBody')}
         </EmptyState>
       )}
-      {bookmarks.isSuccess && list.length > 0 && visible.length === 0 && <EmptyState title={t('empty.filteredTitle')}>{t('empty.filteredBody')}</EmptyState>}
+      {bookmarks.isSuccess && list.length > 0 && visible.length === 0 && (
+        <EmptyState title={t('empty.filteredTitle')}>{t('empty.filteredBody')}</EmptyState>
+      )}
       {visible.length > 0 && (
         <ul className={styles.grid}>
           {visible.map((b) => (
@@ -126,13 +161,18 @@ export function BookmarksPage() {
               key={b.id}
               bookmark={b}
               note={noteByStructure.get(b.structureId)}
-              textOnlyVersion={index && modelVersion && !isMapped(index, b.structureId) ? modelVersion : null}
+              textOnlyVersion={
+                index && modelVersion && !isMapped(index, b.structureId) ? modelVersion : null
+              }
               removing={toggle.isPending && toggle.variables?.structureId === b.structureId}
               onOpen={() => openStructure(b.structureId)}
               onRemove={() =>
                 toggle.mutate(
                   { structureId: b.structureId, bookmark: b },
-                  { onSuccess: () => setStatus(t('removed')), onError: () => setStatus(t('errors.action')) },
+                  {
+                    onSuccess: () => setStatus(t('removed')),
+                    onError: () => setStatus(t('errors.action')),
+                  },
                 )
               }
             />
@@ -146,7 +186,11 @@ export function BookmarksPage() {
     <div className={`pv-container ${styles.page}`}>
       <div className={styles.header}>
         <PageTitle light={t('title.light')} strong={t('title.strong')} lead={t('lead')} />
-        <div role="tablist" aria-label={t('tabs.label')} className={`${segmentedClasses.group} ${styles.tabs}`}>
+        <div
+          role="tablist"
+          aria-label={t('tabs.label')}
+          className={`${segmentedClasses.group} ${styles.tabs}`}
+        >
           {TABS.map((key) => (
             <button
               key={key}
@@ -170,14 +214,27 @@ export function BookmarksPage() {
       </div>
 
       <div className={`${styles.layout} ${tab === 'history' ? styles.layoutFull : ''}`}>
-        <div role="tabpanel" id={`bm-panel-${tab}`} aria-labelledby={`bm-tab-${tab}`} tabIndex={0} className={styles.main}>
+        <div
+          role="tabpanel"
+          id={`bm-panel-${tab}`}
+          aria-labelledby={`bm-tab-${tab}`}
+          tabIndex={0}
+          className={styles.main}
+        >
           {tab === 'bookmarks' && bookmarksPanel}
           {tab === 'notes' && <NotesPanel onStatus={setStatus} />}
-          {tab === 'history' && <ActivityPanel headingId="bm-history-heading" onStatus={setStatus} />}
+          {tab === 'history' && (
+            <ActivityPanel headingId="bm-history-heading" onStatus={setStatus} />
+          )}
         </div>
         {tab !== 'history' && (
           <aside>
-            <ActivityPanel headingId="bm-recent-heading" limit={6} onViewAll={() => selectTab('history')} onStatus={setStatus} />
+            <ActivityPanel
+              headingId="bm-recent-heading"
+              limit={6}
+              onViewAll={() => selectTab('history')}
+              onStatus={setStatus}
+            />
           </aside>
         )}
       </div>

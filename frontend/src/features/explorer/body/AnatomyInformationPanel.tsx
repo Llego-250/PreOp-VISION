@@ -39,7 +39,9 @@ export function AnatomyInformationPanel() {
     ...s.relatedStructures.map((r) => ({ id: r.targetId, name: r.targetName })),
     ...s.incomingRelations.map((r) => ({ id: r.sourceId, name: r.sourceName })),
   ].filter((r, i, all) => all.findIndex((x) => x.id === r.id) === i);
-  const textOnly = capabilities ? !isMapped(capabilities, s.id) && !s.children.some((c) => isMapped(capabilities, c.id)) : false;
+  const textOnly = capabilities
+    ? !isMapped(capabilities, s.id) && !s.children.some((c) => isMapped(capabilities, c.id))
+    : false;
 
   return (
     <div className={styles.panelStack}>
@@ -52,7 +54,11 @@ export function AnatomyInformationPanel() {
           </p>
         </div>
         <IconButton
-          label={bookmark ? tc('actions.removeBookmark', { name: s.name }) : tc('actions.bookmark', { name: s.name })}
+          label={
+            bookmark
+              ? tc('actions.removeBookmark', { name: s.name })
+              : tc('actions.bookmark', { name: s.name })
+          }
           icon={<Bookmark size={16} fill={bookmark ? 'currentColor' : 'none'} />}
           pressed={Boolean(bookmark)}
           disabled={toggleBookmark.isPending}
@@ -60,23 +66,35 @@ export function AnatomyInformationPanel() {
         />
       </div>
 
-      {textOnly && <Notice tone="info" inset>{t('info.textOnly')}</Notice>}
+      {textOnly && (
+        <Notice tone="info" inset>
+          {t('info.textOnly')}
+        </Notice>
+      )}
 
       <section className={styles.insetBlock} aria-labelledby="info-overview">
-        <h3 id="info-overview" className={styles.blockTitle}>{t('info.overview')}</h3>
+        <h3 id="info-overview" className={styles.blockTitle}>
+          {t('info.overview')}
+        </h3>
         <p>{s.description}</p>
       </section>
       <section aria-labelledby="info-location">
-        <h3 id="info-location" className={styles.blockTitle}>{t('info.location')}</h3>
+        <h3 id="info-location" className={styles.blockTitle}>
+          {t('info.location')}
+        </h3>
         <p className={styles.bodyText}>{s.location}</p>
       </section>
       <section aria-labelledby="info-function">
-        <h3 id="info-function" className={styles.blockTitle}>{t('info.function')}</h3>
+        <h3 id="info-function" className={styles.blockTitle}>
+          {t('info.function')}
+        </h3>
         <p className={styles.bodyText}>{s.function}</p>
       </section>
       {related.length > 0 && (
         <section aria-labelledby="info-related">
-          <h3 id="info-related" className={styles.blockTitle}>{t('info.related')}</h3>
+          <h3 id="info-related" className={styles.blockTitle}>
+            {t('info.related')}
+          </h3>
           <div className={styles.chipRow}>
             {related.map((r) => (
               // FR-014: related selection updates the workspace without route navigation.
@@ -89,11 +107,20 @@ export function AnatomyInformationPanel() {
       )}
 
       {profile && (
-        <ButtonLink to={paths.studyOverview(profile.id)} variant="primary" block iconLeft={<BookOpen size={16} />}>
-          {profile.structureId === s.id ? tc('actions.studyThisOrgan') : `${tc('actions.studyThisOrgan')} · ${profile.structureName}`}
+        <ButtonLink
+          to={paths.studyOverview(profile.id)}
+          variant="primary"
+          block
+          iconLeft={<BookOpen size={16} />}
+        >
+          {profile.structureId === s.id
+            ? tc('actions.studyThisOrgan')
+            : `${tc('actions.studyThisOrgan')} · ${profile.structureName}`}
         </ButtonLink>
       )}
-      <p className={styles.reviewMeta}>{tc('content.reviewed', { version: s.version, date: formatDate(s.reviewDate) })}</p>
+      <p className={styles.reviewMeta}>
+        {tc('content.reviewed', { version: s.version, date: formatDate(s.reviewDate) })}
+      </p>
     </div>
   );
 }

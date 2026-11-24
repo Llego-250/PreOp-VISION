@@ -17,12 +17,22 @@ function configureLoader(loader: GLTFLoader) {
 
 function reportProgress(event: ProgressEvent) {
   if (event.lengthComputable && event.total > 0) {
-    useAnatomyStore.getState().setLoadState('loading', Math.round((event.loaded / event.total) * 100));
+    useAnatomyStore
+      .getState()
+      .setLoadState('loading', Math.round((event.loaded / event.total) * 100));
   }
 }
 
 /** Loads the GLB, owns the adapter for its lifetime, and turns clicks into selections. */
-export function ModelAsset({ url, index, onAdapter }: { url: string; index: CapabilityIndex; onAdapter: (adapter: ModelAssetAdapter | null) => void }) {
+export function ModelAsset({
+  url,
+  index,
+  onAdapter,
+}: {
+  url: string;
+  index: CapabilityIndex;
+  onAdapter: (adapter: ModelAssetAdapter | null) => void;
+}) {
   const gltf = useLoader(GLTFLoader, url, configureLoader, reportProgress);
   const invalidate = useThree((s) => s.invalidate);
   const adapterRef = useRef<ModelAssetAdapter | null>(null);
@@ -32,7 +42,10 @@ export function ModelAsset({ url, index, onAdapter }: { url: string; index: Capa
   useEffect(() => {
     const adapter = new ModelAssetAdapter(gltf.scene, index);
     adapterRef.current = adapter;
-    if (adapter.missingNodes.length) console.warn(`[viewer] manifest references ${adapter.missingNodes.length} missing scene node(s)`);
+    if (adapter.missingNodes.length)
+      console.warn(
+        `[viewer] manifest references ${adapter.missingNodes.length} missing scene node(s)`,
+      );
     const apply = () => {
       adapter.apply(useAnatomyStore.getState());
       invalidate();
@@ -66,7 +79,10 @@ export function ModelAsset({ url, index, onAdapter }: { url: string; index: Capa
     const result = adapter.pick(intersections);
     // FR-023/024: only a manifest-mapped, selectable component may change the selection.
     if (result.kind !== 'hit') return null;
-    return checkCapability(useAnatomyStore.getState().capabilities, result.anatomyId, 'select').allowed ? result.anatomyId : null;
+    return checkCapability(useAnatomyStore.getState().capabilities, result.anatomyId, 'select')
+      .allowed
+      ? result.anatomyId
+      : null;
   };
 
   return (

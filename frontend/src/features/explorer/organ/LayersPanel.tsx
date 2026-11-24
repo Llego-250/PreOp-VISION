@@ -18,7 +18,15 @@ const LAYER_COLOR: Record<string, string> = {
 };
 
 /** Layer list for the 3D organ viewer: visibility + opacity per declared visibility group (FR-029/032). */
-export function LayersPanel({ layers, onOpenGuide, disabledReason }: { layers: StudyLayer[]; onOpenGuide: () => void; disabledReason: string | null }) {
+export function LayersPanel({
+  layers,
+  onOpenGuide,
+  disabledReason,
+}: {
+  layers: StudyLayer[];
+  onOpenGuide: () => void;
+  disabledReason: string | null;
+}) {
   const { t } = useTranslation('explorer');
   const { t: tc } = useTranslation();
   const denial = useDenialText();
@@ -48,18 +56,29 @@ export function LayersPanel({ layers, onOpenGuide, disabledReason }: { layers: S
       </div>
       <ul className={styles.layerList}>
         {layers.map((layer) => {
-          const ids = layer.groupName ? capabilities?.groups[layer.groupName] ?? [] : [];
+          const ids = layer.groupName ? (capabilities?.groups[layer.groupName] ?? []) : [];
           const hideCheck = checkGroupCapability(capabilities, layer.groupName, 'hide');
           const opacityCheck = checkGroupCapability(capabilities, layer.groupName, 'opacity');
           const notAddressable = !layer.groupName || ids.length === 0;
-          const hideReason = disabledReason ?? (notAddressable ? tc('capability.notAddressable', { version: model?.modelVersion ?? '' }) : denial(hideCheck));
-          const opacityReason = disabledReason ?? (notAddressable ? hideReason : denial(opacityCheck));
+          const hideReason =
+            disabledReason ??
+            (notAddressable
+              ? tc('capability.notAddressable', { version: model?.modelVersion ?? '' })
+              : denial(hideCheck));
+          const opacityReason =
+            disabledReason ?? (notAddressable ? hideReason : denial(opacityCheck));
           const hidden = ids.length > 0 && ids.every((id) => hiddenIds.includes(id));
-          const value = Math.round((ids.length ? Math.min(...ids.map((id) => opacity[id] ?? 1)) : 1) * 100);
+          const value = Math.round(
+            (ids.length ? Math.min(...ids.map((id) => opacity[id] ?? 1)) : 1) * 100,
+          );
           return (
             <li key={layer.label} className={styles.layer}>
               <div className={styles.layerHead}>
-                <span className={styles.layerDot} style={{ background: LAYER_COLOR[layer.color] ?? layer.color }} aria-hidden="true" />
+                <span
+                  className={styles.layerDot}
+                  style={{ background: LAYER_COLOR[layer.color] ?? layer.color }}
+                  aria-hidden="true"
+                />
                 <span className={styles.layerName}>{layer.label}</span>
                 <Tooltip content={hideReason} placement="bottom">
                   {(describedBy) => (
@@ -70,14 +89,18 @@ export function LayersPanel({ layers, onOpenGuide, disabledReason }: { layers: S
                       pressed={!hidden && !notAddressable}
                       disabled={Boolean(hideReason)}
                       aria-describedby={describedBy}
-                      onClick={() => layer.groupName && useAnatomyStore.getState().setGroupHidden(layer.groupName, !hidden)}
+                      onClick={() =>
+                        layer.groupName &&
+                        useAnatomyStore.getState().setGroupHidden(layer.groupName, !hidden)
+                      }
                     />
                   )}
                 </Tooltip>
               </div>
               {notAddressable ? (
                 <p className={styles.layerNote}>
-                  <Info size={12} aria-hidden="true" /> {tc('capability.notAddressable', { version: model?.modelVersion ?? '' })}
+                  <Info size={12} aria-hidden="true" />{' '}
+                  {tc('capability.notAddressable', { version: model?.modelVersion ?? '' })}
                 </p>
               ) : (
                 <div className={styles.layerOpacity}>
@@ -90,7 +113,9 @@ export function LayersPanel({ layers, onOpenGuide, disabledReason }: { layers: S
                     value={value}
                     valueText={`${value}%`}
                     disabled={Boolean(opacityReason) || hidden}
-                    onChange={(e) => useAnatomyStore.getState().setOpacity(ids, Number(e.target.value) / 100)}
+                    onChange={(e) =>
+                      useAnatomyStore.getState().setOpacity(ids, Number(e.target.value) / 100)
+                    }
                   />
                   <span className={styles.opacityValue}>{value}%</span>
                 </div>

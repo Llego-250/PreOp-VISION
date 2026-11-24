@@ -31,13 +31,27 @@ export function useRevisit() {
         case 'profile_section': {
           const profile = profiles.data?.results.find((p) => p.id === target.id);
           if (profile) useAnatomyStore.getState().setSelected(profile.structureId, 'panel');
-          navigate(paths.explorer({ view: 'guide', profile: target.id, section: target.sectionId ?? undefined, structure: profile?.structureId }));
+          navigate(
+            paths.explorer({
+              view: 'guide',
+              profile: target.id,
+              section: target.sectionId ?? undefined,
+              structure: profile?.structureId,
+            }),
+          );
           return;
         }
         case 'tour': {
           const tour = tours.data?.results.find((item) => item.id === target.id);
           if (tour) useAnatomyStore.getState().setSelected(tour.structureId, 'panel');
-          navigate(paths.explorer({ view: 'organ', tour: target.id, profile: tour?.profileId, structure: tour?.structureId }));
+          navigate(
+            paths.explorer({
+              view: 'organ',
+              tour: target.id,
+              profile: tour?.profileId,
+              structure: tour?.structureId,
+            }),
+          );
           return;
         }
         case 'structure':

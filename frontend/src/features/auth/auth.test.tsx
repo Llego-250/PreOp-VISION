@@ -11,7 +11,8 @@ beforeEach(() => {
   useSession.setState({ status: 'unknown', user: null, expired: false });
 });
 
-const passwordInput = () => screen.getByLabelText('Password', { selector: 'input' }) as HTMLInputElement;
+const passwordInput = () =>
+  screen.getByLabelText('Password', { selector: 'input' }) as HTMLInputElement;
 
 describe('Sign in', () => {
   it('signs in and navigates to the requested page (next)', async () => {
@@ -55,7 +56,8 @@ describe('Sign in', () => {
       // The password is cleared after each failed attempt.
       await waitFor(() => expect(passwordInput()).toHaveValue(''), { timeout: 3000 });
       const alert = screen.getByRole('alert');
-      if (attempt < 5) expect(alert).toHaveTextContent(/email and password combination is incorrect/i);
+      if (attempt < 5)
+        expect(alert).toHaveTextContent(/email and password combination is incorrect/i);
       else expect(alert).toHaveTextContent(/temporarily locked/i);
     }
 
@@ -78,7 +80,9 @@ describe('Sign in', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(/contact your preop vision or institution administrator/i)).toBeVisible();
+    expect(
+      screen.getByText(/contact your preop vision or institution administrator/i),
+    ).toBeVisible();
   });
 
   it('keeps SSO visible but disabled with a reason (FR-034 pattern)', () => {
@@ -103,11 +107,16 @@ describe('Sign up', () => {
     await user.type(screen.getByLabelText('Email'), 'jordan@example.org');
     expect(screen.getByRole('radio', { name: /learner \/ student/i })).toBeChecked();
     await user.type(passwordInput(), 'a-long-enough-pass');
-    await user.click(screen.getByRole('checkbox', { name: /educational tool using generic anatomy/i }));
+    await user.click(
+      screen.getByRole('checkbox', { name: /educational tool using generic anatomy/i }),
+    );
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
-    expect(useSession.getState()).toMatchObject({ status: 'authenticated', user: { email: 'jordan@example.org', roles: ['learner'] } });
+    expect(useSession.getState()).toMatchObject({
+      status: 'authenticated',
+      user: { email: 'jordan@example.org', roles: ['learner'] },
+    });
   });
 
   it('validates fields and the educational-use terms client-side', async () => {
@@ -118,7 +127,9 @@ describe('Sign up', () => {
 
     expect(await screen.findAllByText('This field is required.')).toHaveLength(3);
     expect(screen.getByText('Use at least 12 characters.')).toBeInTheDocument();
-    expect(screen.getByText(/confirm you understand the educational-use terms/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/confirm you understand the educational-use terms/i),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('First name')).toHaveFocus();
   });
 
@@ -129,7 +140,9 @@ describe('Sign up', () => {
     await user.type(screen.getByLabelText('Last name'), 'Sato');
     await user.type(screen.getByLabelText('Email'), DEMO_EMAIL);
     await user.type(passwordInput(), 'a-long-enough-pass');
-    await user.click(screen.getByRole('checkbox', { name: /educational tool using generic anatomy/i }));
+    await user.click(
+      screen.getByRole('checkbox', { name: /educational tool using generic anatomy/i }),
+    );
     await user.click(screen.getByRole('button', { name: /create account/i }));
     expect(await screen.findByText(/already exists/i)).toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true');
@@ -139,7 +152,8 @@ describe('Sign up', () => {
     const user = userEvent.setup();
     renderWithProviders(<SignUpPage />, { path: '/signup', route: '/signup' });
     await user.click(screen.getByRole('button', { name: 'terms' }));
-    const panel = screen.getByRole('heading', { name: /educational-use terms/i }).parentElement as HTMLElement;
+    const panel = screen.getByRole('heading', { name: /educational-use terms/i })
+      .parentElement as HTMLElement;
     expect(within(panel).getByText(/not a surgical simulator/i)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'privacy notice' }));
     expect(screen.getByRole('heading', { name: /privacy notice/i })).toBeVisible();

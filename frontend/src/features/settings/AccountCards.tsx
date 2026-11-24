@@ -31,7 +31,9 @@ export function CoverageCard() {
   }
 
   const published = new Set((profiles.data?.results ?? []).map((p) => p.id));
-  const studied = (progress.data?.results ?? []).filter((p) => published.has(p.profileId) && p.reviewed > 0).length;
+  const studied = (progress.data?.results ?? []).filter(
+    (p) => published.has(p.profileId) && p.reviewed > 0,
+  ).length;
   const percent = coveragePercent(studied, published.size);
 
   return (
@@ -40,18 +42,36 @@ export function CoverageCard() {
         {t('coverage.heading')}
       </h2>
       <p className={styles.coverageValue}>{percent}%</p>
-      <p className={styles.coverageSummary}>{t('coverage.summary', { studied, total: published.size })}</p>
-      <ProgressBar value={percent} label={t('coverage.bar')} onDark className={styles.coverageBar} />
+      <p className={styles.coverageSummary}>
+        {t('coverage.summary', { studied, total: published.size })}
+      </p>
+      <ProgressBar
+        value={percent}
+        label={t('coverage.bar')}
+        onDark
+        className={styles.coverageBar}
+      />
     </Card>
   );
 }
 
-function ChangePasswordForm({ onDone, onStatus }: { onDone: () => void; onStatus: (message: string) => void }) {
+function ChangePasswordForm({
+  onDone,
+  onStatus,
+}: {
+  onDone: () => void;
+  onStatus: (message: string) => void;
+}) {
   const { t } = useTranslation('settings');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [errors, setErrors] = useState<{ current?: string; next?: string; confirm?: string; form?: string }>({});
+  const [errors, setErrors] = useState<{
+    current?: string;
+    next?: string;
+    confirm?: string;
+    form?: string;
+  }>({});
 
   const mutation = useMutation({
     mutationFn: () => authApi.changePassword({ currentPassword: current, newPassword: next }),
@@ -60,7 +80,8 @@ function ChangePasswordForm({ onDone, onStatus }: { onDone: () => void; onStatus
       onDone();
     },
     onError: (error) => {
-      if (isApiError(error) && error.code === ErrorCode.INVALID_PASSWORD) setErrors({ current: t('security.invalidCurrent') });
+      if (isApiError(error) && error.code === ErrorCode.INVALID_PASSWORD)
+        setErrors({ current: t('security.invalidCurrent') });
       else if (isApiError(error) && error.code === ErrorCode.VALIDATION_ERROR) {
         const fields = error.fieldErrors();
         setErrors({ current: fields.currentPassword, next: fields.newPassword ?? error.message });
@@ -80,9 +101,31 @@ function ChangePasswordForm({ onDone, onStatus }: { onDone: () => void; onStatus
 
   return (
     <form id="settings-password-form" className={styles.inlineForm} onSubmit={onSubmit} noValidate>
-      <TextField label={t('security.currentPassword')} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={errors.current} />
-      <TextField label={t('security.newPassword')} type="password" autoComplete="new-password" hint={t('security.newPasswordHint')} value={next} onChange={(e) => setNext(e.target.value)} error={errors.next} />
-      <TextField label={t('security.confirmPassword')} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
+      <TextField
+        label={t('security.currentPassword')}
+        type="password"
+        autoComplete="current-password"
+        value={current}
+        onChange={(e) => setCurrent(e.target.value)}
+        error={errors.current}
+      />
+      <TextField
+        label={t('security.newPassword')}
+        type="password"
+        autoComplete="new-password"
+        hint={t('security.newPasswordHint')}
+        value={next}
+        onChange={(e) => setNext(e.target.value)}
+        error={errors.next}
+      />
+      <TextField
+        label={t('security.confirmPassword')}
+        type="password"
+        autoComplete="new-password"
+        value={confirm}
+        onChange={(e) => setConfirm(e.target.value)}
+        error={errors.confirm}
+      />
       {errors.form && (
         <p role="alert" className={styles.confirmText}>
           {errors.form}
@@ -105,12 +148,24 @@ export function SecurityCard({ onStatus }: { onStatus: (message: string) => void
   const [changing, setChanging] = useState(false);
 
   return (
-    <Card as="section" id="security" padding="md" className={styles.anchorTarget} aria-labelledby="settings-security-heading">
+    <Card
+      as="section"
+      id="security"
+      padding="md"
+      className={styles.anchorTarget}
+      aria-labelledby="settings-security-heading"
+    >
       <h2 id="settings-security-heading" className={styles.cardTitle}>
         {t('security.heading')}
       </h2>
       <div className={styles.rows}>
-        <button type="button" className={styles.rowButton} aria-expanded={changing} aria-controls="settings-password-form" onClick={() => setChanging((c) => !c)}>
+        <button
+          type="button"
+          className={styles.rowButton}
+          aria-expanded={changing}
+          aria-controls="settings-password-form"
+          onClick={() => setChanging((c) => !c)}
+        >
           <Lock size={15} aria-hidden="true" /> {t('security.changePassword')}
           <ChevronRight size={15} className={styles.chevron} aria-hidden="true" />
         </button>
@@ -118,7 +173,13 @@ export function SecurityCard({ onStatus }: { onStatus: (message: string) => void
         {/* No session-listing endpoint exists yet: disabled with a visible reason instead of a decorative control. */}
         <Tooltip content={t('security.sessionsUnavailable')} className={styles.rowTooltip}>
           {(describedBy) => (
-            <button type="button" className={styles.rowButton} aria-disabled="true" aria-describedby={describedBy} onClick={(e) => e.preventDefault()}>
+            <button
+              type="button"
+              className={styles.rowButton}
+              aria-disabled="true"
+              aria-describedby={describedBy}
+              onClick={(e) => e.preventDefault()}
+            >
               <Globe size={15} aria-hidden="true" /> {t('security.activeSessions')}
               <ChevronRight size={15} className={styles.chevron} aria-hidden="true" />
             </button>
@@ -153,7 +214,15 @@ export function DataCard({ onStatus }: { onStatus: (message: string) => void }) 
     const body = [
       t('data.exportFileHeader'),
       '',
-      ...list.flatMap((n) => [n.structureName, `${t('data.exportUpdated')}: ${formatDate(n.updatedAt)}`, '', n.text, '', '---', '']),
+      ...list.flatMap((n) => [
+        n.structureName,
+        `${t('data.exportUpdated')}: ${formatDate(n.updatedAt)}`,
+        '',
+        n.text,
+        '',
+        '---',
+        '',
+      ]),
     ].join('\n');
     // Plain text only (FR-045): the export never contains markup.
     const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
@@ -169,28 +238,55 @@ export function DataCard({ onStatus }: { onStatus: (message: string) => void }) 
   };
 
   return (
-    <Card as="section" id="your-data" padding="md" className={styles.anchorTarget} aria-labelledby="settings-data-heading">
+    <Card
+      as="section"
+      id="your-data"
+      padding="md"
+      className={styles.anchorTarget}
+      aria-labelledby="settings-data-heading"
+    >
       <h2 id="settings-data-heading" className={styles.cardTitle}>
         {t('data.heading')}
       </h2>
       <p className={styles.cardText}>{t('data.privacy')}</p>
       <div className={styles.rows}>
-        <button type="button" className={`${styles.rowButton} ${styles.rowCentered}`} onClick={exportNotes} aria-disabled={notes.isPending || undefined}>
+        <button
+          type="button"
+          className={`${styles.rowButton} ${styles.rowCentered}`}
+          onClick={exportNotes}
+          aria-disabled={notes.isPending || undefined}
+        >
           <Download size={15} aria-hidden="true" /> {t('data.export')}
         </button>
         {!confirming ? (
-          <button type="button" className={`${styles.rowButton} ${styles.rowCentered} ${styles.rowDanger}`} onClick={() => setConfirming(true)}>
+          <button
+            type="button"
+            className={`${styles.rowButton} ${styles.rowCentered} ${styles.rowDanger}`}
+            onClick={() => setConfirming(true)}
+          >
             {t('data.delete')}
           </button>
         ) : (
-          <DeleteAccountConfirm pending={remove.isPending} onCancel={() => setConfirming(false)} onConfirm={() => remove.mutate()} />
+          <DeleteAccountConfirm
+            pending={remove.isPending}
+            onCancel={() => setConfirming(false)}
+            onConfirm={() => remove.mutate()}
+          />
         )}
       </div>
     </Card>
   );
 }
 
-function DeleteAccountConfirm({ pending, onCancel, onConfirm }: { pending: boolean; onCancel: () => void; onConfirm: () => void }) {
+function DeleteAccountConfirm({
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const { t } = useTranslation('settings');
   const cancelRef = useFocusOnMount<HTMLButtonElement>();
   return (

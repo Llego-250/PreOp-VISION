@@ -1,5 +1,15 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, Bookmark, BookOpen, CircleCheck, Focus, Layers, Map as MapIcon, ScanSearch, ShieldAlert } from 'lucide-react';
+import {
+  ArrowRight,
+  Bookmark,
+  BookOpen,
+  CircleCheck,
+  Focus,
+  Layers,
+  Map as MapIcon,
+  ScanSearch,
+  ShieldAlert,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useWorkspaceMeta } from '@/api/queries';
 import { paths } from '@/app/paths';
@@ -19,7 +29,21 @@ const FEATURES = [
 ] as const;
 
 const STEPS = ['step1', 'step2', 'step3', 'step4'] as const;
-const SECTIONS = ['s01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13'] as const;
+const SECTIONS = [
+  's01',
+  's02',
+  's03',
+  's04',
+  's05',
+  's06',
+  's07',
+  's08',
+  's09',
+  's10',
+  's11',
+  's12',
+  's13',
+] as const;
 
 function FeatureCard({ icon, title, body }: { icon: ReactNode; title: string; body: string }) {
   return (
@@ -78,7 +102,12 @@ export function LandingPage() {
             </h1>
             <p className={styles.heroLead}>{t('hero.lead')}</p>
             <div className={styles.heroActions}>
-              <ButtonLink to={paths.signUp} variant="primary" size="lg" iconRight={<ArrowRight size={16} />}>
+              <ButtonLink
+                to={paths.signUp}
+                variant="primary"
+                size="lg"
+                iconRight={<ArrowRight size={16} />}
+              >
                 {t('hero.start')}
               </ButtonLink>
               <ButtonLink to={paths.explorer()} size="lg" iconLeft={<MapIcon size={16} />}>
@@ -133,20 +162,33 @@ export function LandingPage() {
         </section>
 
         {/* Features ------------------------------------------------------------ */}
-        <section id="features" className={`pv-container ${styles.section}`} aria-labelledby="features-title">
+        <section
+          id="features"
+          className={`pv-container ${styles.section}`}
+          aria-labelledby="features-title"
+        >
           <Eyebrow>{t('features.eyebrow')}</Eyebrow>
           <h2 id="features-title" className={styles.h2}>
             {t('features.titleLight')} <strong>{t('features.titleStrong')}</strong>
           </h2>
           <ul className={styles.featureGrid}>
             {FEATURES.map((f) => (
-              <FeatureCard key={f.key} icon={f.icon} title={t(`features.${f.key}.title`)} body={t(`features.${f.key}.body`)} />
+              <FeatureCard
+                key={f.key}
+                icon={f.icon}
+                title={t(`features.${f.key}.title`)}
+                body={t(`features.${f.key}.body`)}
+              />
             ))}
           </ul>
         </section>
 
         {/* How it works ------------------------------------------------------------ */}
-        <section id="how-it-works" className={`pv-container ${styles.section}`} aria-labelledby="how-title">
+        <section
+          id="how-it-works"
+          className={`pv-container ${styles.section}`}
+          aria-labelledby="how-title"
+        >
           <div className={styles.howCard}>
             <div className={styles.howHeader}>
               <h2 id="how-title">
@@ -171,7 +213,11 @@ export function LandingPage() {
         </section>
 
         {/* Study guide ------------------------------------------------------------ */}
-        <section id="study-guide" className={`pv-container ${styles.section} ${styles.guide}`} aria-labelledby="guide-title">
+        <section
+          id="study-guide"
+          className={`pv-container ${styles.section} ${styles.guide}`}
+          aria-labelledby="guide-title"
+        >
           <div>
             <Eyebrow>{t('guide.eyebrow')}</Eyebrow>
             <h2 id="guide-title" className={styles.h2}>
@@ -192,7 +238,11 @@ export function LandingPage() {
         </section>
 
         {/* Safety (AC-13, R-05) ------------------------------------------------------------ */}
-        <section id="safety" className={`pv-container ${styles.section}`} aria-labelledby="safety-title">
+        <section
+          id="safety"
+          className={`pv-container ${styles.section}`}
+          aria-labelledby="safety-title"
+        >
           <div className={styles.banner}>
             <span className={styles.bannerIcon} aria-hidden="true">
               <ShieldAlert size={22} />
@@ -211,7 +261,9 @@ export function LandingPage() {
       <footer className={styles.footer}>
         <div className={`pv-container ${styles.footerInner}`}>
           <span>{meta.data?.educationalUseNotice ?? tc('notice.footer')}</span>
-          <span>{tc('notice.contentVersion', { version: meta.data?.contentSetVersion ?? '2.1' })}</span>
+          <span>
+            {tc('notice.contentVersion', { version: meta.data?.contentSetVersion ?? '2.1' })}
+          </span>
         </div>
       </footer>
     </div>

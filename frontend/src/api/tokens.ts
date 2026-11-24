@@ -33,7 +33,11 @@ interface TokenStore {
 export const tokenStore: TokenStore = {
   getAccess: () => accessToken,
   getRefresh(): string | null {
-    return safeStorage('session')?.getItem(REFRESH_KEY) ?? safeStorage('local')?.getItem(REFRESH_KEY) ?? null;
+    return (
+      safeStorage('session')?.getItem(REFRESH_KEY) ??
+      safeStorage('local')?.getItem(REFRESH_KEY) ??
+      null
+    );
   },
   isPersistent(): boolean {
     return Boolean(safeStorage('local')?.getItem(REFRESH_KEY));

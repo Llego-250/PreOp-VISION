@@ -30,7 +30,9 @@ export function SystemModules() {
     setActive(systemId);
     const { selectedId, capabilities, setSelected } = useAnatomyStore.getState();
     if (!tree.data) return;
-    const inSystem = selectedId ? ancestorsOf(tree.data, selectedId)?.[0] === `system:${systemId}` : false;
+    const inSystem = selectedId
+      ? ancestorsOf(tree.data, selectedId)?.[0] === `system:${systemId}`
+      : false;
     if (inSystem) return;
     const system = tree.data.systems.find((s) => s.id === systemId);
     const next = system ? firstMapped(system.structures, capabilities) : null;
@@ -40,7 +42,14 @@ export function SystemModules() {
   return (
     <div className={styles.modules} role="group" aria-label={t('viewer.modules')}>
       {(systems.data?.results ?? []).map((s) => (
-        <IconButton key={s.id} size="md" label={s.name} icon={<OrganIcon name={systemIcon(s.id)} size={18} />} pressed={active === s.id} onClick={() => choose(s.id)} />
+        <IconButton
+          key={s.id}
+          size="md"
+          label={s.name}
+          icon={<OrganIcon name={systemIcon(s.id)} size={18} />}
+          pressed={active === s.id}
+          onClick={() => choose(s.id)}
+        />
       ))}
     </div>
   );

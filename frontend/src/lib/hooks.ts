@@ -11,7 +11,12 @@ export function useDebouncedValue<T>(value: T, delayMs = 250): T {
 }
 
 /** Close a popover on outside pointer-down or Escape; returns focus to the trigger on Escape. */
-export function useDismiss(open: boolean, onClose: () => void, refs: RefObject<HTMLElement | null>[], returnFocus?: RefObject<HTMLElement | null>) {
+export function useDismiss(
+  open: boolean,
+  onClose: () => void,
+  refs: RefObject<HTMLElement | null>[],
+  returnFocus?: RefObject<HTMLElement | null>,
+) {
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -39,7 +44,10 @@ export function useDismiss(open: boolean, onClose: () => void, refs: RefObject<H
 }
 
 export function useMediaQuery(query: string): boolean {
-  const get = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false);
+  const get = () =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(query).matches
+      : false;
   const [matches, setMatches] = useState(get);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;

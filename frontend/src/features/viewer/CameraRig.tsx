@@ -23,7 +23,15 @@ export function viewLabelFor(azimuth: number, polar: number): ViewLabel {
  * Camera controller. Consumes `cameraCommand` from the store and commits the
  * resting pose back (never per frame). Orbit: drag · Pan: Shift + drag or pan mode · Zoom: wheel/pinch/buttons.
  */
-export function CameraRig({ defaultCamera, reduceMotion, getAdapter }: { defaultCamera: CameraConfig; reduceMotion: boolean; getAdapter: () => ModelAssetAdapter | null }) {
+export function CameraRig({
+  defaultCamera,
+  reduceMotion,
+  getAdapter,
+}: {
+  defaultCamera: CameraConfig;
+  reduceMotion: boolean;
+  getAdapter: () => ModelAssetAdapter | null;
+}) {
   const ref = useRef<CameraControlsImpl>(null);
   const mode = useAnatomyStore((s) => s.interactionMode);
 
@@ -63,10 +71,12 @@ export function CameraRig({ defaultCamera, reduceMotion, getAdapter }: { default
     const commit = () => {
       const p = controls.getPosition(new Vector3());
       const t = controls.getTarget(new Vector3());
-      useAnatomyStore.getState().commitCamera(
-        { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] },
-        viewLabelFor(controls.azimuthAngle, controls.polarAngle),
-      );
+      useAnatomyStore
+        .getState()
+        .commitCamera(
+          { position: [p.x, p.y, p.z], target: [t.x, t.y, t.z] },
+          viewLabelFor(controls.azimuthAngle, controls.polarAngle),
+        );
     };
     controls.addEventListener('rest', commit);
     controls.addEventListener('controlend', commit);
@@ -88,19 +98,38 @@ export function CameraRig({ defaultCamera, reduceMotion, getAdapter }: { default
           void controls.setLookAt(...defaultCamera.position, ...defaultCamera.target, animate);
           break;
         case 'pose':
-          void controls.setLookAt(...command.pose.position, ...command.pose.target, animate && command.animate);
+          void controls.setLookAt(
+            ...command.pose.position,
+            ...command.pose.target,
+            animate && command.animate,
+          );
           break;
         case 'zoom':
           void controls.dolly(command.direction * controls.distance * 0.25, animate);
           break;
         case 'frame': {
           const box = getAdapter()?.box(command.ids);
-          if (box) void controls.fitToBox(box, animate, { paddingTop: 0.05, paddingBottom: 0.05, paddingLeft: 0.05, paddingRight: 0.05 });
+          if (box)
+            void controls.fitToBox(box, animate, {
+              paddingTop: 0.05,
+              paddingBottom: 0.05,
+              paddingLeft: 0.05,
+              paddingRight: 0.05,
+            });
           break;
         }
       }
     });
   }, [defaultCamera, reduceMotion, getAdapter]);
 
-  return <CameraControls ref={ref} makeDefault minDistance={0.12} maxDistance={7} smoothTime={reduceMotion ? 0.001 : 0.25} dollyToCursor />;
+  return (
+    <CameraControls
+      ref={ref}
+      makeDefault
+      minDistance={0.12}
+      maxDistance={7}
+      smoothTime={reduceMotion ? 0.001 : 0.25}
+      dollyToCursor
+    />
+  );
 }

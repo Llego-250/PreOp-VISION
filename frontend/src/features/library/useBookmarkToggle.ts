@@ -7,7 +7,10 @@ export function useBookmarkToggle() {
   const mutation = useToggleBookmark();
   const list = bookmarks.data?.results;
 
-  const find = useCallback((structureId: string) => list?.find((b) => b.structureId === structureId), [list]);
+  const find = useCallback(
+    (structureId: string) => list?.find((b) => b.structureId === structureId),
+    [list],
+  );
 
   const toggle = useCallback(
     (structureId: string) => {
@@ -20,7 +23,8 @@ export function useBookmarkToggle() {
   return {
     isBookmarked: (structureId: string) => Boolean(find(structureId)),
     toggle,
-    isPending: (structureId: string) => mutation.isPending && mutation.variables?.structureId === structureId,
+    isPending: (structureId: string) =>
+      mutation.isPending && mutation.variables?.structureId === structureId,
     ready: bookmarks.isSuccess,
   };
 }

@@ -10,7 +10,11 @@
 import { z } from 'zod';
 
 const isoDate = z.string();
-const nullableString = z.string().nullable().optional().transform((v) => v ?? null);
+const nullableString = z
+  .string()
+  .nullable()
+  .optional()
+  .transform((v) => v ?? null);
 
 export const paginated = <T extends z.ZodType>(item: T) =>
   z.object({
@@ -19,10 +23,21 @@ export const paginated = <T extends z.ZodType>(item: T) =>
     previous: z.string().nullable(),
     results: z.array(item),
   });
-export type Paginated<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+export type Paginated<T> = {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+};
 
 // --- Accounts [backend] ----------------------------------------------------------
-export const RoleCode = z.enum(['learner', 'clinician', 'educator', 'content_admin', 'system_admin']);
+export const RoleCode = z.enum([
+  'learner',
+  'clinician',
+  'educator',
+  'content_admin',
+  'system_admin',
+]);
 export type RoleCode = z.infer<typeof RoleCode>;
 export const LearnerLevel = z.enum(['beginner', 'intermediate', 'advanced']);
 export type LearnerLevel = z.infer<typeof LearnerLevel>;
@@ -115,13 +130,32 @@ export const AnatomyStructureDetailSchema = AnatomyStructureSummarySchema.extend
   location: z.string(),
   function: z.string(),
   relatedStructures: z.array(
-    z.object({ id: z.string(), relationType: RelationType, targetId: z.string(), targetName: z.string(), notes: z.string().default('') }),
+    z.object({
+      id: z.string(),
+      relationType: RelationType,
+      targetId: z.string(),
+      targetName: z.string(),
+      notes: z.string().default(''),
+    }),
   ),
   incomingRelations: z.array(
-    z.object({ id: z.string(), relationType: RelationType, sourceId: z.string(), sourceName: z.string(), notes: z.string().default('') }),
+    z.object({
+      id: z.string(),
+      relationType: RelationType,
+      sourceId: z.string(),
+      sourceName: z.string(),
+      notes: z.string().default(''),
+    }),
   ),
   children: z.array(
-    z.object({ id: z.string(), name: z.string(), slug: z.string(), bodyRegion: z.string(), structureGroup: z.string(), version: z.number() }),
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      slug: z.string(),
+      bodyRegion: z.string(),
+      structureGroup: z.string(),
+      version: z.number(),
+    }),
   ),
   educationalUseNotice: z.string(),
 });
@@ -161,7 +195,13 @@ export const AnatomyTreeSchema = z.object({
 export type AnatomyTree = z.infer<typeof AnatomyTreeSchema>;
 
 // --- Model manifest [backend] build_manifest_document() --------------------------
-export const CapabilityKey = z.enum(['selectable', 'highlightable', 'hideable', 'isolatable', 'opacityAdjustable']);
+export const CapabilityKey = z.enum([
+  'selectable',
+  'highlightable',
+  'hideable',
+  'isolatable',
+  'opacityAdjustable',
+]);
 export type CapabilityKey = z.infer<typeof CapabilityKey>;
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);
 export type Vec3 = z.infer<typeof vec3>;
@@ -213,7 +253,11 @@ export const ModelManifestSchema = z.object({
   components: z.array(ManifestComponentSchema),
   capabilities: z.record(z.string(), z.boolean()).default({}),
   visibilityGroups: z.array(
-    z.object({ name: z.string(), componentIds: z.array(z.string()), dependencyRules: z.unknown().optional() }),
+    z.object({
+      name: z.string(),
+      componentIds: z.array(z.string()),
+      dependencyRules: z.unknown().optional(),
+    }),
   ),
   bounds: z.object({ min: vec3, max: vec3 }).partial().default({}),
   licenseAndProvenance: z.record(z.string(), z.unknown()).default({}),
@@ -266,11 +310,18 @@ export const BlockSchema = z.discriminatedUnion('type', [
     type: z.literal('callouts'),
     items: z.array(z.object({ title: z.string(), segments: z.array(SegmentSchema) })),
   }),
-  z.object({ type: z.literal('facts'), items: z.array(z.object({ label: z.string(), value: z.string() })) }),
+  z.object({
+    type: z.literal('facts'),
+    items: z.array(z.object({ label: z.string(), value: z.string() })),
+  }),
 ]);
 export type Block = z.infer<typeof BlockSchema>;
 
-export const ReferenceSchema = z.object({ citation: z.string(), edition: z.string().default(''), accessedAt: z.string().default('') });
+export const ReferenceSchema = z.object({
+  citation: z.string(),
+  edition: z.string().default(''),
+  accessedAt: z.string().default(''),
+});
 export type Reference = z.infer<typeof ReferenceSchema>;
 
 export const StudySectionSchema = z.object({
@@ -336,7 +387,13 @@ export const StudyProfileSchema = StudyProfileSummarySchema.extend({
     highlight: z
       .object({
         title: z.string(),
-        items: z.array(z.object({ value: z.string(), label: z.string(), tone: z.enum(['default', 'accent']).default('default') })),
+        items: z.array(
+          z.object({
+            value: z.string(),
+            label: z.string(),
+            tone: z.enum(['default', 'accent']).default('default'),
+          }),
+        ),
       })
       .nullable()
       .default(null),
@@ -464,5 +521,9 @@ export const LearningResourceSchema = z.object({
 });
 export type LearningResource = z.infer<typeof LearningResourceSchema>;
 
-export const TermSchema = z.object({ term: z.string(), definition: z.string(), structureId: z.string() });
+export const TermSchema = z.object({
+  term: z.string(),
+  definition: z.string(),
+  structureId: z.string(),
+});
 export type Term = z.infer<typeof TermSchema>;

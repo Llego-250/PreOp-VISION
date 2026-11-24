@@ -16,7 +16,14 @@ interface BookmarkCardProps {
   onOpen: () => void;
 }
 
-export function BookmarkCard({ bookmark, note, textOnlyVersion, removing, onRemove, onOpen }: BookmarkCardProps) {
+export function BookmarkCard({
+  bookmark,
+  note,
+  textOnlyVersion,
+  removing,
+  onRemove,
+  onOpen,
+}: BookmarkCardProps) {
   const { t } = useTranslation('bookmarks');
   const { t: tc } = useTranslation();
 
@@ -24,7 +31,10 @@ export function BookmarkCard({ bookmark, note, textOnlyVersion, removing, onRemo
     <Card as="li" padding="md" className={styles.card}>
       <div className={styles.cardTop}>
         <span className={styles.iconTile} aria-hidden="true">
-          <OrganIcon name={structureIcon(bookmark.structureId, undefined, bookmark.systemId)} size={18} />
+          <OrganIcon
+            name={structureIcon(bookmark.structureId, undefined, bookmark.systemId)}
+            size={18}
+          />
         </span>
         <IconButton
           className={styles.cardAction}
@@ -39,10 +49,20 @@ export function BookmarkCard({ bookmark, note, textOnlyVersion, removing, onRemo
       </div>
       <div>
         {/* Stretched button: the whole card opens the structure, the bookmark toggle stays separate. */}
-        <button type="button" className={styles.cardName} onClick={onOpen} aria-label={t('card.open', { name: bookmark.structureName })}>
+        <button
+          type="button"
+          className={styles.cardName}
+          onClick={onOpen}
+          aria-label={t('card.open', { name: bookmark.structureName })}
+        >
           {bookmark.structureName}
         </button>
-        <p className={styles.cardMeta}>{t('card.meta', { system: bookmark.systemName, when: formatRelative(bookmark.createdAt) })}</p>
+        <p className={styles.cardMeta}>
+          {t('card.meta', {
+            system: bookmark.systemName,
+            when: formatRelative(bookmark.createdAt),
+          })}
+        </p>
       </div>
       <div className={styles.noteBox}>
         {note ? (

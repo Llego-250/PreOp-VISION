@@ -6,7 +6,8 @@ import { useSession } from '@/features/auth/session';
 import { renderWithProviders, signInDemo } from '@/test/utils';
 import { SettingsPage } from './SettingsPage';
 
-const renderPage = () => renderWithProviders(<SettingsPage />, { route: '/settings', path: '/settings' });
+const renderPage = () =>
+  renderWithProviders(<SettingsPage />, { route: '/settings', path: '/settings' });
 
 describe('SettingsPage', () => {
   it('persists a preference toggle through the API', async () => {
@@ -44,7 +45,10 @@ describe('SettingsPage', () => {
     await signInDemo();
     renderPage();
     expect(await screen.findByText('6 of 7 published organs studied')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Overall study coverage' })).toHaveAttribute('aria-valuenow', '86');
+    expect(screen.getByRole('progressbar', { name: 'Overall study coverage' })).toHaveAttribute(
+      'aria-valuenow',
+      '86',
+    );
   });
 
   it('rejects a wrong current password', async () => {

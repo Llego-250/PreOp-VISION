@@ -34,7 +34,10 @@ export function GlobalSearch() {
 
   // Fetch a wider page, then show the most relevant few (exact / prefix name matches first).
   const search = useStructureSearch({ search: debounced, pageSize: 50 }, debounced.length >= 2);
-  const results = debounced.length >= 2 ? rankByRelevance(search.data?.results ?? [], debounced).slice(0, MAX_RESULTS) : [];
+  const results =
+    debounced.length >= 2
+      ? rankByRelevance(search.data?.results ?? [], debounced).slice(0, MAX_RESULTS)
+      : [];
 
   const choose = (id: string) => {
     setSelected(id, 'search');
@@ -118,7 +121,8 @@ export function GlobalSearch() {
                     <span className={styles.optionName}>{s.name}</span>
                     <span className={styles.optionMeta} style={{ display: 'block' }}>
                       {s.systemName} · {s.bodyRegion}
-                      {reason.kind === 'synonym' && ` · ${t('search.matchSynonym', { synonym: reason.synonym })}`}
+                      {reason.kind === 'synonym' &&
+                        ` · ${t('search.matchSynonym', { synonym: reason.synonym })}`}
                     </span>
                   </span>
                   {isTextOnly(s.id) && <Badge tone="muted">{t('search.textOnly')}</Badge>}
@@ -126,9 +130,21 @@ export function GlobalSearch() {
               );
             })}
           </ul>
-          {search.isFetching && results.length === 0 && <p className={styles.status} role="status">{t('search.loading')}</p>}
-          {!search.isFetching && results.length === 0 && <p className={styles.status} role="status">{t('search.noResults', { query: debounced })}</p>}
-          <Link className={styles.footerLink} to={paths.library(debounced)} onClick={() => setOpen(false)}>
+          {search.isFetching && results.length === 0 && (
+            <p className={styles.status} role="status">
+              {t('search.loading')}
+            </p>
+          )}
+          {!search.isFetching && results.length === 0 && (
+            <p className={styles.status} role="status">
+              {t('search.noResults', { query: debounced })}
+            </p>
+          )}
+          <Link
+            className={styles.footerLink}
+            to={paths.library(debounced)}
+            onClick={() => setOpen(false)}
+          >
             {t('search.viewAll')}
           </Link>
         </div>

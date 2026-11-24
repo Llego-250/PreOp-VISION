@@ -80,8 +80,12 @@ export function ActivityPanel({ limit, onViewAll, onStatus, headingId }: Activit
           ))}
         </div>
       )}
-      {activity.isError && <ErrorState title={t('errors.load')} onRetry={() => void activity.refetch()} />}
-      {activity.isSuccess && items.length === 0 && <EmptyState title={t('empty.historyTitle')}>{t('empty.historyBody')}</EmptyState>}
+      {activity.isError && (
+        <ErrorState title={t('errors.load')} onRetry={() => void activity.refetch()} />
+      )}
+      {activity.isSuccess && items.length === 0 && (
+        <EmptyState title={t('empty.historyTitle')}>{t('empty.historyBody')}</EmptyState>
+      )}
 
       {items.length > 0 &&
         groupByDay(items).map((group) => (
@@ -100,7 +104,11 @@ export function ActivityPanel({ limit, onViewAll, onStatus, headingId }: Activit
                     </span>
                     <span className={styles.activityDetail}>{item.detail}</span>
                   </span>
-                  <Button size="sm" aria-label={t('activity.revisitLabel', { title: item.title })} onClick={() => revisit(item)}>
+                  <Button
+                    size="sm"
+                    aria-label={t('activity.revisitLabel', { title: item.title })}
+                    onClick={() => revisit(item)}
+                  >
                     {t('activity.revisit')}
                   </Button>
                 </li>
@@ -118,7 +126,21 @@ export function ActivityPanel({ limit, onViewAll, onStatus, headingId }: Activit
   );
 }
 
-function ClearConfirm({ prompt, cancelLabel, confirmLabel, pending, onCancel, onConfirm }: { prompt: string; cancelLabel: string; confirmLabel: string; pending: boolean; onCancel: () => void; onConfirm: () => void }) {
+function ClearConfirm({
+  prompt,
+  cancelLabel,
+  confirmLabel,
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  prompt: string;
+  cancelLabel: string;
+  confirmLabel: string;
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const cancelRef = useFocusOnMount<HTMLButtonElement>();
   return (
     <div className={styles.confirm} role="alertdialog" aria-label={prompt}>

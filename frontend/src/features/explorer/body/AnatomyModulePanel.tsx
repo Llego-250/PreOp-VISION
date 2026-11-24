@@ -43,7 +43,10 @@ export function AnatomyModulePanel() {
     return auto;
   }, [tree.data, activeSystemId, selectedId, overrides]);
 
-  const rows = useMemo(() => (tree.data ? flattenTree(tree.data, expanded, filter, capabilities) : []), [tree.data, expanded, filter, capabilities]);
+  const rows = useMemo(
+    () => (tree.data ? flattenTree(tree.data, expanded, filter, capabilities) : []),
+    [tree.data, expanded, filter, capabilities],
+  );
 
   const coverageFor = useMemo(() => {
     const byStructure = new Map<string, number>();
@@ -63,12 +66,17 @@ export function AnatomyModulePanel() {
     else setSelected(row.id, 'tree');
   };
 
-  const currentFocus = focusId && rows.some((r) => r.id === focusId) ? focusId : (rows.find((r) => r.id === selectedId)?.id ?? rows[0]?.id ?? null);
+  const currentFocus =
+    focusId && rows.some((r) => r.id === focusId)
+      ? focusId
+      : (rows.find((r) => r.id === selectedId)?.id ?? rows[0]?.id ?? null);
 
   const moveFocus = (id: string | undefined) => {
     if (!id) return;
     setFocusId(id);
-    requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus());
+    requestAnimationFrame(() =>
+      listRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus(),
+    );
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
@@ -80,8 +88,14 @@ export function AnatomyModulePanel() {
       ArrowUp: () => moveFocus(rows[i - 1]?.id),
       Home: () => moveFocus(rows[0]?.id),
       End: () => moveFocus(rows[rows.length - 1]?.id),
-      ArrowRight: () => (row.hasChildren && !row.expanded ? toggle(row.id) : row.expanded ? moveFocus(rows[i + 1]?.id) : undefined),
-      ArrowLeft: () => (row.expanded && row.hasChildren ? toggle(row.id) : moveFocus(row.parentId ?? undefined)),
+      ArrowRight: () =>
+        row.hasChildren && !row.expanded
+          ? toggle(row.id)
+          : row.expanded
+            ? moveFocus(rows[i + 1]?.id)
+            : undefined,
+      ArrowLeft: () =>
+        row.expanded && row.hasChildren ? toggle(row.id) : moveFocus(row.parentId ?? undefined),
       Enter: () => activate(row.id),
       ' ': () => activate(row.id),
     };
@@ -110,7 +124,13 @@ export function AnatomyModulePanel() {
       </div>
       <div className={styles.filter}>
         <Filter size={14} aria-hidden="true" />
-        <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t('tree.filter')} aria-label={t('tree.filter')} />
+        <input
+          type="search"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder={t('tree.filter')}
+          aria-label={t('tree.filter')}
+        />
       </div>
 
       {tree.isLoading && (
@@ -121,10 +141,18 @@ export function AnatomyModulePanel() {
         </div>
       )}
       {tree.isError && <ErrorState onRetry={() => void tree.refetch()} />}
-      {tree.data && rows.length === 0 && <p className={styles.panelEmpty}>{t('tree.noMatches', { query: filter })}</p>}
+      {tree.data && rows.length === 0 && (
+        <p className={styles.panelEmpty}>{t('tree.noMatches', { query: filter })}</p>
+      )}
 
       {rows.length > 0 && (
-        <ul role="tree" aria-label={t('tree.label')} className={styles.tree} ref={listRef} onKeyDown={onKeyDown}>
+        <ul
+          role="tree"
+          aria-label={t('tree.label')}
+          className={styles.tree}
+          ref={listRef}
+          onKeyDown={onKeyDown}
+        >
           {rows.map((row) => {
             const coverage = showCoverage ? coverageFor.get(row.id) : undefined;
             const selected = row.id === selectedId;
@@ -139,7 +167,11 @@ export function AnatomyModulePanel() {
                 aria-expanded={row.hasChildren ? row.expanded : undefined}
                 aria-selected={row.isSystem ? undefined : selected}
                 tabIndex={row.id === currentFocus ? 0 : -1}
-                className={clsx(styles.treeRow, row.isSystem && styles.treeSystem, selected && styles.treeSelected)}
+                className={clsx(
+                  styles.treeRow,
+                  row.isSystem && styles.treeSystem,
+                  selected && styles.treeSelected,
+                )}
                 style={{ paddingLeft: `${(row.level - 1) * 14 + 6}px` }}
                 onClick={() => {
                   setFocusId(row.id);
@@ -163,7 +195,10 @@ export function AnatomyModulePanel() {
                 <span className={styles.treeName}>{row.name}</span>
                 {row.textOnly && <span className={styles.treeBadge}>{t('tree.textOnly')}</span>}
                 {coverage !== undefined && (
-                  <span className={styles.treeCoverage} aria-label={t('tree.coverage', { percent: coverage })}>
+                  <span
+                    className={styles.treeCoverage}
+                    aria-label={t('tree.coverage', { percent: coverage })}
+                  >
                     {coverage}%
                   </span>
                 )}

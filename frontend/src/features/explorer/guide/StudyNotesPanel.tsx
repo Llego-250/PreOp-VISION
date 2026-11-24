@@ -6,7 +6,13 @@ import { Button, Card } from '@/components/ui';
 import styles from '../Explorer.module.css';
 
 /** StudyNotesPanel (FR-044/045): private, plain-text, ≤5,000 characters, with the patient-data notice. */
-export function StudyNotesPanel({ structureId, structureName }: { structureId: string; structureName: string }) {
+export function StudyNotesPanel({
+  structureId,
+  structureName,
+}: {
+  structureId: string;
+  structureName: string;
+}) {
   const { t } = useTranslation('study');
   const meta = useWorkspaceMeta();
   const notes = useNotes();
@@ -31,7 +37,12 @@ export function StudyNotesPanel({ structureId, structureName }: { structureId: s
           setDraft(null);
           setStatus(t('notes.saved'));
         },
-        onError: (error) => setStatus(isApiError(error) && error.code === 'NOTE_TOO_LONG' ? t('notes.tooLong', { max: max.toLocaleString() }) : error.message),
+        onError: (error) =>
+          setStatus(
+            isApiError(error) && error.code === 'NOTE_TOO_LONG'
+              ? t('notes.tooLong', { max: max.toLocaleString() })
+              : error.message,
+          ),
       },
     );
   };

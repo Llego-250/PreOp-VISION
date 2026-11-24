@@ -41,6 +41,7 @@ export function PublicOnly({ children }: { children: ReactNode }) {
   const status = useBootstrapped();
   const location = useLocation();
   if (status === 'unknown') return <FullPageSpinner />;
-  if (status === 'authenticated') return <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace />;
+  if (status === 'authenticated')
+    return <Navigate to={safeNext(new URLSearchParams(location.search).get('next'))} replace />;
   return <>{children}</>;
 }

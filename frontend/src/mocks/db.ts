@@ -5,7 +5,10 @@
 import { createSeed, type MockDb } from './data/seed';
 
 const STORAGE_KEY = 'pv.mockdb.v1';
-const persistent = typeof window !== 'undefined' && typeof window.localStorage !== 'undefined' && import.meta.env.MODE !== 'test';
+const persistent =
+  typeof window !== 'undefined' &&
+  typeof window.localStorage !== 'undefined' &&
+  import.meta.env.MODE !== 'test';
 
 function fresh(): MockDb {
   return { ...createSeed(), accessTokens: {}, refreshTokens: {} };
@@ -39,4 +42,5 @@ export function resetDb() {
 }
 
 let counter = 0;
-export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter += 1).toString(36)}`;
+export const newId = (prefix: string) =>
+  `${prefix}-${Date.now().toString(36)}-${(counter += 1).toString(36)}`;

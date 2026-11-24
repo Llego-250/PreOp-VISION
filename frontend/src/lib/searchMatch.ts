@@ -1,9 +1,13 @@
 import type { AnatomyStructureSummary } from '@/api/schemas';
 
-export type MatchReason = { kind: 'name' } | { kind: 'synonym'; synonym: string } | { kind: 'system' };
+export type MatchReason =
+  { kind: 'name' } | { kind: 'synonym'; synonym: string } | { kind: 'system' };
 
 /** Explain why a structure matched a query (FR-006: name, approved synonym or system). */
-export function matchReason(structure: Pick<AnatomyStructureSummary, 'name' | 'synonyms'>, query: string): MatchReason {
+export function matchReason(
+  structure: Pick<AnatomyStructureSummary, 'name' | 'synonyms'>,
+  query: string,
+): MatchReason {
   const q = query.trim().toLowerCase();
   if (!q || structure.name.toLowerCase().includes(q)) return { kind: 'name' };
   const synonym = structure.synonyms.find((s) => s.toLowerCase().includes(q));
@@ -11,7 +15,10 @@ export function matchReason(structure: Pick<AnatomyStructureSummary, 'name' | 's
 }
 
 /** Relevance order for quick search: exact name, name prefix, word prefix, other name match, synonym, system. */
-export function rankByRelevance<T extends Pick<AnatomyStructureSummary, 'name' | 'synonyms'>>(items: T[], query: string): T[] {
+export function rankByRelevance<T extends Pick<AnatomyStructureSummary, 'name' | 'synonyms'>>(
+  items: T[],
+  query: string,
+): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return items;
   const score = (item: T) => {
@@ -24,5 +31,8 @@ export function rankByRelevance<T extends Pick<AnatomyStructureSummary, 'name' |
     if (item.synonyms.some((s) => s.toLowerCase().includes(q))) return 5;
     return 6;
   };
-  return items.map((item, index) => ({ item, index, s: score(item) })).sort((a, b) => a.s - b.s || a.index - b.index).map((x) => x.item);
+  return items
+    .map((item, index) => ({ item, index, s: score(item) }))
+    .sort((a, b) => a.s - b.s || a.index - b.index)
+    .map((x) => x.item);
 }

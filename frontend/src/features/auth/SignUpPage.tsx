@@ -36,14 +36,16 @@ export function SignUpPage() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
 
-  const set = (field: keyof typeof values) => (event: { target: { value: string } }) => setValues((v) => ({ ...v, [field]: event.target.value }));
+  const set = (field: keyof typeof values) => (event: { target: { value: string } }) =>
+    setValues((v) => ({ ...v, [field]: event.target.value }));
 
   const validate = () => {
     const next: Partial<Record<Field, string>> = {};
     if (!values.firstName.trim()) next.firstName = t('validation.required');
     if (!values.lastName.trim()) next.lastName = t('validation.required');
     if (!values.email.trim()) next.email = t('validation.required');
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) next.email = t('validation.email');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
+      next.email = t('validation.email');
     if (values.password.length < MIN_PASSWORD) next.password = t('validation.passwordLength');
     if (!terms) next.terms = t('validation.terms');
     return next;
@@ -87,7 +89,8 @@ export function SignUpPage() {
       } else if (isApiError(error) && error.code === 'VALIDATION_ERROR') {
         const server = error.fieldErrors();
         const next: Partial<Record<Field, string>> = {};
-        for (const field of ['firstName', 'lastName', 'email', 'password'] as const) if (server[field]) next[field] = server[field];
+        for (const field of ['firstName', 'lastName', 'email', 'password'] as const)
+          if (server[field]) next[field] = server[field];
         setErrors(next);
         setFormError(Object.keys(next).length ? null : authErrorKey(error));
         focusFirst(next);
@@ -99,7 +102,8 @@ export function SignUpPage() {
     }
   };
 
-  const togglePanel = (panel: 'terms' | 'privacy') => setOpenPanel((current) => (current === panel ? null : panel));
+  const togglePanel = (panel: 'terms' | 'privacy') =>
+    setOpenPanel((current) => (current === panel ? null : panel));
 
   return (
     <AuthLayout>
@@ -118,8 +122,26 @@ export function SignUpPage() {
           )}
 
           <div className={styles.row}>
-            <TextField ref={firstNameRef} label={t('signUp.firstName')} name="firstName" autoComplete="given-name" value={values.firstName} onChange={set('firstName')} error={errors.firstName} required />
-            <TextField ref={lastNameRef} label={t('signUp.lastName')} name="lastName" autoComplete="family-name" value={values.lastName} onChange={set('lastName')} error={errors.lastName} required />
+            <TextField
+              ref={firstNameRef}
+              label={t('signUp.firstName')}
+              name="firstName"
+              autoComplete="given-name"
+              value={values.firstName}
+              onChange={set('firstName')}
+              error={errors.firstName}
+              required
+            />
+            <TextField
+              ref={lastNameRef}
+              label={t('signUp.lastName')}
+              name="lastName"
+              autoComplete="family-name"
+              value={values.lastName}
+              onChange={set('lastName')}
+              error={errors.lastName}
+              required
+            />
           </div>
 
           <TextField
@@ -181,11 +203,23 @@ export function SignUpPage() {
             />
             <p className={styles.termsLinks}>
               {t('signUp.read')}{' '}
-              <button type="button" className={styles.inlineLink} aria-expanded={openPanel === 'terms'} aria-controls={panelId} onClick={() => togglePanel('terms')}>
+              <button
+                type="button"
+                className={styles.inlineLink}
+                aria-expanded={openPanel === 'terms'}
+                aria-controls={panelId}
+                onClick={() => togglePanel('terms')}
+              >
                 {t('signUp.terms')}
               </button>{' '}
               {t('signUp.and')}{' '}
-              <button type="button" className={styles.inlineLink} aria-expanded={openPanel === 'privacy'} aria-controls={panelId} onClick={() => togglePanel('privacy')}>
+              <button
+                type="button"
+                className={styles.inlineLink}
+                aria-expanded={openPanel === 'privacy'}
+                aria-controls={panelId}
+                onClick={() => togglePanel('privacy')}
+              >
                 {t('signUp.privacy')}
               </button>
             </p>
@@ -194,17 +228,32 @@ export function SignUpPage() {
                 {errors.terms}
               </p>
             )}
-            <div id={panelId} className={`${styles.help} ${styles.termsPanel}`} hidden={!openPanel} style={{ marginTop: 10 }}>
+            <div
+              id={panelId}
+              className={`${styles.help} ${styles.termsPanel}`}
+              hidden={!openPanel}
+              style={{ marginTop: 10 }}
+            >
               {openPanel && (
                 <>
-                  <h3>{openPanel === 'terms' ? t('signUp.termsTitle') : t('signUp.privacyTitle')}</h3>
+                  <h3>
+                    {openPanel === 'terms' ? t('signUp.termsTitle') : t('signUp.privacyTitle')}
+                  </h3>
                   <p>{openPanel === 'terms' ? t('signUp.termsBody') : t('signUp.privacyBody')}</p>
                 </>
               )}
             </div>
           </div>
 
-          <Button type="submit" variant="primary" size="lg" block iconRight={<ArrowRight size={16} />} disabled={submitting} aria-busy={submitting}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            iconRight={<ArrowRight size={16} />}
+            disabled={submitting}
+            aria-busy={submitting}
+          >
             {submitting ? t('signUp.submitting') : t('signUp.submit')}
           </Button>
         </form>

@@ -9,7 +9,11 @@ import { useStudyStore } from '@/stores/studyStore';
  * target IDs and camera. Steps whose targets aren't mapped in the loaded model
  * version keep their text and disable 3D (StepDisabled3D). Never scored.
  */
-export function useTourRunner(tour: GuidedTour | undefined, extraPresets: ViewPreset[], compatible: boolean) {
+export function useTourRunner(
+  tour: GuidedTour | undefined,
+  extraPresets: ViewPreset[],
+  compatible: boolean,
+) {
   const run = useStudyStore((s) => s.tour);
   const stepIndex = run && tour && run.tourId === tour.id ? run.stepIndex : null;
   const step = stepIndex !== null ? tour?.steps[stepIndex] : undefined;

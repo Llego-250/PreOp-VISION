@@ -19,7 +19,13 @@ function Segments({ segments, ctx }: { segments: Segment[]; ctx: Ctx }) {
         segment.type === 'text' ? (
           <Fragment key={i}>{segment.text}</Fragment>
         ) : (
-          <StructureChip key={i} anatomyId={segment.anatomyId} label={segment.label} compatible={ctx.compatible} incompatibleReason={ctx.incompatibleReason} />
+          <StructureChip
+            key={i}
+            anatomyId={segment.anatomyId}
+            label={segment.label}
+            compatible={ctx.compatible}
+            incompatibleReason={ctx.incompatibleReason}
+          />
         ),
       )}
     </>
@@ -33,7 +39,16 @@ function Branches({ nodes, ctx }: { nodes: BranchNode[]; ctx: Ctx }) {
         <li key={`${node.anatomyId}-${node.label}`}>
           <span className={styles.branchNode}>
             <Spline size={13} aria-hidden="true" className={styles.branchIcon} />
-            {node.anatomyId ? <StructureChip anatomyId={node.anatomyId} label={node.label} compatible={ctx.compatible} incompatibleReason={ctx.incompatibleReason} /> : node.label}
+            {node.anatomyId ? (
+              <StructureChip
+                anatomyId={node.anatomyId}
+                label={node.label}
+                compatible={ctx.compatible}
+                incompatibleReason={ctx.incompatibleReason}
+              />
+            ) : (
+              node.label
+            )}
           </span>
           {node.children.length > 0 && <Branches nodes={node.children} ctx={ctx} />}
         </li>
@@ -42,7 +57,15 @@ function Branches({ nodes, ctx }: { nodes: BranchNode[]; ctx: Ctx }) {
   );
 }
 
-export function SectionBlocks({ blocks, compatible = true, incompatibleReason }: { blocks: Block[]; compatible?: boolean; incompatibleReason?: string }) {
+export function SectionBlocks({
+  blocks,
+  compatible = true,
+  incompatibleReason,
+}: {
+  blocks: Block[];
+  compatible?: boolean;
+  incompatibleReason?: string;
+}) {
   const ctx = { compatible, incompatibleReason };
   return (
     <div className={styles.blocks}>

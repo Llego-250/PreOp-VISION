@@ -61,7 +61,11 @@ export const useStudyStore = create<StudyState>()((set, get) => ({
 
   startTour: (tourId, stepCount) => {
     const snapshot = takeSnapshotOnce(get().preStudySnapshot);
-    set({ preStudySnapshot: snapshot, tour: { tourId, stepIndex: 0, stepCount }, appliedPresetId: null });
+    set({
+      preStudySnapshot: snapshot,
+      tour: { tourId, stepIndex: 0, stepCount },
+      appliedPresetId: null,
+    });
   },
 
   goToStep: (index) => {

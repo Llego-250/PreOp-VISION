@@ -38,22 +38,48 @@ export function ancestorsOf(tree: AnatomyTree, id: string): string[] | null {
 }
 
 /** Flatten the visible rows of the tree given expansion state and an optional filter. */
-export function flattenTree(tree: AnatomyTree, expanded: Set<string>, filter: string, index: CapabilityIndex | null): FlatRow[] {
+export function flattenTree(
+  tree: AnatomyTree,
+  expanded: Set<string>,
+  filter: string,
+  index: CapabilityIndex | null,
+): FlatRow[] {
   const q = filter.trim().toLowerCase();
-  const matches = (n: TreeNode): boolean => n.name.toLowerCase().includes(q) || n.children.some(matches);
+  const matches = (n: TreeNode): boolean =>
+    n.name.toLowerCase().includes(q) || n.children.some(matches);
   const rows: FlatRow[] = [];
   for (const system of [...tree.systems].sort((a, b) => a.displayOrder - b.displayOrder)) {
     const roots = q ? system.structures.filter(matches) : system.structures;
     if (q && roots.length === 0) continue;
     const systemKey = `system:${system.id}`;
     const systemOpen = q ? true : expanded.has(systemKey);
-    rows.push({ id: systemKey, name: `${system.name} system`, level: 1, parentId: null, hasChildren: roots.length > 0, expanded: systemOpen, isSystem: true, textOnly: false, systemId: system.id });
+    rows.push({
+      id: systemKey,
+      name: `${system.name} system`,
+      level: 1,
+      parentId: null,
+      hasChildren: roots.length > 0,
+      expanded: systemOpen,
+      isSystem: true,
+      textOnly: false,
+      systemId: system.id,
+    });
     if (!systemOpen) continue;
     const visit = (nodes: TreeNode[], level: number, parentId: string) => {
       for (const n of nodes) {
         if (q && !matches(n)) continue;
         const open = q ? true : expanded.has(n.id);
-        rows.push({ id: n.id, name: n.name, level, parentId, hasChildren: n.children.length > 0, expanded: open, isSystem: false, textOnly: isTextOnlyNode(n, index), systemId: system.id });
+        rows.push({
+          id: n.id,
+          name: n.name,
+          level,
+          parentId,
+          hasChildren: n.children.length > 0,
+          expanded: open,
+          isSystem: false,
+          textOnly: isTextOnlyNode(n, index),
+          systemId: system.id,
+        });
         if (open) visit(n.children, level + 1, n.id);
       }
     };

@@ -27,17 +27,29 @@ export function StatusNotch({ actions }: { actions?: React.ReactNode }) {
         ? { tone: 'error', text: t('notch.error') }
         : loadState === 'unsupported'
           ? { tone: 'error', text: t('notch.unsupported') }
-          : { tone: 'loading', text: progress !== null ? t('notch.loadingPct', { percent: progress }) : t('notch.loading') };
+          : {
+              tone: 'loading',
+              text:
+                progress !== null
+                  ? t('notch.loadingPct', { percent: progress })
+                  : t('notch.loading'),
+            };
 
   return (
     <div className={styles.notch} role="status" aria-live="polite" aria-label={t('notch.label')}>
       <span className={clsx(styles.notchDot, styles[`dot-${state.tone}`])} aria-hidden="true" />
       <span className={styles.notchState}>{state.text}</span>
-      <span className={styles.notchName}>{structure.data?.name ?? (selectedId ? '…' : t('notch.nothingSelected'))}</span>
-      <span className={styles.notchMeta}>
-        {[structure.data ? `${structure.data.systemName} system` : null, model?.displayName].filter(Boolean).join(' · ')}
+      <span className={styles.notchName}>
+        {structure.data?.name ?? (selectedId ? '…' : t('notch.nothingSelected'))}
       </span>
-      <span className={styles.notchView}>{loadState === 'ready' ? t(`notch.views.${viewLabel}`) : null}</span>
+      <span className={styles.notchMeta}>
+        {[structure.data ? `${structure.data.systemName} system` : null, model?.displayName]
+          .filter(Boolean)
+          .join(' · ')}
+      </span>
+      <span className={styles.notchView}>
+        {loadState === 'ready' ? t(`notch.views.${viewLabel}`) : null}
+      </span>
       {actions && <span className={styles.notchActions}>{actions}</span>}
     </div>
   );

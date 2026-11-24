@@ -22,7 +22,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('study an organ end to end: explorer → profile → preset → tour → reviewed → note', async ({ page }) => {
+test('study an organ end to end: explorer → profile → preset → tour → reviewed → note', async ({
+  page,
+}) => {
   await signIn(page);
 
   // Choose the liver from search; the workspace shows the same structure everywhere (TC-06).
@@ -30,7 +32,10 @@ test('study an organ end to end: explorer → profile → preset → tour → re
   await expect(page.getByRole('option').first()).toContainText('Liver');
   await page.getByRole('option').first().click();
   await expect(page).toHaveURL(/\/explorer\?structure=liver/);
-  await expect(page.getByRole('status', { name: /workspace status/i })).toContainText(/Ready.*Liver/, { timeout: 30_000 });
+  await expect(page.getByRole('status', { name: /workspace status/i })).toContainText(
+    /Ready.*Liver/,
+    { timeout: 30_000 },
+  );
 
   // Study this organ → overview with 13 sections (TC-14).
   await page.getByRole('link', { name: /study this organ/i }).click();
@@ -76,10 +81,21 @@ for (const width of [1440, 1024, 375]) {
   test(`no horizontal scrolling at ${width}px (TC-22)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await signIn(page);
-    for (const path of ['/dashboard', '/explorer?structure=liver', '/study/prof-liver', '/explorer?view=guide&profile=prof-liver&structure=liver', '/library?q=hepatic', '/learn', '/bookmarks', '/settings']) {
+    for (const path of [
+      '/dashboard',
+      '/explorer?structure=liver',
+      '/study/prof-liver',
+      '/explorer?view=guide&profile=prof-liver&structure=liver',
+      '/library?q=hepatic',
+      '/learn',
+      '/bookmarks',
+      '/settings',
+    ]) {
       await page.goto(path);
       await page.waitForLoadState('networkidle');
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
       expect(overflow, `${path} overflows at ${width}px`).toBeLessThanOrEqual(0);
     }
   });

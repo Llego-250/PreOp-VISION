@@ -10,7 +10,21 @@ import { useStudyStore } from '@/stores/studyStore';
 import styles from '../Explorer.module.css';
 
 /** One study section (SRS §6.2): text with linked chips, optional view preset, reviewed toggle. */
-export function SectionView({ profile, section, reviewedIds, compatible, incompatibleReason, onNavigate }: { profile: StudyProfile; section: StudySection; reviewedIds: string[]; compatible: boolean; incompatibleReason: string; onNavigate: (id: string) => void }) {
+export function SectionView({
+  profile,
+  section,
+  reviewedIds,
+  compatible,
+  incompatibleReason,
+  onNavigate,
+}: {
+  profile: StudyProfile;
+  section: StudySection;
+  reviewedIds: string[];
+  compatible: boolean;
+  incompatibleReason: string;
+  onNavigate: (id: string) => void;
+}) {
   const { t } = useTranslation('study');
   const { t: tc } = useTranslation();
   const appliedPresetId = useStudyStore((s) => s.appliedPresetId);
@@ -22,24 +36,41 @@ export function SectionView({ profile, section, reviewedIds, compatible, incompa
   const prev = profile.sections[index - 1];
   const next = profile.sections[index + 1];
   // Local optimistic value so the checkbox flips instantly; the server cache reconciles after save.
-  const [pendingReviewed, setPendingReviewed] = useState<{ sectionId: string; value: boolean } | null>(null);
-  const reviewed = pendingReviewed?.sectionId === section.id ? pendingReviewed.value : reviewedIds.includes(section.id);
+  const [pendingReviewed, setPendingReviewed] = useState<{
+    sectionId: string;
+    value: boolean;
+  } | null>(null);
+  const reviewed =
+    pendingReviewed?.sectionId === section.id
+      ? pendingReviewed.value
+      : reviewedIds.includes(section.id);
   const words = section.title.split(' ');
   const lastWord = words.pop();
 
   const setReviewed = (checked: boolean) => {
-    const ids = checked ? [...new Set([...reviewedIds, section.id])] : reviewedIds.filter((id) => id !== section.id);
+    const ids = checked
+      ? [...new Set([...reviewedIds, section.id])]
+      : reviewedIds.filter((id) => id !== section.id);
     setPendingReviewed({ sectionId: section.id, value: checked });
-    toggle.mutate({ profileId: profile.id, profileVersion: profile.version, reviewedSectionIds: ids }, { onSettled: () => setPendingReviewed(null) });
+    toggle.mutate(
+      { profileId: profile.id, profileVersion: profile.version, reviewedSectionIds: ids },
+      { onSettled: () => setPendingReviewed(null) },
+    );
   };
 
-  const presetReason = !compatible ? incompatibleReason : tourRunning ? t('guide.tourRunning') : null;
+  const presetReason = !compatible
+    ? incompatibleReason
+    : tourRunning
+      ? t('guide.tourRunning')
+      : null;
 
   return (
     <Card as="article" padding="lg" className={styles.sectionCard} aria-labelledby="section-title">
       <header className={styles.sectionHead}>
         <div>
-          <p className={styles.kicker}>{t('guide.section', { number: String(section.order).padStart(2, '0') })}</p>
+          <p className={styles.kicker}>
+            {t('guide.section', { number: String(section.order).padStart(2, '0') })}
+          </p>
           <h2 id="section-title" className={styles.sectionTitle}>
             <span className="pv-light">{words.join(' ')}</span> <strong>{lastWord}</strong>
           </h2>
@@ -53,7 +84,11 @@ export function SectionView({ profile, section, reviewedIds, compatible, incompa
                 aria-pressed={presetApplied}
                 aria-describedby={describedBy}
                 disabled={Boolean(presetReason)}
-                onClick={() => (presetApplied ? useStudyStore.getState().revertPreset() : useStudyStore.getState().applyPreset(preset))}
+                onClick={() =>
+                  presetApplied
+                    ? useStudyStore.getState().revertPreset()
+                    : useStudyStore.getState().applyPreset(preset)
+                }
               >
                 {presetApplied ? t('guide.revertPreset') : t('guide.applyPreset')}
               </Button>
@@ -72,7 +107,11 @@ export function SectionView({ profile, section, reviewedIds, compatible, incompa
       )}
 
       {section.status === 'approved' ? (
-        <SectionBlocks blocks={section.blocks} compatible={compatible} incompatibleReason={incompatibleReason} />
+        <SectionBlocks
+          blocks={section.blocks}
+          compatible={compatible}
+          incompatibleReason={incompatibleReason}
+        />
       ) : (
         // FR-012 / TC-07: never infer missing content.
         <p className={styles.notProvided}>
@@ -82,23 +121,47 @@ export function SectionView({ profile, section, reviewedIds, compatible, incompa
       <References references={section.references} />
 
       <footer className={styles.sectionFoot}>
-        <Checkbox label={t('guide.markReviewed')} checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} disabled={toggle.isPending} />
+        <Checkbox
+          label={t('guide.markReviewed')}
+          checked={reviewed}
+          onChange={(e) => setReviewed(e.target.checked)}
+          disabled={toggle.isPending}
+        />
         <div className={styles.sectionPager}>
           {prev && (
-            <Button size="sm" iconLeft={<ChevronLeft size={15} />} aria-label={t('guide.previous', { title: prev.title })} onClick={() => onNavigate(prev.id)}>
+            <Button
+              size="sm"
+              iconLeft={<ChevronLeft size={15} />}
+              aria-label={t('guide.previous', { title: prev.title })}
+              onClick={() => onNavigate(prev.id)}
+            >
               {prev.title}
             </Button>
           )}
           {next && (
-            <Button size="sm" variant="primary" iconRight={<ChevronRight size={15} />} aria-label={t('guide.next', { title: next.title })} onClick={() => onNavigate(next.id)}>
+            <Button
+              size="sm"
+              variant="primary"
+              iconRight={<ChevronRight size={15} />}
+              aria-label={t('guide.next', { title: next.title })}
+              onClick={() => onNavigate(next.id)}
+            >
               {next.title}
             </Button>
           )}
         </div>
       </footer>
-      {toggle.isError && <p role="alert" className={styles.inlineError}>{t('guide.saveError')}</p>}
+      {toggle.isError && (
+        <p role="alert" className={styles.inlineError}>
+          {t('guide.saveError')}
+        </p>
+      )}
       <p className={styles.reviewMeta}>
-        {tc('content.reviewedBy', { version: profile.contentVersion, reviewer: profile.clinicalReviewer, date: formatDate(profile.reviewDate) })}
+        {tc('content.reviewedBy', {
+          version: profile.contentVersion,
+          reviewer: profile.clinicalReviewer,
+          date: formatDate(profile.reviewDate),
+        })}
       </p>
     </Card>
   );

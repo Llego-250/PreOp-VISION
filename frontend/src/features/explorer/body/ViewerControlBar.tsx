@@ -36,7 +36,9 @@ export function ViewerControlBar() {
   const hide = selectedId ? checkCapability(capabilities, selectedId, 'hide') : null;
   const iso = selectedId ? checkCapability(capabilities, selectedId, 'isolate') : null;
   const op = selectedId ? checkCapability(capabilities, selectedId, 'opacity') : null;
-  const hidden = selectedId ? !isComponentVisible({ hiddenIds, visibleSet: null }, selectedId) : false;
+  const hidden = selectedId
+    ? !isComponentVisible({ hiddenIds, visibleSet: null }, selectedId)
+    : false;
   const value = selectedId ? Math.round((opacity[selectedId] ?? 1) * 100) : 100;
 
   const hideReason = !selectedId ? noSelection : hide && denial(hide);
@@ -51,13 +53,21 @@ export function ViewerControlBar() {
         icon={<Move size={16} />}
         pressed={mode === 'pan'}
         disabled={!ready}
-        onClick={() => useAnatomyStore.getState().setInteractionMode(mode === 'pan' ? 'orbit' : 'pan')}
+        onClick={() =>
+          useAnatomyStore.getState().setInteractionMode(mode === 'pan' ? 'orbit' : 'pan')
+        }
       />
       <Tooltip content={hideReason}>
         {(describedBy) => (
           <IconButton
             size="sm"
-            label={selectedId ? (hidden ? t('controls.show', { name }) : t('controls.hide', { name })) : t('controls.hideGeneric')}
+            label={
+              selectedId
+                ? hidden
+                  ? t('controls.show', { name })
+                  : t('controls.hide', { name })
+                : t('controls.hideGeneric')
+            }
             icon={hidden ? <EyeOff size={16} /> : <Eye size={16} />}
             pressed={hidden}
             disabled={Boolean(hideReason) || !ready}
@@ -77,7 +87,8 @@ export function ViewerControlBar() {
             onClick={() => {
               const store = useAnatomyStore.getState();
               if (store.isolatedGroup) store.exitIsolation();
-              else if (store.isolateSelected() && selectedId) store.sendCamera({ kind: 'frame', ids: store.visibleSet ?? [selectedId] });
+              else if (store.isolateSelected() && selectedId)
+                store.sendCamera({ kind: 'frame', ids: store.visibleSet ?? [selectedId] });
             }}
           >
             {isolatedGroup ? t('controls.exitIsolation') : t('controls.isolate')}
@@ -110,7 +121,10 @@ export function ViewerControlBar() {
               valueText={`${value}%`}
               disabled={Boolean(opReason) || !ready}
               aria-describedby={describedBy}
-              onChange={(e) => selectedId && useAnatomyStore.getState().setOpacity([selectedId], Number(e.target.value) / 100)}
+              onChange={(e) =>
+                selectedId &&
+                useAnatomyStore.getState().setOpacity([selectedId], Number(e.target.value) / 100)
+              }
             />
           )}
         </Tooltip>

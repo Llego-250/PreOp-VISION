@@ -35,11 +35,21 @@ export interface CapabilityIndex {
   nodeToAnatomy: Record<string, string>;
 }
 
-export type DenialReason = 'no-model' | 'text-only' | 'fused-mesh' | 'not-declared' | 'no-isolation-group' | 'version-mismatch';
+export type DenialReason =
+  | 'no-model'
+  | 'text-only'
+  | 'fused-mesh'
+  | 'not-declared'
+  | 'no-isolation-group'
+  | 'version-mismatch';
 
 export type CapabilityCheck =
   | { allowed: true }
-  | { allowed: false; reason: DenialReason; /** server-authored user-facing text, when provided */ message?: string };
+  | {
+      allowed: false;
+      reason: DenialReason;
+      /** server-authored user-facing text, when provided */ message?: string;
+    };
 
 export function buildCapabilityIndex(manifest: ModelManifest): CapabilityIndex {
   const components: Record<string, ManifestComponent> = {};
@@ -51,7 +61,8 @@ export function buildCapabilityIndex(manifest: ModelManifest): CapabilityIndex {
       // A node may belong to an organ and to one of its parts; hits resolve to the most specific (fewest nodes).
       const current = nodeToAnatomy[id];
       const currentComponent = current ? components[current] : undefined;
-      if (!currentComponent || nodeCount(component) < nodeCount(currentComponent)) nodeToAnatomy[id] = component.anatomyId;
+      if (!currentComponent || nodeCount(component) < nodeCount(currentComponent))
+        nodeToAnatomy[id] = component.anatomyId;
     }
   }
   const groups: Record<string, string[]> = {};
@@ -59,7 +70,14 @@ export function buildCapabilityIndex(manifest: ModelManifest): CapabilityIndex {
     // Ignore group members that the manifest does not actually map (validated manifests never do this).
     groups[group.name] = group.componentIds.filter((id) => id in components);
   }
-  return { modelId: manifest.modelId, modelVersion: manifest.modelVersion, isFusedMesh: manifest.isFusedMesh, components, groups, nodeToAnatomy };
+  return {
+    modelId: manifest.modelId,
+    modelVersion: manifest.modelVersion,
+    isFusedMesh: manifest.isFusedMesh,
+    components,
+    groups,
+    nodeToAnatomy,
+  };
 }
 
 export function isMapped(index: CapabilityIndex | null, anatomyId: string): boolean {
@@ -82,20 +100,33 @@ export function isolationGroupFor(index: CapabilityIndex | null, anatomyId: stri
   return best;
 }
 
-export function checkCapability(index: CapabilityIndex | null, anatomyId: string | null, operation: Operation): CapabilityCheck {
+export function checkCapability(
+  index: CapabilityIndex | null,
+  anatomyId: string | null,
+  operation: Operation,
+): CapabilityCheck {
   if (!index || !anatomyId) return { allowed: false, reason: 'no-model' };
   if (index.isFusedMesh) return { allowed: false, reason: 'fused-mesh' };
   const component = index.components[anatomyId];
   if (!component) return { allowed: false, reason: 'text-only' };
   if (!component.capabilities[FLAG[operation]]) {
-    return { allowed: false, reason: 'not-declared', message: component.disabledReasons[MANIFEST_REASON_KEY[operation]] };
+    return {
+      allowed: false,
+      reason: 'not-declared',
+      message: component.disabledReasons[MANIFEST_REASON_KEY[operation]],
+    };
   }
-  if (operation === 'isolate' && !isolationGroupFor(index, anatomyId)) return { allowed: false, reason: 'no-isolation-group' };
+  if (operation === 'isolate' && !isolationGroupFor(index, anatomyId))
+    return { allowed: false, reason: 'no-isolation-group' };
   return { allowed: true };
 }
 
 /** A group operation is allowed only when every member supports it. */
-export function checkGroupCapability(index: CapabilityIndex | null, groupName: string | null, operation: Operation): CapabilityCheck {
+export function checkGroupCapability(
+  index: CapabilityIndex | null,
+  groupName: string | null,
+  operation: Operation,
+): CapabilityCheck {
   if (!index) return { allowed: false, reason: 'no-model' };
   const ids = groupName ? index.groups[groupName] : undefined;
   if (!ids || ids.length === 0) return { allowed: false, reason: 'text-only' };

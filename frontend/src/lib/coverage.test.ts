@@ -16,10 +16,19 @@ describe('coverage (FR-043 / TC-18)', () => {
         { id: 'b', systemId: 'digestive', systemName: 'Digestive', sectionCount: 13 },
         { id: 'c', systemId: 'cardiovascular', systemName: 'Cardiovascular', sectionCount: 13 },
       ],
-      [{ profileId: 'a', reviewed: 13 }, { profileId: 'c', reviewed: 13 }],
+      [
+        { profileId: 'a', reviewed: 13 },
+        { profileId: 'c', reviewed: 13 },
+      ],
     );
     expect(result).toEqual([
-      { systemId: 'cardiovascular', systemName: 'Cardiovascular', reviewed: 13, total: 13, percent: 100 },
+      {
+        systemId: 'cardiovascular',
+        systemName: 'Cardiovascular',
+        reviewed: 13,
+        total: 13,
+        percent: 100,
+      },
       { systemId: 'digestive', systemName: 'Digestive', reviewed: 13, total: 26, percent: 50 },
     ]);
   });

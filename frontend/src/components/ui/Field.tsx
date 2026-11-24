@@ -1,4 +1,11 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import {
+  forwardRef,
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 import clsx from 'clsx';
 import styles from './Field.module.css';
 
@@ -17,7 +24,18 @@ function useFieldIds(id?: string) {
   return { fieldId, hintId: `${fieldId}-hint`, errorId: `${fieldId}-error` };
 }
 
-function Chrome({ label, hint, error, labelAction, hideLabel, className, fieldId, hintId, errorId, children }: FieldChrome & ReturnType<typeof useFieldIds> & { children: ReactNode }) {
+function Chrome({
+  label,
+  hint,
+  error,
+  labelAction,
+  hideLabel,
+  className,
+  fieldId,
+  hintId,
+  errorId,
+  children,
+}: FieldChrome & ReturnType<typeof useFieldIds> & { children: ReactNode }) {
   return (
     <div className={clsx(styles.field, className)}>
       <div className={clsx(styles.labelRow, hideLabel && 'visually-hidden')}>
@@ -27,16 +45,30 @@ function Chrome({ label, hint, error, labelAction, hideLabel, className, fieldId
         {labelAction}
       </div>
       {children}
-      {hint && !error && <p id={hintId} className={styles.hint}>{hint}</p>}
-      {error && <p id={errorId} className={styles.error} role="alert">{error}</p>}
+      {hint && !error && (
+        <p id={hintId} className={styles.hint}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
-const describedBy = (hint: ReactNode, error: string | null | undefined, ids: ReturnType<typeof useFieldIds>) =>
-  [error ? ids.errorId : null, hint && !error ? ids.hintId : null].filter(Boolean).join(' ') || undefined;
+const describedBy = (
+  hint: ReactNode,
+  error: string | null | undefined,
+  ids: ReturnType<typeof useFieldIds>,
+) =>
+  [error ? ids.errorId : null, hint && !error ? ids.hintId : null].filter(Boolean).join(' ') ||
+  undefined;
 
-export interface TextFieldProps extends FieldChrome, Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
+export interface TextFieldProps
+  extends FieldChrome, Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> {
   leadingIcon?: ReactNode;
 }
 
@@ -48,14 +80,26 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   return (
     <Chrome {...{ label, hint, error, labelAction, hideLabel, className }} {...ids}>
       <div className={leadingIcon ? styles.withIcon : undefined}>
-        {leadingIcon && <span className={styles.leadingIcon} aria-hidden="true">{leadingIcon}</span>}
-        <input ref={ref} id={ids.fieldId} className={styles.control} aria-invalid={Boolean(error) || undefined} aria-describedby={describedBy(hint, error, ids)} {...input} />
+        {leadingIcon && (
+          <span className={styles.leadingIcon} aria-hidden="true">
+            {leadingIcon}
+          </span>
+        )}
+        <input
+          ref={ref}
+          id={ids.fieldId}
+          className={styles.control}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={describedBy(hint, error, ids)}
+          {...input}
+        />
       </div>
     </Chrome>
   );
 });
 
-export interface TextAreaProps extends FieldChrome, Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> {}
+export interface TextAreaProps
+  extends FieldChrome, Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> {}
 
 export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea(
   { label, hint, error, labelAction, hideLabel, className, id, ...input },
@@ -64,12 +108,20 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
   const ids = useFieldIds(id);
   return (
     <Chrome {...{ label, hint, error, labelAction, hideLabel, className }} {...ids}>
-      <textarea ref={ref} id={ids.fieldId} className={styles.control} aria-invalid={Boolean(error) || undefined} aria-describedby={describedBy(hint, error, ids)} {...input} />
+      <textarea
+        ref={ref}
+        id={ids.fieldId}
+        className={styles.control}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={describedBy(hint, error, ids)}
+        {...input}
+      />
     </Chrome>
   );
 });
 
-export interface SelectFieldProps extends FieldChrome, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'> {
+export interface SelectFieldProps
+  extends FieldChrome, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'> {
   options: { value: string; label: string }[];
 }
 
@@ -80,7 +132,14 @@ export const SelectField = forwardRef<HTMLSelectElement, SelectFieldProps>(funct
   const ids = useFieldIds(id);
   return (
     <Chrome {...{ label, hint, error, labelAction, hideLabel, className }} {...ids}>
-      <select ref={ref} id={ids.fieldId} className={styles.control} aria-invalid={Boolean(error) || undefined} aria-describedby={describedBy(hint, error, ids)} {...select}>
+      <select
+        ref={ref}
+        id={ids.fieldId}
+        className={styles.control}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={describedBy(hint, error, ids)}
+        {...select}
+      >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

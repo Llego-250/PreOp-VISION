@@ -6,7 +6,9 @@ export function readRecentSearches(): string[] {
   try {
     const raw = window.localStorage.getItem(KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string').slice(0, MAX) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === 'string').slice(0, MAX)
+      : [];
   } catch {
     return [];
   }
@@ -15,7 +17,10 @@ export function readRecentSearches(): string[] {
 export function pushRecentSearch(query: string): string[] {
   const q = query.trim();
   if (q.length < 2) return readRecentSearches();
-  const next = [q, ...readRecentSearches().filter((v) => v.toLowerCase() !== q.toLowerCase())].slice(0, MAX);
+  const next = [
+    q,
+    ...readRecentSearches().filter((v) => v.toLowerCase() !== q.toLowerCase()),
+  ].slice(0, MAX);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {

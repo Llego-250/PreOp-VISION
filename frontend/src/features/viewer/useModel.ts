@@ -6,7 +6,10 @@ import { buildCapabilityIndex, isMapped, type CapabilityIndex } from './capabili
 /** Manifest + capability index for the default reference model (cached for the session). */
 export function useDefaultModel() {
   const query = useManifest(config.defaultModelId);
-  const index = useMemo<CapabilityIndex | null>(() => (query.data ? buildCapabilityIndex(query.data) : null), [query.data]);
+  const index = useMemo<CapabilityIndex | null>(
+    () => (query.data ? buildCapabilityIndex(query.data) : null),
+    [query.data],
+  );
   return { ...query, manifest: query.data, index };
 }
 

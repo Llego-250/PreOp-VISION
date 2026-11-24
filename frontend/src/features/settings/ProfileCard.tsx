@@ -15,16 +15,29 @@ interface ProfileForm {
   institution: string;
 }
 
-const fromUser = (user: User): ProfileForm => ({ firstName: user.firstName, lastName: user.lastName, institution: user.institution });
+const fromUser = (user: User): ProfileForm => ({
+  firstName: user.firstName,
+  lastName: user.lastName,
+  institution: user.institution,
+});
 
-export function ProfileCard({ user, onStatus }: { user: User; onStatus: (message: string) => void }) {
+export function ProfileCard({
+  user,
+  onStatus,
+}: {
+  user: User;
+  onStatus: (message: string) => void;
+}) {
   const { t } = useTranslation('settings');
   const { t: tc } = useTranslation();
   const [form, setForm] = useState<ProfileForm>(() => fromUser(user));
   const [errors, setErrors] = useState<Partial<Record<keyof ProfileForm, string>>>({});
   const [message, setMessage] = useState('');
 
-  const dirty = form.firstName !== user.firstName || form.lastName !== user.lastName || form.institution !== user.institution;
+  const dirty =
+    form.firstName !== user.firstName ||
+    form.lastName !== user.lastName ||
+    form.institution !== user.institution;
   const fullName = user.displayName || `${user.firstName} ${user.lastName}`;
 
   const save = useMutation({
@@ -36,7 +49,9 @@ export function ProfileCard({ user, onStatus }: { user: User; onStatus: (message
         firstName: input.firstName.trim(),
         lastName: input.lastName.trim(),
         institution: input.institution.trim(),
-        ...(syncDisplayName ? { displayName: `${input.firstName.trim()} ${input.lastName.trim()}` } : {}),
+        ...(syncDisplayName
+          ? { displayName: `${input.firstName.trim()} ${input.lastName.trim()}` }
+          : {}),
       });
     },
     onSuccess: (updated) => {
@@ -47,7 +62,11 @@ export function ProfileCard({ user, onStatus }: { user: User; onStatus: (message
     },
     onError: (error) => {
       const fields = isApiError(error) ? error.fieldErrors() : {};
-      setErrors({ firstName: fields.firstName, lastName: fields.lastName, institution: fields.institution });
+      setErrors({
+        firstName: fields.firstName,
+        lastName: fields.lastName,
+        institution: fields.institution,
+      });
       setMessage(t('errors.generic'));
       onStatus(t('errors.generic'));
     },
@@ -70,7 +89,12 @@ export function ProfileCard({ user, onStatus }: { user: User; onStatus: (message
   };
 
   return (
-    <Card as="section" id="profile" className={styles.anchorTarget} aria-labelledby="settings-profile-heading">
+    <Card
+      as="section"
+      id="profile"
+      className={styles.anchorTarget}
+      aria-labelledby="settings-profile-heading"
+    >
       <h2 id="settings-profile-heading" className="visually-hidden">
         {t('profile.heading')}
       </h2>
@@ -79,15 +103,38 @@ export function ProfileCard({ user, onStatus }: { user: User; onStatus: (message
         <div>
           <p className={styles.name}>{fullName}</p>
           {user.roles.map((role) => (
-            <Badge key={role}>{tc(`roles.${role}` as 'roles.learner', { defaultValue: role })}</Badge>
+            <Badge key={role}>
+              {tc(`roles.${role}` as 'roles.learner', { defaultValue: role })}
+            </Badge>
           ))}
         </div>
       </div>
       <form onSubmit={onSubmit} noValidate>
         <div className={styles.fieldGrid}>
-          <TextField label={t('profile.firstName')} value={form.firstName} onChange={(e) => update('firstName')(e.target.value)} error={errors.firstName} autoComplete="given-name" required />
-          <TextField label={t('profile.lastName')} value={form.lastName} onChange={(e) => update('lastName')(e.target.value)} error={errors.lastName} autoComplete="family-name" required />
-          <TextField label={t('profile.email')} value={user.email} readOnly aria-readonly="true" hint={t('profile.emailHint')} type="email" />
+          <TextField
+            label={t('profile.firstName')}
+            value={form.firstName}
+            onChange={(e) => update('firstName')(e.target.value)}
+            error={errors.firstName}
+            autoComplete="given-name"
+            required
+          />
+          <TextField
+            label={t('profile.lastName')}
+            value={form.lastName}
+            onChange={(e) => update('lastName')(e.target.value)}
+            error={errors.lastName}
+            autoComplete="family-name"
+            required
+          />
+          <TextField
+            label={t('profile.email')}
+            value={user.email}
+            readOnly
+            aria-readonly="true"
+            hint={t('profile.emailHint')}
+            type="email"
+          />
           <TextField
             label={t('profile.institution')}
             value={form.institution}

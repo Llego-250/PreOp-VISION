@@ -16,7 +16,15 @@ const DEFAULT_PII =
   'Do not enter patient-identifiable information. Notes are private, plain-text educational study aids (maximum 5,000 characters).';
 
 /** Note editor with the FR-045 patient-data notice and the 5,000-character limit (TC-20). */
-export function NoteEditor({ note, onDone, onStatus }: { note: StudyNote; onDone: () => void; onStatus: (message: string) => void }) {
+export function NoteEditor({
+  note,
+  onDone,
+  onStatus,
+}: {
+  note: StudyNote;
+  onDone: () => void;
+  onStatus: (message: string) => void;
+}) {
   const { t } = useTranslation('bookmarks');
   const { t: tc } = useTranslation();
   const meta = useWorkspaceMeta();
@@ -46,7 +54,8 @@ export function NoteEditor({ note, onDone, onStatus }: { note: StudyNote; onDone
           onDone();
         },
         onError: (err) => {
-          if (isApiError(err) && err.code === ErrorCode.NOTE_TOO_LONG) setError(t('notes.tooLong', { max: format(max), over: format(Math.max(over, 1)) }));
+          if (isApiError(err) && err.code === ErrorCode.NOTE_TOO_LONG)
+            setError(t('notes.tooLong', { max: format(max), over: format(Math.max(over, 1)) }));
           else setError(t('errors.action'));
         },
       },
@@ -74,11 +83,20 @@ export function NoteEditor({ note, onDone, onStatus }: { note: StudyNote; onDone
           if (error) setError(null);
         }}
         error={error}
-        aria-describedby={[`${editorId}-pii`, `${editorId}-counter`, error ? `${editorId}-error` : null].filter(Boolean).join(' ')}
+        aria-describedby={[
+          `${editorId}-pii`,
+          `${editorId}-counter`,
+          error ? `${editorId}-error` : null,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         rows={5}
         spellCheck
       />
-      <span id={`${editorId}-counter`} className={`${styles.counter} ${over > 0 ? styles.counterOver : ''}`}>
+      <span
+        id={`${editorId}-counter`}
+        className={`${styles.counter} ${over > 0 ? styles.counterOver : ''}`}
+      >
         {t('notes.counter', { length: format(text.length), max: format(max) })}
       </span>
       <div className={styles.confirmActions}>
@@ -93,12 +111,25 @@ export function NoteEditor({ note, onDone, onStatus }: { note: StudyNote; onDone
   );
 }
 
-function DeleteConfirm({ pending, onCancel, onConfirm }: { pending: boolean; onCancel: () => void; onConfirm: () => void }) {
+function DeleteConfirm({
+  pending,
+  onCancel,
+  onConfirm,
+}: {
+  pending: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const { t } = useTranslation('bookmarks');
   const { t: tc } = useTranslation();
   const cancelRef = useFocusOnMount<HTMLButtonElement>();
   return (
-    <div className={styles.confirm} role="alertdialog" aria-label={t('notes.deletePrompt')} style={{ marginTop: 12, marginBottom: 0 }}>
+    <div
+      className={styles.confirm}
+      role="alertdialog"
+      aria-label={t('notes.deletePrompt')}
+      style={{ marginTop: 12, marginBottom: 0 }}
+    >
       <p>{t('notes.deletePrompt')}</p>
       <div className={styles.confirmActions}>
         <Button ref={cancelRef} size="sm" onClick={onCancel}>
@@ -122,20 +153,37 @@ function NoteItem({ note, onStatus }: { note: StudyNote; onStatus: (message: str
     <Card as="li" padding="md">
       <div className={styles.noteHead}>
         <div>
-          <button type="button" className={styles.noteTitle} onClick={() => openStructure(note.structureId)} aria-label={t('notes.openStructure', { name: note.structureName })}>
+          <button
+            type="button"
+            className={styles.noteTitle}
+            onClick={() => openStructure(note.structureId)}
+            aria-label={t('notes.openStructure', { name: note.structureName })}
+          >
             <span className={styles.iconTile} style={{ width: 32, height: 32 }} aria-hidden="true">
               <OrganIcon name={structureIcon(note.structureId)} size={16} />
             </span>
             {note.structureName}
           </button>
-          <p className={styles.noteMeta}>{t('notes.updated', { when: formatRelative(note.updatedAt) })}</p>
+          <p className={styles.noteMeta}>
+            {t('notes.updated', { when: formatRelative(note.updatedAt) })}
+          </p>
         </div>
         {mode === 'view' && (
           <div className={styles.noteActions}>
-            <Button size="sm" iconLeft={<Pencil size={14} />} aria-label={t('notes.editLabel', { name: note.structureName })} onClick={() => setMode('edit')}>
+            <Button
+              size="sm"
+              iconLeft={<Pencil size={14} />}
+              aria-label={t('notes.editLabel', { name: note.structureName })}
+              onClick={() => setMode('edit')}
+            >
               {t('notes.edit')}
             </Button>
-            <Button size="sm" variant="danger" iconLeft={<Trash2 size={14} />} onClick={() => setMode('confirm-delete')}>
+            <Button
+              size="sm"
+              variant="danger"
+              iconLeft={<Trash2 size={14} />}
+              onClick={() => setMode('confirm-delete')}
+            >
               {t('notes.delete')}
             </Button>
           </div>
@@ -180,8 +228,10 @@ export function NotesPanel({ onStatus }: { onStatus: (message: string) => void }
       </div>
     );
   }
-  if (notes.isError) return <ErrorState title={t('errors.load')} onRetry={() => void notes.refetch()} />;
-  if (notes.data.results.length === 0) return <EmptyState title={t('empty.notesTitle')}>{t('empty.notesBody')}</EmptyState>;
+  if (notes.isError)
+    return <ErrorState title={t('errors.load')} onRetry={() => void notes.refetch()} />;
+  if (notes.data.results.length === 0)
+    return <EmptyState title={t('empty.notesTitle')}>{t('empty.notesBody')}</EmptyState>;
 
   return (
     <ul className={styles.notes}>

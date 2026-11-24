@@ -5,7 +5,8 @@ import { meApi } from '@/api/endpoints';
 import { renderWithProviders, signInDemo } from '@/test/utils';
 import { BookmarksPage } from './BookmarksPage';
 
-const renderPage = (route = '/bookmarks') => renderWithProviders(<BookmarksPage />, { route, path: '/bookmarks' });
+const renderPage = (route = '/bookmarks') =>
+  renderWithProviders(<BookmarksPage />, { route, path: '/bookmarks' });
 
 describe('BookmarksPage', () => {
   it('lists bookmarks and removing one updates the list', async () => {
@@ -13,18 +14,29 @@ describe('BookmarksPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByRole('button', { name: 'Open Cystic artery in the explorer' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Open Cystic artery in the explorer' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open Liver in the explorer' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Bookmarks · 6' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Bookmarks · 6' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     // Notes appear as quotes; text-only structures say so (FR-047 wording on the card).
     expect(await screen.findByText(/Formed by SMV \+ splenic vein/)).toBeInTheDocument();
     expect(await screen.findAllByText('Text only in model v3.2')).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: 'Remove bookmark for Cystic artery' }));
 
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Cystic artery in the explorer' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Open Cystic artery in the explorer' }),
+      ).not.toBeInTheDocument(),
+    );
     expect(screen.getByRole('tab', { name: 'Bookmarks · 5' })).toBeInTheDocument();
-    expect((await meApi.bookmarks()).results.map((b) => b.structureId)).not.toContain('cystic-artery');
+    expect((await meApi.bookmarks()).results.map((b) => b.structureId)).not.toContain(
+      'cystic-artery',
+    );
   });
 
   it('filters bookmarks to those with notes', async () => {
@@ -34,9 +46,16 @@ describe('BookmarksPage', () => {
     await screen.findByRole('button', { name: 'Open Cystic artery in the explorer' });
 
     await user.click(screen.getByRole('button', { name: 'With notes' }));
-    expect(screen.getByRole('button', { name: 'With notes' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByRole('button', { name: 'Open Cystic artery in the explorer' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open Renal hilum in the explorer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'With notes' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Open Cystic artery in the explorer' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Open Renal hilum in the explorer' }),
+    ).toBeInTheDocument();
   });
 
   it('rejects a 5,001-character note with the patient-data warning visible (TC-20)', async () => {
@@ -52,7 +71,9 @@ describe('BookmarksPage', () => {
     expect(screen.getByText('5,001 / 5,000')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Notes are limited to 5,000 characters');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Notes are limited to 5,000 characters',
+    );
     expect(screen.getByText(/Do not enter patient-identifiable information/)).toBeVisible();
     const stored = (await meApi.notes()).results.find((n) => n.structureId === 'liver');
     expect(stored?.text).toMatch(/^Check for replaced RHA/);
@@ -69,7 +90,11 @@ describe('BookmarksPage', () => {
     await user.type(editor, '<b>Porta hepatis</b> first');
     await user.click(screen.getByRole('button', { name: 'Save note' }));
 
-    await waitFor(async () => expect((await meApi.notes()).results.find((n) => n.structureId === 'liver')?.text).toBe('<b>Porta hepatis</b> first'));
+    await waitFor(async () =>
+      expect((await meApi.notes()).results.find((n) => n.structureId === 'liver')?.text).toBe(
+        '<b>Porta hepatis</b> first',
+      ),
+    );
     expect(await screen.findByText('<b>Porta hepatis</b> first')).toBeInTheDocument();
     expect(document.querySelector('b')).toBeNull();
   });

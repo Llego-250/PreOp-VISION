@@ -18,16 +18,8 @@
     "orientation": "anatomical position; anterior faces +Z; patient right is -X"
   },
   "default_camera": {
-    "position": [
-      0,
-      0.95,
-      3.15
-    ],
-    "target": [
-      0,
-      0.88,
-      0
-    ],
+    "position": [0, 0.95, 3.15],
+    "target": [0, 0.88, 0],
     "fov": 35,
     "near": 0.01,
     "far": 50
@@ -36,12 +28,8 @@
     {
       "anatomy_id": "aorta",
       "display_name": "Aorta",
-      "scene_node_ids": [
-        "cv_ao"
-      ],
-      "mesh_ids": [
-        "cv_ao"
-      ],
+      "scene_node_ids": ["cv_ao"],
+      "mesh_ids": ["cv_ao"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "thorax",
@@ -60,12 +48,8 @@
     {
       "anatomy_id": "brain",
       "display_name": "Brain",
-      "scene_node_ids": [
-        "n_br"
-      ],
-      "mesh_ids": [
-        "n_br"
-      ],
+      "scene_node_ids": ["n_br"],
+      "mesh_ids": ["n_br"],
       "laterality": "midline",
       "anatomical_system": "nervous",
       "region": "head-neck",
@@ -84,12 +68,8 @@
     {
       "anatomy_id": "coeliac-trunk",
       "display_name": "Coeliac trunk",
-      "scene_node_ids": [
-        "cv_ct"
-      ],
-      "mesh_ids": [
-        "cv_ct"
-      ],
+      "scene_node_ids": ["cv_ct"],
+      "mesh_ids": ["cv_ct"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -100,9 +80,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -110,12 +88,8 @@
     {
       "anatomy_id": "common-bile-duct",
       "display_name": "Common bile duct",
-      "scene_node_ids": [
-        "z_bil_cbd"
-      ],
-      "mesh_ids": [
-        "z_bil_cbd"
-      ],
+      "scene_node_ids": ["z_bil_cbd"],
+      "mesh_ids": ["z_bil_cbd"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -126,9 +100,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Biliary tree"
-        ]
+        "layer_membership": ["Biliary tree"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -136,12 +108,8 @@
     {
       "anatomy_id": "common-hepatic-artery",
       "display_name": "Common hepatic artery",
-      "scene_node_ids": [
-        "cv_cha"
-      ],
-      "mesh_ids": [
-        "cv_cha"
-      ],
+      "scene_node_ids": ["cv_cha"],
+      "mesh_ids": ["cv_cha"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -152,9 +120,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -162,12 +128,8 @@
     {
       "anatomy_id": "common-hepatic-duct",
       "display_name": "Common hepatic duct",
-      "scene_node_ids": [
-        "z_bil_chd"
-      ],
-      "mesh_ids": [
-        "z_bil_chd"
-      ],
+      "scene_node_ids": ["z_bil_chd"],
+      "mesh_ids": ["z_bil_chd"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -178,9 +140,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Biliary tree"
-        ]
+        "layer_membership": ["Biliary tree"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -188,12 +148,8 @@
     {
       "anatomy_id": "couinaud-segments",
       "display_name": "Couinaud segments",
-      "scene_node_ids": [
-        "z_hep_seg"
-      ],
-      "mesh_ids": [
-        "z_hep_seg"
-      ],
+      "scene_node_ids": ["z_hep_seg"],
+      "mesh_ids": ["z_hep_seg"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -204,9 +160,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Couinaud segments"
-        ]
+        "layer_membership": ["Couinaud segments"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -214,12 +168,8 @@
     {
       "anatomy_id": "cystic-artery",
       "display_name": "Cystic artery",
-      "scene_node_ids": [
-        "cv_cya"
-      ],
-      "mesh_ids": [
-        "cv_cya"
-      ],
+      "scene_node_ids": ["cv_cya"],
+      "mesh_ids": ["cv_cya"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -230,9 +180,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -240,12 +188,8 @@
     {
       "anatomy_id": "cystic-duct",
       "display_name": "Cystic duct",
-      "scene_node_ids": [
-        "z_bil_cd"
-      ],
-      "mesh_ids": [
-        "z_bil_cd"
-      ],
+      "scene_node_ids": ["z_bil_cd"],
+      "mesh_ids": ["z_bil_cd"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -256,9 +200,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Biliary tree"
-        ]
+        "layer_membership": ["Biliary tree"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -266,12 +208,8 @@
     {
       "anatomy_id": "diaphragm",
       "display_name": "Diaphragm",
-      "scene_node_ids": [
-        "m_dia"
-      ],
-      "mesh_ids": [
-        "m_dia"
-      ],
+      "scene_node_ids": ["m_dia"],
+      "mesh_ids": ["m_dia"],
       "laterality": "midline",
       "anatomical_system": "musculoskeletal",
       "region": "thorax",
@@ -290,12 +228,8 @@
     {
       "anatomy_id": "duodenum",
       "display_name": "Duodenum",
-      "scene_node_ids": [
-        "g_duo"
-      ],
-      "mesh_ids": [
-        "g_duo"
-      ],
+      "scene_node_ids": ["g_duo"],
+      "mesh_ids": ["g_duo"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -314,12 +248,8 @@
     {
       "anatomy_id": "falciform-ligament",
       "display_name": "Falciform ligament",
-      "scene_node_ids": [
-        "z_hep_fl"
-      ],
-      "mesh_ids": [
-        "z_hep_fl"
-      ],
+      "scene_node_ids": ["z_hep_fl"],
+      "mesh_ids": ["z_hep_fl"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -330,9 +260,7 @@
         "hideable": false,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Liver surface"
-        ]
+        "layer_membership": ["Liver surface"]
       },
       "disabled_reasons": {
         "hideable": "Capability 'hideable' is not declared in model manifest fullbody-ref v3.2."
@@ -342,12 +270,8 @@
     {
       "anatomy_id": "gallbladder",
       "display_name": "Gallbladder",
-      "scene_node_ids": [
-        "z_gb"
-      ],
-      "mesh_ids": [
-        "z_gb"
-      ],
+      "scene_node_ids": ["z_gb"],
+      "mesh_ids": ["z_gb"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -358,9 +282,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Biliary tree"
-        ]
+        "layer_membership": ["Biliary tree"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -368,12 +290,8 @@
     {
       "anatomy_id": "gastroduodenal-artery",
       "display_name": "Gastroduodenal artery",
-      "scene_node_ids": [
-        "cv_gda"
-      ],
-      "mesh_ids": [
-        "cv_gda"
-      ],
+      "scene_node_ids": ["cv_gda"],
+      "mesh_ids": ["cv_gda"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -384,9 +302,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -394,12 +310,8 @@
     {
       "anatomy_id": "heart",
       "display_name": "Heart",
-      "scene_node_ids": [
-        "cv_heart"
-      ],
-      "mesh_ids": [
-        "cv_heart"
-      ],
+      "scene_node_ids": ["cv_heart"],
+      "mesh_ids": ["cv_heart"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "thorax",
@@ -418,12 +330,8 @@
     {
       "anatomy_id": "hepatic-artery-proper",
       "display_name": "Hepatic artery proper",
-      "scene_node_ids": [
-        "cv_pha"
-      ],
-      "mesh_ids": [
-        "cv_pha"
-      ],
+      "scene_node_ids": ["cv_pha"],
+      "mesh_ids": ["cv_pha"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -434,9 +342,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -444,16 +350,8 @@
     {
       "anatomy_id": "hepatic-portal-vein",
       "display_name": "Hepatic portal vein",
-      "scene_node_ids": [
-        "cv_pv",
-        "cv_pv_r",
-        "cv_pv_l"
-      ],
-      "mesh_ids": [
-        "cv_pv",
-        "cv_pv_r",
-        "cv_pv_l"
-      ],
+      "scene_node_ids": ["cv_pv", "cv_pv_r", "cv_pv_l"],
+      "mesh_ids": ["cv_pv", "cv_pv_r", "cv_pv_l"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -464,9 +362,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Portal vein"
-        ]
+        "layer_membership": ["Portal vein"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -474,12 +370,8 @@
     {
       "anatomy_id": "hepatic-veins",
       "display_name": "Hepatic veins",
-      "scene_node_ids": [
-        "cv_hv"
-      ],
-      "mesh_ids": [
-        "cv_hv"
-      ],
+      "scene_node_ids": ["cv_hv"],
+      "mesh_ids": ["cv_hv"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -490,9 +382,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic veins"
-        ]
+        "layer_membership": ["Hepatic veins"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -500,12 +390,8 @@
     {
       "anatomy_id": "inferior-vena-cava",
       "display_name": "Inferior vena cava",
-      "scene_node_ids": [
-        "cv_ivc"
-      ],
-      "mesh_ids": [
-        "cv_ivc"
-      ],
+      "scene_node_ids": ["cv_ivc"],
+      "mesh_ids": ["cv_ivc"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -516,9 +402,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic veins"
-        ]
+        "layer_membership": ["Hepatic veins"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -526,12 +410,8 @@
     {
       "anatomy_id": "kidney-left",
       "display_name": "Left kidney",
-      "scene_node_ids": [
-        "u_k_l"
-      ],
-      "mesh_ids": [
-        "u_k_l"
-      ],
+      "scene_node_ids": ["u_k_l"],
+      "mesh_ids": ["u_k_l"],
       "laterality": "left",
       "anatomical_system": "urinary",
       "region": "abdomen",
@@ -550,12 +430,8 @@
     {
       "anatomy_id": "kidney-right",
       "display_name": "Right kidney",
-      "scene_node_ids": [
-        "u_k_r"
-      ],
-      "mesh_ids": [
-        "u_k_r"
-      ],
+      "scene_node_ids": ["u_k_r"],
+      "mesh_ids": ["u_k_r"],
       "laterality": "right",
       "anatomical_system": "urinary",
       "region": "abdomen",
@@ -574,12 +450,8 @@
     {
       "anatomy_id": "large-intestine",
       "display_name": "Large intestine",
-      "scene_node_ids": [
-        "g_li"
-      ],
-      "mesh_ids": [
-        "g_li"
-      ],
+      "scene_node_ids": ["g_li"],
+      "mesh_ids": ["g_li"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -598,12 +470,8 @@
     {
       "anatomy_id": "left-hepatic-artery",
       "display_name": "Left hepatic artery",
-      "scene_node_ids": [
-        "cv_lha"
-      ],
-      "mesh_ids": [
-        "cv_lha"
-      ],
+      "scene_node_ids": ["cv_lha"],
+      "mesh_ids": ["cv_lha"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -614,9 +482,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -624,20 +490,8 @@
     {
       "anatomy_id": "liver",
       "display_name": "Liver",
-      "scene_node_ids": [
-        "z_hep_rl",
-        "z_hep_ll",
-        "z_hep_cl",
-        "z_hep_fl",
-        "z_hep_seg"
-      ],
-      "mesh_ids": [
-        "z_hep_rl",
-        "z_hep_ll",
-        "z_hep_cl",
-        "z_hep_fl",
-        "z_hep_seg"
-      ],
+      "scene_node_ids": ["z_hep_rl", "z_hep_ll", "z_hep_cl", "z_hep_fl", "z_hep_seg"],
+      "mesh_ids": ["z_hep_rl", "z_hep_ll", "z_hep_cl", "z_hep_fl", "z_hep_seg"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -656,12 +510,8 @@
     {
       "anatomy_id": "liver-caudate-lobe",
       "display_name": "Caudate lobe",
-      "scene_node_ids": [
-        "z_hep_cl"
-      ],
-      "mesh_ids": [
-        "z_hep_cl"
-      ],
+      "scene_node_ids": ["z_hep_cl"],
+      "mesh_ids": ["z_hep_cl"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -672,9 +522,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Liver surface"
-        ]
+        "layer_membership": ["Liver surface"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -682,12 +530,8 @@
     {
       "anatomy_id": "liver-left-lobe",
       "display_name": "Left lobe",
-      "scene_node_ids": [
-        "z_hep_ll"
-      ],
-      "mesh_ids": [
-        "z_hep_ll"
-      ],
+      "scene_node_ids": ["z_hep_ll"],
+      "mesh_ids": ["z_hep_ll"],
       "laterality": "left",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -698,9 +542,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Liver surface"
-        ]
+        "layer_membership": ["Liver surface"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -708,12 +550,8 @@
     {
       "anatomy_id": "liver-right-lobe",
       "display_name": "Right lobe",
-      "scene_node_ids": [
-        "z_hep_rl"
-      ],
-      "mesh_ids": [
-        "z_hep_rl"
-      ],
+      "scene_node_ids": ["z_hep_rl"],
+      "mesh_ids": ["z_hep_rl"],
       "laterality": "right",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -724,9 +562,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Liver surface"
-        ]
+        "layer_membership": ["Liver surface"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -734,12 +570,8 @@
     {
       "anatomy_id": "lung-left",
       "display_name": "Left lung",
-      "scene_node_ids": [
-        "r_lu_l"
-      ],
-      "mesh_ids": [
-        "r_lu_l"
-      ],
+      "scene_node_ids": ["r_lu_l"],
+      "mesh_ids": ["r_lu_l"],
       "laterality": "left",
       "anatomical_system": "respiratory",
       "region": "thorax",
@@ -758,12 +590,8 @@
     {
       "anatomy_id": "lung-right",
       "display_name": "Right lung",
-      "scene_node_ids": [
-        "r_lu_r"
-      ],
-      "mesh_ids": [
-        "r_lu_r"
-      ],
+      "scene_node_ids": ["r_lu_r"],
+      "mesh_ids": ["r_lu_r"],
       "laterality": "right",
       "anatomical_system": "respiratory",
       "region": "thorax",
@@ -782,12 +610,8 @@
     {
       "anatomy_id": "oesophagus",
       "display_name": "Oesophagus",
-      "scene_node_ids": [
-        "g_oes"
-      ],
-      "mesh_ids": [
-        "g_oes"
-      ],
+      "scene_node_ids": ["g_oes"],
+      "mesh_ids": ["g_oes"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "thorax",
@@ -806,12 +630,8 @@
     {
       "anatomy_id": "pancreas",
       "display_name": "Pancreas",
-      "scene_node_ids": [
-        "g_pan"
-      ],
-      "mesh_ids": [
-        "g_pan"
-      ],
+      "scene_node_ids": ["g_pan"],
+      "mesh_ids": ["g_pan"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -830,12 +650,8 @@
     {
       "anatomy_id": "right-hepatic-artery",
       "display_name": "Right hepatic artery",
-      "scene_node_ids": [
-        "cv_rha"
-      ],
-      "mesh_ids": [
-        "cv_rha"
-      ],
+      "scene_node_ids": ["cv_rha"],
+      "mesh_ids": ["cv_rha"],
       "laterality": "midline",
       "anatomical_system": "cardiovascular",
       "region": "abdomen",
@@ -846,9 +662,7 @@
         "hideable": true,
         "isolatable": true,
         "opacity_adjustable": true,
-        "layer_membership": [
-          "Hepatic arteries"
-        ]
+        "layer_membership": ["Hepatic arteries"]
       },
       "disabled_reasons": {},
       "validation_status": "passed"
@@ -856,12 +670,8 @@
     {
       "anatomy_id": "small-intestine",
       "display_name": "Small intestine",
-      "scene_node_ids": [
-        "g_si"
-      ],
-      "mesh_ids": [
-        "g_si"
-      ],
+      "scene_node_ids": ["g_si"],
+      "mesh_ids": ["g_si"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -880,12 +690,8 @@
     {
       "anatomy_id": "spinal-cord",
       "display_name": "Spinal cord",
-      "scene_node_ids": [
-        "n_sc"
-      ],
-      "mesh_ids": [
-        "n_sc"
-      ],
+      "scene_node_ids": ["n_sc"],
+      "mesh_ids": ["n_sc"],
       "laterality": "midline",
       "anatomical_system": "nervous",
       "region": "thorax",
@@ -904,12 +710,8 @@
     {
       "anatomy_id": "stomach",
       "display_name": "Stomach",
-      "scene_node_ids": [
-        "g_sto"
-      ],
-      "mesh_ids": [
-        "g_sto"
-      ],
+      "scene_node_ids": ["g_sto"],
+      "mesh_ids": ["g_sto"],
       "laterality": "midline",
       "anatomical_system": "digestive",
       "region": "abdomen",
@@ -928,12 +730,8 @@
     {
       "anatomy_id": "trachea",
       "display_name": "Trachea",
-      "scene_node_ids": [
-        "r_tr"
-      ],
-      "mesh_ids": [
-        "r_tr"
-      ],
+      "scene_node_ids": ["r_tr"],
+      "mesh_ids": ["r_tr"],
       "laterality": "midline",
       "anatomical_system": "respiratory",
       "region": "thorax",
@@ -952,12 +750,8 @@
     {
       "anatomy_id": "urinary-bladder",
       "display_name": "Urinary bladder",
-      "scene_node_ids": [
-        "u_bl"
-      ],
-      "mesh_ids": [
-        "u_bl"
-      ],
+      "scene_node_ids": ["u_bl"],
+      "mesh_ids": ["u_bl"],
       "laterality": "midline",
       "anatomical_system": "urinary",
       "region": "pelvis",
@@ -984,43 +778,27 @@
   "visibility_groups": [
     {
       "name": "Biliary tree",
-      "component_ids": [
-        "gallbladder",
-        "common-hepatic-duct",
-        "cystic-duct",
-        "common-bile-duct"
-      ],
+      "component_ids": ["gallbladder", "common-hepatic-duct", "cystic-duct", "common-bile-duct"],
       "dependency_rules": {}
     },
     {
       "name": "Brain and spinal cord",
-      "component_ids": [
-        "brain",
-        "spinal-cord"
-      ],
+      "component_ids": ["brain", "spinal-cord"],
       "dependency_rules": {}
     },
     {
       "name": "Couinaud segments",
-      "component_ids": [
-        "couinaud-segments"
-      ],
+      "component_ids": ["couinaud-segments"],
       "dependency_rules": {}
     },
     {
       "name": "Diaphragm",
-      "component_ids": [
-        "diaphragm"
-      ],
+      "component_ids": ["diaphragm"],
       "dependency_rules": {}
     },
     {
       "name": "Heart and great vessels",
-      "component_ids": [
-        "heart",
-        "aorta",
-        "inferior-vena-cava"
-      ],
+      "component_ids": ["heart", "aorta", "inferior-vena-cava"],
       "dependency_rules": {}
     },
     {
@@ -1038,27 +816,17 @@
     },
     {
       "name": "Hepatic veins",
-      "component_ids": [
-        "hepatic-veins",
-        "inferior-vena-cava"
-      ],
+      "component_ids": ["hepatic-veins", "inferior-vena-cava"],
       "dependency_rules": {}
     },
     {
       "name": "Intestines",
-      "component_ids": [
-        "small-intestine",
-        "large-intestine"
-      ],
+      "component_ids": ["small-intestine", "large-intestine"],
       "dependency_rules": {}
     },
     {
       "name": "Kidneys and bladder",
-      "component_ids": [
-        "kidney-right",
-        "kidney-left",
-        "urinary-bladder"
-      ],
+      "component_ids": ["kidney-right", "kidney-left", "urinary-bladder"],
       "dependency_rules": {}
     },
     {
@@ -1101,48 +869,28 @@
     },
     {
       "name": "Lungs and airway",
-      "component_ids": [
-        "lung-right",
-        "lung-left",
-        "trachea"
-      ],
+      "component_ids": ["lung-right", "lung-left", "trachea"],
       "dependency_rules": {}
     },
     {
       "name": "Pancreas and duodenum",
-      "component_ids": [
-        "pancreas",
-        "duodenum"
-      ],
+      "component_ids": ["pancreas", "duodenum"],
       "dependency_rules": {}
     },
     {
       "name": "Portal vein",
-      "component_ids": [
-        "hepatic-portal-vein"
-      ],
+      "component_ids": ["hepatic-portal-vein"],
       "dependency_rules": {}
     },
     {
       "name": "Stomach and oesophagus",
-      "component_ids": [
-        "stomach",
-        "oesophagus"
-      ],
+      "component_ids": ["stomach", "oesophagus"],
       "dependency_rules": {}
     }
   ],
   "bounds": {
-    "min": [
-      -0.92,
-      0.005,
-      -0.1102
-    ],
-    "max": [
-      0.92,
-      1.745,
-      0.16
-    ]
+    "min": [-0.92, 0.005, -0.1102],
+    "max": [0.92, 1.745, 0.16]
   },
   "license_and_provenance": {
     "source_name": "PreOp Vision placeholder generator (scripts/build-placeholder-model.mjs)",

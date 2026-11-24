@@ -10,14 +10,27 @@ describe('LearnPage', () => {
     const user = userEvent.setup();
     renderWithProviders(<LearnPage />, { route: '/learn', path: '/learn' });
 
-    expect(await screen.findByRole('heading', { level: 3, name: 'Couinaud segments' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Liver — complete profile' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Couinaud segments' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Liver — complete profile' }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Guided tours' }));
-    expect(screen.getByRole('button', { name: 'Guided tours' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('heading', { level: 3, name: 'Hepatobiliary walkthrough' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 3, name: 'Couinaud segments' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 3, name: 'Liver — complete profile' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guided tours' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Hepatobiliary walkthrough' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 3, name: 'Couinaud segments' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 3, name: 'Liver — complete profile' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows liver terminology with bookmark toggles and term search', async () => {
@@ -34,7 +47,13 @@ describe('LearnPage', () => {
   it('links tours and diagrams into the 3D workspace', async () => {
     await signInDemo();
     renderWithProviders(<LearnPage />, { route: '/learn', path: '/learn' });
-    expect(await screen.findByRole('link', { name: 'Open: Couinaud segments' })).toHaveAttribute('href', expect.stringContaining('preset=liver-segments'));
-    expect(await screen.findByRole('link', { name: 'Start tour' })).toHaveAttribute('href', expect.stringContaining('tour=tour-liver'));
+    expect(await screen.findByRole('link', { name: 'Open: Couinaud segments' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('preset=liver-segments'),
+    );
+    expect(await screen.findByRole('link', { name: 'Start tour' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('tour=tour-liver'),
+    );
   });
 });

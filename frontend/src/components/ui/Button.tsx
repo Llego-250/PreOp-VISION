@@ -14,7 +14,8 @@ interface CommonProps {
   iconRight?: ReactNode;
 }
 
-export interface ButtonProps extends CommonProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
+export interface ButtonProps
+  extends CommonProps, Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   /**
    * Disabled controls stay focusable and expose their reason (FR-034):
    * rendered with aria-disabled and click suppressed, rather than `disabled`.
@@ -22,12 +23,33 @@ export interface ButtonProps extends CommonProps, Omit<ButtonHTMLAttributes<HTML
   disabled?: boolean;
 }
 
-export function buttonClass({ variant = 'secondary', size = 'md', block }: CommonProps, className?: string) {
-  return clsx(styles.button, styles[variant], size !== 'md' && styles[size], block && styles.block, className);
+export function buttonClass(
+  { variant = 'secondary', size = 'md', block }: CommonProps,
+  className?: string,
+) {
+  return clsx(
+    styles.button,
+    styles[variant],
+    size !== 'md' && styles[size],
+    block && styles.block,
+    className,
+  );
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant, size, block, iconLeft, iconRight, disabled, className, children, onClick, type = 'button', ...rest },
+  {
+    variant,
+    size,
+    block,
+    iconLeft,
+    iconRight,
+    disabled,
+    className,
+    children,
+    onClick,
+    type = 'button',
+    ...rest
+  },
   ref,
 ) {
   return (
@@ -45,21 +67,46 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       }}
       {...rest}
     >
-      {iconLeft && <span className={styles.icon} aria-hidden="true">{iconLeft}</span>}
+      {iconLeft && (
+        <span className={styles.icon} aria-hidden="true">
+          {iconLeft}
+        </span>
+      )}
       {children}
-      {iconRight && <span className={styles.icon} aria-hidden="true">{iconRight}</span>}
+      {iconRight && (
+        <span className={styles.icon} aria-hidden="true">
+          {iconRight}
+        </span>
+      )}
     </button>
   );
 });
 
 export interface ButtonLinkProps extends CommonProps, LinkProps {}
 
-export function ButtonLink({ variant, size, block, iconLeft, iconRight, className, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({
+  variant,
+  size,
+  block,
+  iconLeft,
+  iconRight,
+  className,
+  children,
+  ...rest
+}: ButtonLinkProps) {
   return (
     <Link className={buttonClass({ variant, size, block }, className)} {...rest}>
-      {iconLeft && <span className={styles.icon} aria-hidden="true">{iconLeft}</span>}
+      {iconLeft && (
+        <span className={styles.icon} aria-hidden="true">
+          {iconLeft}
+        </span>
+      )}
       {children}
-      {iconRight && <span className={styles.icon} aria-hidden="true">{iconRight}</span>}
+      {iconRight && (
+        <span className={styles.icon} aria-hidden="true">
+          {iconRight}
+        </span>
+      )}
     </Link>
   );
 }

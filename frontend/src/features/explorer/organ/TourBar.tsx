@@ -7,7 +7,17 @@ import { useStudyStore } from '@/stores/studyStore';
 import styles from '../Explorer.module.css';
 
 /** Dark guided-tour bar: step x of n, progress segments, previous / next / exit. No score, no timer. */
-export function TourBar({ step, stepIndex, total, disabled3d }: { step: TourStep; stepIndex: number; total: number; disabled3d: boolean }) {
+export function TourBar({
+  step,
+  stepIndex,
+  total,
+  disabled3d,
+}: {
+  step: TourStep;
+  stepIndex: number;
+  total: number;
+  disabled3d: boolean;
+}) {
   const { t } = useTranslation('explorer');
   const goToStep = useStudyStore((s) => s.goToStep);
   const exitTour = useStudyStore((s) => s.exitTour);
@@ -22,7 +32,9 @@ export function TourBar({ step, stepIndex, total, disabled3d }: { step: TourStep
           <strong>{t('tour.step', { step: stepIndex + 1, total })}</strong>
           <span>{step.title}</span>
         </p>
-        <p className={styles.tourBody}>{disabled3d ? `${step.text} ${t('tour.disabled3d')}` : step.text}</p>
+        <p className={styles.tourBody}>
+          {disabled3d ? `${step.text} ${t('tour.disabled3d')}` : step.text}
+        </p>
         <div className={styles.tourProgress} aria-hidden="true">
           {Array.from({ length: total }, (_, i) => (
             <span key={i} className={clsx(styles.tourSeg, i <= stepIndex && styles.tourSegDone)} />
@@ -30,10 +42,21 @@ export function TourBar({ step, stepIndex, total, disabled3d }: { step: TourStep
         </div>
       </div>
       <div className={styles.tourActions}>
-        <Button size="sm" variant="dark" iconLeft={<ChevronLeft size={15} />} disabled={stepIndex === 0} onClick={() => goToStep(stepIndex - 1)}>
+        <Button
+          size="sm"
+          variant="dark"
+          iconLeft={<ChevronLeft size={15} />}
+          disabled={stepIndex === 0}
+          onClick={() => goToStep(stepIndex - 1)}
+        >
           {t('tour.previous')}
         </Button>
-        <Button size="sm" variant="primary" iconRight={last ? undefined : <ChevronRight size={15} />} onClick={() => (last ? exitTour() : goToStep(stepIndex + 1))}>
+        <Button
+          size="sm"
+          variant="primary"
+          iconRight={last ? undefined : <ChevronRight size={15} />}
+          onClick={() => (last ? exitTour() : goToStep(stepIndex + 1))}
+        >
           {last ? t('tour.finish') : t('tour.next')}
         </Button>
         <Button size="sm" variant="ghost" className={styles.tourExit} onClick={exitTour}>

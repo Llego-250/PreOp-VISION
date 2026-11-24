@@ -7,7 +7,16 @@
  * - Owns per-mesh material clones so opacity/highlight never leak between components,
  *   and disposes them (and geometry GPU buffers) on teardown (§9.4, R-08).
  */
-import { Box3, Color, Mesh, Vector3, type Intersection, type Material, type MeshStandardMaterial, type Object3D } from 'three';
+import {
+  Box3,
+  Color,
+  Mesh,
+  Vector3,
+  type Intersection,
+  type Material,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
 import type { CapabilityIndex } from './capabilities';
 
 export interface AdapterViewState {
@@ -18,7 +27,8 @@ export interface AdapterViewState {
   opacity: Record<string, number>;
 }
 
-export type PickResult = { kind: 'hit'; anatomyId: string } | { kind: 'blocked' } | { kind: 'none' };
+export type PickResult =
+  { kind: 'hit'; anatomyId: string } | { kind: 'blocked' } | { kind: 'none' };
 
 interface BaseLook {
   opacity: number;
@@ -36,7 +46,8 @@ const EMPHASIS_INTENSITY = 0.3;
 const originalMaterial = new WeakMap<Mesh, Material | Material[]>();
 
 const isStandard = (m: Material): m is MeshStandardMaterial => 'emissive' in m;
-const materialsOf = (mesh: Mesh): Material[] => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]);
+const materialsOf = (mesh: Mesh): Material[] =>
+  Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
 function collectMeshes(object: Object3D): Mesh[] {
   const out: Mesh[] = [];
@@ -78,10 +89,14 @@ export class ModelAssetAdapter {
       }
       if (meshes.size === 0) continue;
       this.meshesById.set(component.anatomyId, [...meshes]);
-      meshes.forEach((m) => this.idsByMesh.set(m, [...(this.idsByMesh.get(m) ?? []), component.anatomyId]));
+      meshes.forEach((m) =>
+        this.idsByMesh.set(m, [...(this.idsByMesh.get(m) ?? []), component.anatomyId]),
+      );
     }
     for (const [mesh, ids] of this.idsByMesh) {
-      const mostSpecific = [...ids].sort((a, b) => this.meshes(a).length - this.meshes(b).length)[0];
+      const mostSpecific = [...ids].sort(
+        (a, b) => this.meshes(a).length - this.meshes(b).length,
+      )[0];
       if (mostSpecific) this.idByMesh.set(mesh, mostSpecific);
     }
 
@@ -148,9 +163,14 @@ export class ModelAssetAdapter {
     const isolated = state.visibleSet ? new Set(state.visibleSet) : null;
     for (const [mesh, ids] of this.idsByMesh) {
       // Hidden if ANY mapping ID is hidden; under isolation, visible if ANY mapping ID is in the set.
-      const visible = !ids.some((id) => hidden.has(id)) && (!isolated || ids.some((id) => isolated.has(id)));
+      const visible =
+        !ids.some((id) => hidden.has(id)) && (!isolated || ids.some((id) => isolated.has(id)));
       const factor = Math.min(...ids.map((id) => state.opacity[id] ?? 1));
-      const intensity = ids.includes(state.selectedId ?? '') ? SELECTED_INTENSITY : ids.some((id) => emphasis.has(id)) ? EMPHASIS_INTENSITY : 0;
+      const intensity = ids.includes(state.selectedId ?? '')
+        ? SELECTED_INTENSITY
+        : ids.some((id) => emphasis.has(id))
+          ? EMPHASIS_INTENSITY
+          : 0;
       mesh.visible = visible;
       for (const material of materialsOf(mesh)) this.style(material, factor, intensity);
     }
@@ -188,7 +208,8 @@ export class ModelAssetAdapter {
       const id = this.resolve(object);
       if (id) return { kind: 'hit', anatomyId: id };
       const material = (object as Mesh).material as Material | undefined;
-      const seeThrough = material && !Array.isArray(material) && material.transparent && material.opacity < 1;
+      const seeThrough =
+        material && !Array.isArray(material) && material.transparent && material.opacity < 1;
       if (!seeThrough) return { kind: 'blocked' };
     }
     return { kind: 'none' };

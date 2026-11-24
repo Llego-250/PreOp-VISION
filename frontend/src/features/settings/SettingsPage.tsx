@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Bell, Download, Eye, Lock, LogOut, SlidersHorizontal, User as UserIcon } from 'lucide-react';
+import {
+  Bell,
+  Download,
+  Eye,
+  Lock,
+  LogOut,
+  SlidersHorizontal,
+  User as UserIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { paths } from '@/app/paths';
 import { Button, Card, PageTitle } from '@/components/ui';
@@ -31,7 +39,11 @@ function SettingsNav() {
       <ul className={styles.navList}>
         {SECTIONS.map(({ id, key, Icon }) => (
           <li key={id}>
-            <a href={`#${id}`} className={styles.navLink} aria-current={active === id ? 'location' : undefined}>
+            <a
+              href={`#${id}`}
+              className={styles.navLink}
+              aria-current={active === id ? 'location' : undefined}
+            >
               <Icon size={15} aria-hidden="true" /> {t(`nav.${key}`)}
             </a>
           </li>

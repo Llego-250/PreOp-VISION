@@ -40,17 +40,31 @@ function Notifications() {
   useDismiss(open, () => setOpen(false), [anchor], trigger);
   const progress = useStudyProgress();
   // §6.4: users are told when a newer version of content they studied is published.
-  const updates = (progress.data?.results ?? []).filter((p) => p.profileVersion < p.latestProfileVersion);
+  const updates = (progress.data?.results ?? []).filter(
+    (p) => p.profileVersion < p.latestProfileVersion,
+  );
   return (
     <div className={styles.popoverAnchor} ref={anchor}>
-      <IconButton ref={trigger} label={t('account.notifications')} icon={<Bell size={18} />} badge={updates.length > 0} aria-expanded={open} onClick={() => setOpen((o) => !o)} />
+      <IconButton
+        ref={trigger}
+        label={t('account.notifications')}
+        icon={<Bell size={18} />}
+        badge={updates.length > 0}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      />
       {open && (
         <div className={styles.popover} role="dialog" aria-label={t('account.notifications')}>
           {updates.length === 0 ? (
             <p className={styles.notifEmpty}>{t('account.noNotifications')}</p>
           ) : (
             updates.map((u) => (
-              <Link key={u.profileId} to={paths.studyOverview(u.profileId)} className={styles.notifItem} onClick={() => setOpen(false)}>
+              <Link
+                key={u.profileId}
+                to={paths.studyOverview(u.profileId)}
+                className={styles.notifItem}
+                onClick={() => setOpen(false)}
+              >
                 <strong>{u.structureName}</strong> — {t('account.contentUpdated')}
               </Link>
             ))
@@ -77,7 +91,11 @@ function AccountMenu() {
       <IconButton
         ref={trigger}
         label={t('account.menu', { name })}
-        icon={<span style={{ fontWeight: 700, fontSize: 13, color: 'var(--pv-brand-text)' }}>{initials(user.firstName, user.lastName)}</span>}
+        icon={
+          <span style={{ fontWeight: 700, fontSize: 13, color: 'var(--pv-brand-text)' }}>
+            {initials(user.firstName, user.lastName)}
+          </span>
+        }
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
@@ -86,9 +104,18 @@ function AccountMenu() {
         <div className={styles.popover} role="menu" aria-label={t('account.menu', { name })}>
           <div className={styles.menuHeader}>
             <div className={styles.menuName}>{name}</div>
-            <div className={styles.menuMeta}>{user.roles.map((r) => t(`roles.${r}` as 'roles.learner', { defaultValue: r })).join(', ')}</div>
+            <div className={styles.menuMeta}>
+              {user.roles
+                .map((r) => t(`roles.${r}` as 'roles.learner', { defaultValue: r }))
+                .join(', ')}
+            </div>
           </div>
-          <Link role="menuitem" className={styles.menuItem} to={paths.settings} onClick={() => setOpen(false)}>
+          <Link
+            role="menuitem"
+            className={styles.menuItem}
+            to={paths.settings}
+            onClick={() => setOpen(false)}
+          >
             <Settings size={16} aria-hidden="true" /> {t('account.profile')}
           </Link>
           <button
@@ -114,7 +141,12 @@ export function TopNavigation() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const links = NAV.map((item) => (
-    <NavLink key={item.key} to={item.to} className={styles.navLink} onClick={() => setMenuOpen(false)}>
+    <NavLink
+      key={item.key}
+      to={item.to}
+      className={styles.navLink}
+      onClick={() => setMenuOpen(false)}
+    >
       {t(`nav.${item.key}`)}
     </NavLink>
   ));
@@ -140,7 +172,12 @@ export function TopNavigation() {
             />
           </div>
         </div>
-        <nav id="pv-mobile-nav" className={styles.mobileNav} hidden={!menuOpen} aria-label={t('nav.label')}>
+        <nav
+          id="pv-mobile-nav"
+          className={styles.mobileNav}
+          hidden={!menuOpen}
+          aria-label={t('nav.label')}
+        >
           <div className={`${styles.navList} ${styles.mobileNavList}`}>{links}</div>
         </nav>
       </div>

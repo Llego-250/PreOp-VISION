@@ -29,7 +29,12 @@ function useContinueTarget() {
     const unstarted = profiles.data?.results.find((p) => !list.some((x) => x.profileId === p.id));
     return unstarted ? { profileId: unstarted.id, progress: undefined } : null;
   }, [progress.data, profiles.data]);
-  return { target, isPending: progress.isPending || profiles.isPending, isError: progress.isError || profiles.isError, refetch: () => void Promise.all([progress.refetch(), profiles.refetch()]) };
+  return {
+    target,
+    isPending: progress.isPending || profiles.isPending,
+    isError: progress.isError || profiles.isError,
+    refetch: () => void Promise.all([progress.refetch(), profiles.refetch()]),
+  };
 }
 
 export function ContinueStudyingCard() {
@@ -97,40 +102,68 @@ export function ContinueStudyingCard() {
       <div>
         <p className={styles.greeting}>{greeting}</p>
         <h1 id="continue-title" className={styles.continueTitle}>
-          {progress ? t('continue.title') : t('continue.startTitle')} <strong>{t('continue.organ', { organ })}</strong>
+          {progress ? t('continue.title') : t('continue.startTitle')}{' '}
+          <strong>{t('continue.organ', { organ })}</strong>
         </h1>
         <p className={styles.continueText}>
           {next ? (
-            <Trans t={t} i18nKey="continue.nextSection" values={{ section: next.title, minutes }} components={{ strong: <strong /> }} />
+            <Trans
+              t={t}
+              i18nKey="continue.nextSection"
+              values={{ section: next.title, minutes }}
+              components={{ strong: <strong /> }}
+            />
           ) : (
             t('continue.allReviewed')
           )}{' '}
-          {progress && progress.profileVersion < progress.latestProfileVersion && t('continue.newerVersion', { version: p.contentVersion })}
+          {progress &&
+            progress.profileVersion < progress.latestProfileVersion &&
+            t('continue.newerVersion', { version: p.contentVersion })}
         </p>
         <div className={styles.progressRow}>
           <div className={styles.progressMeta}>
             <span>{t('continue.reviewed', { reviewed, total })}</span>
             <strong>{percent}%</strong>
           </div>
-          <ProgressBar value={percent} label={t('continue.progressLabel', { organ: p.structureName })} />
+          <ProgressBar
+            value={percent}
+            label={t('continue.progressLabel', { organ: p.structureName })}
+          />
         </div>
         <div className={styles.continueActions}>
           <ButtonLink
-            to={paths.explorer({ view: 'guide', structure: p.structureId, profile: p.id, section: next?.id ?? sections[0]?.id })}
+            to={paths.explorer({
+              view: 'guide',
+              structure: p.structureId,
+              profile: p.id,
+              section: next?.id ?? sections[0]?.id,
+            })}
             variant="primary"
             iconRight={<ArrowRight size={16} />}
           >
             {progress ? t('continue.resume') : t('continue.start')}
           </ButtonLink>
           {tourId && (
-            <ButtonLink to={paths.explorer({ view: 'organ', structure: p.structureId, profile: p.id, tour: tourId })} iconLeft={<OrganIcon name="tour" size={16} />}>
+            <ButtonLink
+              to={paths.explorer({
+                view: 'organ',
+                structure: p.structureId,
+                profile: p.id,
+                tour: tourId,
+              })}
+              iconLeft={<OrganIcon name="tour" size={16} />}
+            >
               {t('continue.tour')}
             </ButtonLink>
           )}
         </div>
       </div>
       <div className={styles.organFrame}>
-        <OrganArt structureId={p.structureId} systemId={p.systemId} alt={t('continue.imageAlt', { organ })} />
+        <OrganArt
+          structureId={p.structureId}
+          systemId={p.systemId}
+          alt={t('continue.imageAlt', { organ })}
+        />
       </div>
     </Card>
   );

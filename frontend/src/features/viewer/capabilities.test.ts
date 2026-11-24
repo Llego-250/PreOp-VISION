@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { ModelManifestSchema } from '@/api/schemas';
 import { camelizeKeys } from '@/api/case';
 import manifestJson from '@/mocks/data/manifest.fullbody-ref.json';
-import { buildCapabilityIndex, checkCapability, checkGroupCapability, clampOpacity, isolationGroupFor, resolveNode } from './capabilities';
+import {
+  buildCapabilityIndex,
+  checkCapability,
+  checkGroupCapability,
+  clampOpacity,
+  isolationGroupFor,
+  resolveNode,
+} from './capabilities';
 
 const manifest = ModelManifestSchema.parse(camelizeKeys(manifestJson));
 const index = buildCapabilityIndex(manifest);
@@ -21,7 +28,10 @@ describe('capability gating (05-capability-gating.md)', () => {
 
   it('disables every 3D action for text-only structures with a reason (TC-13)', () => {
     for (const op of ['select', 'hide', 'isolate', 'opacity'] as const) {
-      expect(checkCapability(index, 'hepatic-plexus', op)).toEqual({ allowed: false, reason: 'text-only' });
+      expect(checkCapability(index, 'hepatic-plexus', op)).toEqual({
+        allowed: false,
+        reason: 'text-only',
+      });
     }
   });
 
@@ -35,7 +45,10 @@ describe('capability gating (05-capability-gating.md)', () => {
 
   it('disables everything on a fused mesh (§7.3 hard limitation)', () => {
     const fused = { ...index, isFusedMesh: true };
-    expect(checkCapability(fused, 'liver-right-lobe', 'select')).toEqual({ allowed: false, reason: 'fused-mesh' });
+    expect(checkCapability(fused, 'liver-right-lobe', 'select')).toEqual({
+      allowed: false,
+      reason: 'fused-mesh',
+    });
   });
 
   it('isolates using the smallest declared visibility group (FR-030)', () => {

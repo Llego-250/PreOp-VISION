@@ -12,7 +12,12 @@ export const routes = [
   {
     errorElement: <RouteError />,
     children: [
-      { path: '/', lazy: async () => ({ Component: (await import('@/features/landing/LandingPage')).LandingPage }) },
+      {
+        path: '/',
+        lazy: async () => ({
+          Component: (await import('@/features/landing/LandingPage')).LandingPage,
+        }),
+      },
       {
         element: (
           <PublicOnly>
@@ -20,8 +25,18 @@ export const routes = [
           </PublicOnly>
         ),
         children: [
-          { path: '/signin', lazy: async () => ({ Component: (await import('@/features/auth/SignInPage')).SignInPage }) },
-          { path: '/signup', lazy: async () => ({ Component: (await import('@/features/auth/SignUpPage')).SignUpPage }) },
+          {
+            path: '/signin',
+            lazy: async () => ({
+              Component: (await import('@/features/auth/SignInPage')).SignInPage,
+            }),
+          },
+          {
+            path: '/signup',
+            lazy: async () => ({
+              Component: (await import('@/features/auth/SignUpPage')).SignUpPage,
+            }),
+          },
         ],
       },
       {
@@ -31,14 +46,49 @@ export const routes = [
           </RequireAuth>
         ),
         children: [
-          { path: '/dashboard', lazy: async () => ({ Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage }) },
+          {
+            path: '/dashboard',
+            lazy: async () => ({
+              Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage,
+            }),
+          },
           // FR-001: Explorer, 3D organ viewer and anatomy details are states of ONE workspace route.
-          { path: '/explorer', lazy: async () => ({ Component: (await import('@/features/explorer/ExplorerPage')).ExplorerPage }) },
-          { path: '/study/:profileId', lazy: async () => ({ Component: (await import('@/features/study/OrganOverviewPage')).OrganOverviewPage }) },
-          { path: '/library', lazy: async () => ({ Component: (await import('@/features/library/LibraryPage')).LibraryPage }) },
-          { path: '/learn', lazy: async () => ({ Component: (await import('@/features/learn/LearnPage')).LearnPage }) },
-          { path: '/bookmarks', lazy: async () => ({ Component: (await import('@/features/bookmarks/BookmarksPage')).BookmarksPage }) },
-          { path: '/settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },
+          {
+            path: '/explorer',
+            lazy: async () => ({
+              Component: (await import('@/features/explorer/ExplorerPage')).ExplorerPage,
+            }),
+          },
+          {
+            path: '/study/:profileId',
+            lazy: async () => ({
+              Component: (await import('@/features/study/OrganOverviewPage')).OrganOverviewPage,
+            }),
+          },
+          {
+            path: '/library',
+            lazy: async () => ({
+              Component: (await import('@/features/library/LibraryPage')).LibraryPage,
+            }),
+          },
+          {
+            path: '/learn',
+            lazy: async () => ({
+              Component: (await import('@/features/learn/LearnPage')).LearnPage,
+            }),
+          },
+          {
+            path: '/bookmarks',
+            lazy: async () => ({
+              Component: (await import('@/features/bookmarks/BookmarksPage')).BookmarksPage,
+            }),
+          },
+          {
+            path: '/settings',
+            lazy: async () => ({
+              Component: (await import('@/features/settings/SettingsPage')).SettingsPage,
+            }),
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

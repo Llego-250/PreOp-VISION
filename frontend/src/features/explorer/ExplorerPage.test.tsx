@@ -15,18 +15,44 @@ import { ExplorerPage } from './ExplorerPage';
 const originalMatchMedia = window.matchMedia;
 beforeAll(() => {
   window.matchMedia = (query: string) =>
-    ({ matches: query.includes('min-width: 1280px') || query.includes('min-width: 768px'), media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }) as MediaQueryList;
+    ({
+      matches: query.includes('min-width: 1280px') || query.includes('min-width: 768px'),
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
 });
 afterAll(() => {
   window.matchMedia = originalMatchMedia;
 });
 
 beforeEach(() => {
-  useAnatomyStore.setState({ selectedId: null, hiddenIds: [], isolatedGroup: null, visibleSet: null, opacity: {}, camera: null, capabilities: null, model: null, loadState: 'idle', emphasisIds: [] });
-  useStudyStore.setState({ profileId: null, preStudySnapshot: null, appliedPresetId: null, tour: null });
+  useAnatomyStore.setState({
+    selectedId: null,
+    hiddenIds: [],
+    isolatedGroup: null,
+    visibleSet: null,
+    opacity: {},
+    camera: null,
+    capabilities: null,
+    model: null,
+    loadState: 'idle',
+    emphasisIds: [],
+  });
+  useStudyStore.setState({
+    profileId: null,
+    preStudySnapshot: null,
+    appliedPresetId: null,
+    tour: null,
+  });
 });
 
-const renderExplorer = (query: string) => renderWithProviders(<ExplorerPage />, { route: `/explorer${query}`, path: '/explorer' });
+const renderExplorer = (query: string) =>
+  renderWithProviders(<ExplorerPage />, { route: `/explorer${query}`, path: '/explorer' });
 
 describe('Anatomy Explorer workspace', () => {
   it('blocks guests and returns them to the workspace after sign-in (FR-001 / TC-03)', async () => {
@@ -51,7 +77,10 @@ describe('Anatomy Explorer workspace', () => {
     const notch = screen.getByRole('status', { name: /workspace status/i });
     expect(notch).toHaveTextContent('Liver');
     // FR-036: "Study this organ" entry from the information panel.
-    expect(within(info).getByRole('link', { name: /study this organ/i })).toHaveAttribute('href', '/study/prof-liver');
+    expect(within(info).getByRole('link', { name: /study this organ/i })).toHaveAttribute(
+      'href',
+      '/study/prof-liver',
+    );
 
     const tree = await screen.findByRole('tree', { name: /anatomy structure tree/i });
     await user.click(within(tree).getByRole('treeitem', { name: /gallbladder/i }));
@@ -59,7 +88,10 @@ describe('Anatomy Explorer workspace', () => {
     expect(useAnatomyStore.getState().selectedId).toBe('gallbladder');
     expect(await within(info).findByRole('heading', { name: 'Gallbladder' })).toBeInTheDocument();
     expect(notch).toHaveTextContent('Gallbladder');
-    expect(within(tree).getByRole('treeitem', { name: /gallbladder/i })).toHaveAttribute('aria-selected', 'true');
+    expect(within(tree).getByRole('treeitem', { name: /gallbladder/i })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
 
     // Related-structure chips select in place without navigation (FR-014).
     await user.click(within(info).getByRole('button', { name: 'Liver' }));
@@ -70,14 +102,18 @@ describe('Anatomy Explorer workspace', () => {
     await signInDemo();
     renderExplorer('?structure=hepatic-plexus');
     const info = await screen.findByRole('complementary', { name: /structure information/i });
-    expect(await within(info).findByText(/not separately addressable in this model/i)).toBeInTheDocument();
+    expect(
+      await within(info).findByText(/not separately addressable in this model/i),
+    ).toBeInTheDocument();
     await waitFor(() => expect(useAnatomyStore.getState().capabilities).not.toBeNull());
 
     const controls = screen.getByRole('toolbar', { name: /viewer controls/i });
     const isolate = within(controls).getByRole('button', { name: /isolate/i });
     expect(isolate).toHaveAttribute('aria-disabled', 'true');
     const reasonId = isolate.getAttribute('aria-describedby');
-    expect(reasonId && document.getElementById(reasonId)).toHaveTextContent(/not separately modelled in this asset/i);
+    expect(reasonId && document.getElementById(reasonId)).toHaveTextContent(
+      /not separately modelled in this asset/i,
+    );
   });
 
   it('explains a capability the manifest does not declare (falciform ligament cannot be hidden alone)', async () => {
@@ -86,7 +122,9 @@ describe('Anatomy Explorer workspace', () => {
     await waitFor(() => expect(useAnatomyStore.getState().capabilities).not.toBeNull());
     const hide = await screen.findByRole('button', { name: /hide falciform ligament/i });
     expect(hide).toHaveAttribute('aria-disabled', 'true');
-    expect(document.getElementById(hide.getAttribute('aria-describedby') as string)).toHaveTextContent(/hideable/);
+    expect(
+      document.getElementById(hide.getAttribute('aria-describedby') as string),
+    ).toHaveTextContent(/hideable/);
   });
 });
 
@@ -97,7 +135,9 @@ describe('Organ study guide view', () => {
     renderExplorer('?view=guide&structure=liver&profile=prof-liver&section=liver-s05');
 
     const nav = await screen.findByRole('navigation', { name: /study sections/i });
-    const titles = within(nav).getAllByRole('button').map((b) => b.textContent?.replace(/^\d+/, '').replace('Reviewed', '').trim());
+    const titles = within(nav)
+      .getAllByRole('button')
+      .map((b) => b.textContent?.replace(/^\d+/, '').replace('Reviewed', '').trim());
     expect(titles).toEqual([
       'Overview',
       'Location and surface anatomy',
@@ -116,7 +156,9 @@ describe('Organ study guide view', () => {
 
     const article = screen.getByRole('article');
     await waitFor(() => expect(useAnatomyStore.getState().capabilities).not.toBeNull());
-    const [mapped] = within(article).getAllByRole('button', { name: /select proper hepatic artery and highlight it in 3d/i }); // in the prose and the branching tree
+    const [mapped] = within(article).getAllByRole('button', {
+      name: /select proper hepatic artery and highlight it in 3d/i,
+    }); // in the prose and the branching tree
     expect(mapped).toHaveAttribute('data-mapped', 'true');
     if (!mapped) throw new Error('chip missing');
     const textOnly = within(article).getByText('superior mesenteric artery');
@@ -139,7 +181,9 @@ describe('Organ study guide view', () => {
     await signInDemo();
     renderExplorer('?view=guide&structure=heart&profile=prof-heart&section=heart-s07');
     const article = await screen.findByRole('article');
-    expect(await within(article).findByText('Not provided in this content set')).toBeInTheDocument();
+    expect(
+      await within(article).findByText('Not provided in this content set'),
+    ).toBeInTheDocument();
   });
 
   it('keeps text readable but disables 3D for content pinned to another model version (FR-046/047 / TC-21)', async () => {
@@ -148,7 +192,9 @@ describe('Organ study guide view', () => {
     const article = await screen.findByRole('article');
     // Surgical anatomy shows the educational-use notice, reviewer, date and version.
     expect(await within(article).findByText(/not procedural instructions/i)).toBeInTheDocument();
-    expect(within(article).getByText(/reviewed by \[clinical reviewer\]/i)).toHaveTextContent('Content v2.1');
+    expect(within(article).getByText(/reviewed by \[clinical reviewer\]/i)).toHaveTextContent(
+      'Content v2.1',
+    );
     await waitFor(() => expect(useAnatomyStore.getState().model?.modelVersion).toBe('3.2'));
     expect(within(article).getByText(/lesser curvature/i)).toBeInTheDocument();
   });

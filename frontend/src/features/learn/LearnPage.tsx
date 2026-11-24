@@ -2,11 +2,28 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ArrowRight, Bookmark, BookOpen, Image as ImageIcon, Play, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useLearningResources, useStudyProfiles, useStudyProgress, useTerms, useTours } from '@/api/queries';
+import {
+  useLearningResources,
+  useStudyProfiles,
+  useStudyProgress,
+  useTerms,
+  useTours,
+} from '@/api/queries';
 import type { LearningResource } from '@/api/schemas';
 import { paths } from '@/app/paths';
 import { OrganIcon } from '@/components/icons/OrganIcon';
-import { Badge, ButtonLink, Card, Chip, ErrorState, IconButton, PageTitle, ProgressBar, Skeleton, TextField } from '@/components/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  Chip,
+  ErrorState,
+  IconButton,
+  PageTitle,
+  ProgressBar,
+  Skeleton,
+  TextField,
+} from '@/components/ui';
 import { OrganArt } from '@/features/dashboard/OrganArt';
 import { useBookmarkToggle } from '@/features/library/useBookmarkToggle';
 import styles from './Learn.module.css';
@@ -25,28 +42,49 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
   const profiles = useStudyProfiles();
   const progress = useStudyProgress();
   const tours = useTours();
-  const profileForStructure = profiles.data?.results.find((p) => p.structureId === resource.structureId);
+  const profileForStructure = profiles.data?.results.find(
+    (p) => p.structureId === resource.structureId,
+  );
 
   let action: { to: string; label: string };
   let progressBlock = null;
   if (resource.kind === 'study_guide' && resource.profileId) {
     const p = progress.data?.results.find((x) => x.profileId === resource.profileId);
-    action = { to: paths.studyOverview(resource.profileId), label: p ? t('card.continue') : t('card.start') };
+    action = {
+      to: paths.studyOverview(resource.profileId),
+      label: p ? t('card.continue') : t('card.start'),
+    };
     progressBlock = (
       <div>
-        <p className={styles.progressLabel}>{p ? t('card.reviewed', { percent: p.percent }) : t('card.notStarted')}</p>
-        <ProgressBar thin value={p?.percent ?? 0} label={t('card.progressLabel', { title: resource.title, percent: p?.percent ?? 0 })} />
+        <p className={styles.progressLabel}>
+          {p ? t('card.reviewed', { percent: p.percent }) : t('card.notStarted')}
+        </p>
+        <ProgressBar
+          thin
+          value={p?.percent ?? 0}
+          label={t('card.progressLabel', { title: resource.title, percent: p?.percent ?? 0 })}
+        />
       </div>
     );
   } else if (resource.kind === 'guided_tour' && resource.tourId) {
     const tour = tours.data?.results.find((x) => x.id === resource.tourId);
     action = {
-      to: paths.explorer({ view: 'organ', structure: tour?.structureId ?? resource.structureId, profile: tour?.profileId ?? profileForStructure?.id, tour: resource.tourId }),
+      to: paths.explorer({
+        view: 'organ',
+        structure: tour?.structureId ?? resource.structureId,
+        profile: tour?.profileId ?? profileForStructure?.id,
+        tour: resource.tourId,
+      }),
       label: t('card.startTour'),
     };
   } else {
     action = {
-      to: paths.explorer({ view: 'organ', structure: resource.structureId, profile: profileForStructure?.id, preset: resource.presetId ?? undefined }),
+      to: paths.explorer({
+        view: 'organ',
+        structure: resource.structureId,
+        profile: profileForStructure?.id,
+        preset: resource.presetId ?? undefined,
+      }),
       label: t('card.open'),
     };
   }
@@ -67,7 +105,12 @@ function ResourceCard({ resource }: { resource: LearningResource }) {
       </div>
       {progressBlock}
       <div className={styles.cardAction}>
-        <ButtonLink to={action.to} block iconRight={<ArrowRight size={16} />} aria-label={`${action.label}: ${resource.title}`}>
+        <ButtonLink
+          to={action.to}
+          block
+          iconRight={<ArrowRight size={16} />}
+          aria-label={`${action.label}: ${resource.title}`}
+        >
           {action.label}
         </ButtonLink>
       </div>
@@ -82,7 +125,9 @@ function FeaturedTour({ tourId }: { tourId: string }) {
   const tour = tours.data?.results.find((x) => x.id === tourId);
   if (tours.isPending) return <Skeleton height={220} />;
   if (!tour) return null;
-  const organ = (profiles.data?.results.find((p) => p.id === tour.profileId)?.structureName ?? tour.structureId).toLocaleLowerCase();
+  const organ = (
+    profiles.data?.results.find((p) => p.id === tour.profileId)?.structureName ?? tour.structureId
+  ).toLocaleLowerCase();
   return (
     <Card as="section" variant="dark" className={styles.featured} aria-labelledby="featured-title">
       <div>
@@ -95,7 +140,16 @@ function FeaturedTour({ tourId }: { tourId: string }) {
         </h2>
         <p className={styles.featuredText}>{tour.description}</p>
         <div className={styles.featuredAction}>
-          <ButtonLink to={paths.explorer({ view: 'organ', structure: tour.structureId, profile: tour.profileId, tour: tour.id })} variant="primary" iconLeft={<Play size={14} />}>
+          <ButtonLink
+            to={paths.explorer({
+              view: 'organ',
+              structure: tour.structureId,
+              profile: tour.profileId,
+              tour: tour.id,
+            })}
+            variant="primary"
+            iconLeft={<Play size={14} />}
+          >
             {t('featured.start')}
           </ButtonLink>
         </div>
@@ -136,7 +190,9 @@ function Terminology({ structureId, organName }: { structureId: string; organNam
       </div>
       {terms.isPending && <Skeleton height={160} />}
       {terms.isError && <ErrorState onRetry={() => void terms.refetch()} />}
-      {terms.data && filtered.length === 0 && <p className={styles.empty}>{t('terms.empty', { query })}</p>}
+      {terms.data && filtered.length === 0 && (
+        <p className={styles.empty}>{t('terms.empty', { query })}</p>
+      )}
       {filtered.length > 0 && (
         <table className={styles.table}>
           <thead>
@@ -159,7 +215,11 @@ function Terminology({ structureId, organName }: { structureId: string; organNam
                     <IconButton
                       size="sm"
                       icon={<Bookmark size={14} fill={saved ? 'currentColor' : 'none'} />}
-                      label={saved ? tc('actions.removeBookmark', { name: term.term }) : tc('actions.bookmark', { name: term.term })}
+                      label={
+                        saved
+                          ? tc('actions.removeBookmark', { name: term.term })
+                          : tc('actions.bookmark', { name: term.term })
+                      }
                       pressed={saved}
                       disabled={!bookmarks.ready || bookmarks.isPending(term.structureId)}
                       onClick={() => bookmarks.toggle(term.structureId)}
@@ -180,15 +240,22 @@ export function LearnPage() {
   const { t } = useTranslation('learn');
   const [params, setParams] = useSearchParams();
   const raw = params.get('filter');
-  const filter: Filter = (FILTERS as readonly string[]).includes(raw ?? '') ? (raw as Filter) : 'all';
+  const filter: Filter = (FILTERS as readonly string[]).includes(raw ?? '')
+    ? (raw as Filter)
+    : 'all';
   const resources = useLearningResources();
   const profiles = useStudyProfiles();
 
   const list = useMemo(() => resources.data?.results ?? [], [resources.data]);
-  const visible = useMemo(() => (filter === 'all' ? list : list.filter((r) => r.kind === filter)), [list, filter]);
+  const visible = useMemo(
+    () => (filter === 'all' ? list : list.filter((r) => r.kind === filter)),
+    [list, filter],
+  );
   const featuredTourId = list.find((r) => r.kind === 'guided_tour' && r.tourId)?.tourId ?? null;
   const termsStructureId = list.find((r) => r.kind === 'study_guide')?.structureId ?? 'liver';
-  const organName = profiles.data?.results.find((p) => p.structureId === termsStructureId)?.structureName ?? termsStructureId;
+  const organName =
+    profiles.data?.results.find((p) => p.structureId === termsStructureId)?.structureName ??
+    termsStructureId;
 
   const setFilter = (value: Filter) =>
     setParams(
@@ -208,7 +275,14 @@ export function LearnPage() {
           <PageTitle light={t('title.light')} strong={t('title.strong')} lead={t('lead')} />
           <div className={styles.filters} role="group" aria-label={t('filters.label')}>
             {FILTERS.map((f) => (
-              <Chip key={f} size="sm" pill active={filter === f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              <Chip
+                key={f}
+                size="sm"
+                pill
+                active={filter === f}
+                aria-pressed={filter === f}
+                onClick={() => setFilter(f)}
+              >
                 {t(`filters.${f}`)}
               </Chip>
             ))}
@@ -227,7 +301,9 @@ export function LearnPage() {
             </div>
           )}
           {resources.isError && <ErrorState onRetry={() => void resources.refetch()} />}
-          {resources.data && visible.length === 0 && <p className={styles.empty}>{t('grid.empty')}</p>}
+          {resources.data && visible.length === 0 && (
+            <p className={styles.empty}>{t('grid.empty')}</p>
+          )}
           {visible.length > 0 && (
             <ul className={styles.grid}>
               {visible.map((r) => (
@@ -240,7 +316,9 @@ export function LearnPage() {
         </section>
       )}
 
-      {(filter === 'all' || filter === 'terminology') && resources.data && <Terminology structureId={termsStructureId} organName={organName} />}
+      {(filter === 'all' || filter === 'terminology') && resources.data && (
+        <Terminology structureId={termsStructureId} organName={organName} />
+      )}
     </div>
   );
 }

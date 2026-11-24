@@ -71,7 +71,12 @@ export function SignInPage() {
       <p className={styles.subtitle}>{t('signIn.subtitle')}</p>
 
       <div className={styles.card}>
-        <form className={styles.form} onSubmit={onSubmit} noValidate aria-describedby={formError ? 'signin-error' : undefined}>
+        <form
+          className={styles.form}
+          onSubmit={onSubmit}
+          noValidate
+          aria-describedby={formError ? 'signin-error' : undefined}
+        >
           {expired && !formError && (
             <p className={styles.info} role="status">
               {t('signIn.expired')}
@@ -109,7 +114,13 @@ export function SignInPage() {
             error={fieldErrors.password}
             required
             labelAction={
-              <button type="button" className={styles.linkButton} aria-expanded={forgotOpen} aria-controls={forgotId} onClick={() => setForgotOpen((o) => !o)}>
+              <button
+                type="button"
+                className={styles.linkButton}
+                aria-expanded={forgotOpen}
+                aria-controls={forgotId}
+                onClick={() => setForgotOpen((o) => !o)}
+              >
                 {t('signIn.forgot')}
               </button>
             }
@@ -118,9 +129,22 @@ export function SignInPage() {
             {t('signIn.forgotHelp')}
           </p>
 
-          <Checkbox label={t('signIn.remember')} name="remember" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} />
+          <Checkbox
+            label={t('signIn.remember')}
+            name="remember"
+            checked={rememberMe}
+            onChange={(e) => setRememberMe(e.target.checked)}
+          />
 
-          <Button type="submit" variant="primary" size="lg" block iconRight={<ArrowRight size={16} />} disabled={submitting} aria-busy={submitting}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            block
+            iconRight={<ArrowRight size={16} />}
+            disabled={submitting}
+            aria-busy={submitting}
+          >
             {submitting ? t('signIn.submitting') : t('signIn.submit')}
           </Button>
 
@@ -129,13 +153,23 @@ export function SignInPage() {
           {/* No SSO provider is configured: the control stays visible but disabled with its reason (FR-034 pattern). */}
           <Tooltip content={t('signIn.ssoUnavailable')} className={styles.ssoWrap}>
             {(describedBy) => (
-              <Button block size="lg" disabled aria-describedby={describedBy} iconLeft={<ShieldCheck size={16} />}>
+              <Button
+                block
+                size="lg"
+                disabled
+                aria-describedby={describedBy}
+                iconLeft={<ShieldCheck size={16} />}
+              >
                 {t('signIn.sso')}
               </Button>
             )}
           </Tooltip>
 
-          {config.apiMocking && <p className={styles.info}>{t('signIn.demoHint', { email: DEMO_EMAIL, password: DEMO_PASSWORD })}</p>}
+          {config.apiMocking && (
+            <p className={styles.info}>
+              {t('signIn.demoHint', { email: DEMO_EMAIL, password: DEMO_PASSWORD })}
+            </p>
+          )}
         </form>
       </div>
 

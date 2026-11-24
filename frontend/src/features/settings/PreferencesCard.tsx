@@ -7,7 +7,12 @@ import { Card, SelectField, Switch } from '@/components/ui';
 import { useSession } from '@/features/auth/session';
 import styles from './Settings.module.css';
 
-type PreferenceKey = 'learnerLevelPreference' | 'defaultViewPreference' | 'showCoverageInTree' | 'reduceMotion' | 'notifyContentUpdates';
+type PreferenceKey =
+  | 'learnerLevelPreference'
+  | 'defaultViewPreference'
+  | 'showCoverageInTree'
+  | 'reduceMotion'
+  | 'notifyContentUpdates';
 type PreferencePatch = { key: PreferenceKey; value: string | boolean; label: string };
 
 const VIEWS = ['anterior_full_body', 'posterior_full_body', 'last_studied_organ'] as const;
@@ -37,7 +42,19 @@ function usePreferenceMutation(onStatus: (message: string) => void) {
   });
 }
 
-function ToggleRow({ id, label, hint, checked, onChange }: { id?: string; label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) {
+function ToggleRow({
+  id,
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  id?: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
   const labelId = useId();
   const hintId = useId();
   return (
@@ -50,36 +67,63 @@ function ToggleRow({ id, label, hint, checked, onChange }: { id?: string; label:
           {hint}
         </p>
       </div>
-      <Switch aria-labelledby={labelId} aria-describedby={hintId} checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <Switch
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
     </div>
   );
 }
 
-export function PreferencesCard({ user, onStatus }: { user: User; onStatus: (message: string) => void }) {
+export function PreferencesCard({
+  user,
+  onStatus,
+}: {
+  user: User;
+  onStatus: (message: string) => void;
+}) {
   const { t } = useTranslation('settings');
   const { t: tc } = useTranslation();
   const mutation = usePreferenceMutation(onStatus);
-  const change = (key: PreferenceKey, label: string) => (value: string | boolean) => mutation.mutate({ key, value, label });
+  const change = (key: PreferenceKey, label: string) => (value: string | boolean) =>
+    mutation.mutate({ key, value, label });
 
-  const viewValue = (VIEWS as readonly string[]).includes(user.defaultViewPreference) ? user.defaultViewPreference : VIEWS[0];
+  const viewValue = (VIEWS as readonly string[]).includes(user.defaultViewPreference)
+    ? user.defaultViewPreference
+    : VIEWS[0];
 
   return (
-    <Card as="section" id="study-preferences" className={styles.anchorTarget} aria-labelledby="settings-preferences-heading">
-      <h2 id="settings-preferences-heading" className={styles.cardTitle} style={{ fontSize: 'var(--pv-text-lg)' }}>
+    <Card
+      as="section"
+      id="study-preferences"
+      className={styles.anchorTarget}
+      aria-labelledby="settings-preferences-heading"
+    >
+      <h2
+        id="settings-preferences-heading"
+        className={styles.cardTitle}
+        style={{ fontSize: 'var(--pv-text-lg)' }}
+      >
         {t('preferences.heading')}
       </h2>
       <div className={styles.fieldGrid}>
         <SelectField
           label={t('preferences.learnerLevel')}
           value={user.learnerLevelPreference}
-          onChange={(e) => change('learnerLevelPreference', t('preferences.learnerLevel'))(e.target.value)}
+          onChange={(e) =>
+            change('learnerLevelPreference', t('preferences.learnerLevel'))(e.target.value)
+          }
           options={LEVELS.map((level) => ({ value: level, label: tc(`levels.${level}`) }))}
         />
         <div id="viewer" className={styles.anchorTarget}>
           <SelectField
             label={t('preferences.defaultView')}
             value={viewValue}
-            onChange={(e) => change('defaultViewPreference', t('preferences.defaultView'))(e.target.value)}
+            onChange={(e) =>
+              change('defaultViewPreference', t('preferences.defaultView'))(e.target.value)
+            }
             options={VIEWS.map((view) => ({ value: view, label: t(`preferences.views.${view}`) }))}
           />
         </div>
