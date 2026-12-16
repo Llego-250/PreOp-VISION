@@ -1,0 +1,85 @@
+{
+  "version": "1.0.0",
+  "blenderVersion": "5.3.0",
+  "buildSeconds": 3.64,
+  "totalTriangles": 35608,
+  "rawGlbBytes": 1053940,
+  "anchors": {
+    "skinCenter": [
+      0,
+      0.0569,
+      0
+    ],
+    "appendixBase": [
+      -0.00362,
+      0.00097,
+      -0.00542
+    ],
+    "appendixTip": [
+      0.03981,
+      0.02923,
+      -0.01612
+    ],
+    "appendixCutPlane": [
+      0.00594,
+      0.00718,
+      -0.00777
+    ],
+    "appendixLengthM": 0.0529,
+    "mesoappendixClamp": [
+      0.00814,
+      0.00665,
+      0.00726
+    ],
+    "arteryLigation": [
+      0.01999,
+      0.00625,
+      0.02066
+    ],
+    "cecumCenter": [
+      -0.00599,
+      -0.01145,
+      0.01105
+    ],
+    "ileumCenter": [
+      -0.00907,
+      -0.01875,
+      -0.02105
+    ]
+  },
+  "wallLayers": [
+    "wall_skin",
+    "wall_camper_fat",
+    "wall_eo_aponeurosis",
+    "wall_io_ta_muscle",
+    "wall_peritoneum"
+  ],
+  "deepOrgans": [
+    "FMA14542_vermiform_appendix",
+    "FMA14546_mesoappendix_intact",
+    "FMA14811_appendicular_artery",
+    "FMA14810_ileocolic_artery",
+    "FMA14541_cecum_icj",
+    "FMA7208_terminal_ileum",
+    "FMA14545_ascending_colon",
+    "FMA14542_appendix_stump",
+    "FMA14542_appendix_excised",
+    "FMA14546_mesoappendix_proximal",
+    "FMA14546_mesoappendix_distal"
+  ],
+  "assetUri": "/models/appendectomy-field-v1.glb",
+  "compressedBytes": 599684,
+  "sha256": "sha256:543355aa8e68e0fb1d9546cd1c8507ea15c63d83f521230437fc12c2e04b057e",
+  "bounds": {
+    "min": [
+      -0.0875,
+      -0.0324,
+      -0.0775
+    ],
+    "max": [
+      0.0875,
+      0.0569,
+      0.1683
+    ]
+  }
+}

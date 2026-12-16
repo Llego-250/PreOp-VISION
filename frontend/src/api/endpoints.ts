@@ -14,6 +14,8 @@ import {
   LearningResourceSchema,
   ModelManifestSchema,
   RecommendationSchema,
+  SimulationBenchmarkResponseSchema,
+  SimulationRunSchema,
   StudyNoteSchema,
   StudyProfileSchema,
   StudyProfileSummarySchema,
@@ -162,4 +164,49 @@ export const meApi = {
     http.get('/users/me/study-time/', { schema: StudyTimeSchema, query: { range: 'week' } }),
   recommendations: () =>
     http.get('/users/me/recommendations/', { schema: z.array(RecommendationSchema) }),
+};
+
+// --- Surgical Simulation [SRS v2.1 SIM-007] -------------------------------------------
+export interface SimulationRunCreateInput {
+  procedureId: string;
+  configVersion: string;
+  caseSeverity: 'uncomplicated' | 'gangrenous' | 'perforated';
+  inputMode: 'mouse' | 'webcam';
+  durationSeconds: number;
+  completedSteps: number;
+  totalSteps: number;
+  stepsInOrder: boolean;
+  antibioticGiven: boolean;
+  estimatedBloodLossMl: number;
+  peakAtlsClass: 1 | 2 | 3 | 4;
+  finalSimulatedStatus: 'stable' | 'compensating' | 'shock' | 'critical';
+  scenarioOutcome: 'uncomplicated_completion' | 'complication_flag' | 'critical_event';
+  overallScore: number;
+  subscores: {
+    safety: number;
+    procedure: number;
+    efficiency: number;
+    dexterity: number;
+    outcome: number;
+  };
+  motionMetrics: Record<string, unknown>;
+  criticalErrors: Record<string, unknown>[];
+  vitalsSummary: Record<string, unknown>;
+}
+
+export const simulationApi = {
+  benchmarks: (procedureId = 'open-appendectomy') =>
+    http.get('/simulation/benchmarks/', {
+      schema: SimulationBenchmarkResponseSchema,
+      query: { procedureId },
+    }),
+  runs: (procedureId = 'open-appendectomy') =>
+    http.get('/users/me/simulation-runs/', {
+      schema: paginated(SimulationRunSchema),
+      query: { procedureId, pageSize: 20 },
+    }),
+  saveRun: (input: SimulationRunCreateInput) =>
+    http.post('/users/me/simulation-runs/', { body: input, schema: SimulationRunSchema }),
+  deleteRun: (runId: string) =>
+    http.delete(`/users/me/simulation-runs/${encodeURIComponent(runId)}/`),
 };

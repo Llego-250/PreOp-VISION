@@ -19,6 +19,7 @@ import styles from './AppShell.module.css';
 const NAV = [
   { to: paths.dashboard, key: 'dashboard', sections: ['/dashboard'] },
   { to: '/explorer', key: 'explorer', sections: ['/explorer', '/study/'] },
+  { to: paths.simulator, key: 'simulator', sections: ['/simulator'] },
   { to: '/library', key: 'library', sections: ['/library'] },
   { to: paths.learn, key: 'learn', sections: ['/learn'] },
   { to: paths.bookmarks, key: 'bookmarks', sections: ['/bookmarks'] },

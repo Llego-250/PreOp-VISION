@@ -1,12 +1,12 @@
 # PreOp Vision
 
-An educational 3D anatomy study workspace for healthcare students and clinicians using generic reference anatomy only (SRS v2.0). Educational use only — no surgical simulation, no scoring, and no patient data.
+An educational 3D anatomy study workspace and formative surgical training simulator (open appendectomy) for healthcare students and clinicians using generic reference anatomy only (SRS v2.0 + [SRS v2.1 Simulation Addendum](docs/SRS-v2.1-simulation-addendum.md)). Educational use only — no clinical decision support, no real patient survival predictions, and no patient data.
 
 ## Architecture
 
-- **[backend/](backend/README.md)** — Django 5.2 + Django REST Framework + SimpleJWT + PostgreSQL (7 modular apps: `common`, `accounts`, `governance`, `anatomy`, `assets`, `study`, `learning`).
+- **[backend/](backend/README.md)** — Django 5.2 + Django REST Framework + SimpleJWT + PostgreSQL (8 modular apps: `common`, `accounts`, `governance`, `anatomy`, `assets`, `study`, `learning`, `simulation`).
 - **[frontend/](frontend/README.md)** — React 19 + TypeScript + Vite + Three.js / React Three Fiber + Zustand + TanStack Query + Zod.
-- **3D reference asset** — `frontend/public/models/fullbody-ref-v3.2.glb` (37 mapped components, 15 visibility groups), referenced via manifest URI and served directly by Vite/CDN rather than streamed through Django workers.
+- **3D reference assets** — `frontend/public/models/fullbody-ref-v3.2.glb` (explorer anatomy) and `frontend/public/models/appendectomy-field-v1.glb` (remeshed BodyParts3D 4.0 appendix-region organs + 5-layer McBurney abdominal wall stack), served directly by Vite/CDN rather than streamed through Django workers.
 
 ## Running Backend + Frontend Together
 

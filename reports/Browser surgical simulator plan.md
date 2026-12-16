@@ -413,3 +413,19 @@ Before starting Phase 1 coding, close these 6 small local checks:
 4. Visually inspect the downloaded CC BY Sketchfab instruments & OR props (hinges, scale, quality).
 5. Check whether WebXR `generic-hand` GLBs have UVs (needed only if applying a glove fold normal map; solid nitrile `MeshPhysicalMaterial` works without UVs).
 6. Get brief supervisor sign-off on the SRS v2.1 Addendum (educational simulation scope) and, if possible, a 30-minute clinical sanity check of the wall layer thicknesses and step checklist.
+
+---
+
+## Phase 0 Local Verification Log (16 Dec 2026 — Target Laptop)
+
+**Hardware tested:** Intel Core i7-8665U (4C/8T), 14 GiB usable RAM, NVMe SSD (189 GiB free), **Intel UHD Graphics 620 (WhiskeyLake-U GT2)**, 1920×1080 display, built-in webcam.
+
+1. **Blender 5.3 headless glTF export fixed:** Created `frontend/scripts/run-blender.sh` (strips leaking `PYTHONPATH`/`PYTHONHOME`/`VIRTUAL_ENV`/`UV_PYTHON` env vars). Tested via `frontend/scripts/remesh-bp3d-appendix.py` + `frontend/scripts/prepare-appendix-spike.mjs` on local `asset-intake/bodyparts3d/isa_BP3D_4.0_obj_99.zip`: all 6 appendix-region organs (`FJ2565`, `FJ3397`, `FJ3410` [39 pieces → 1], `FJ2599`, `FJ2598`, `FJ2566`) remeshed to **100% watertight, single-piece, UV-unwrapped meshes (20,500 tris)** in ~4 s and compressed via `EXT_meshopt_compression` to **322.9 KB** (`frontend/public/models/appendix-region-spike.glb`).
+2. **Adaptive GPU presets shipped:** `frontend/src/features/viewer/gpuProfile.ts` auto-classified `ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 ...)` to `low` (`DPR 1.0`, `512` UV mask, `512` shadow map, `80` droplets, `15 Hz @ 320×240` Web Worker vision cadence) and caps `HumanBodyViewer.tsx` DPR safely.
+3. **Live UHD 620 + Real Webcam Stress Benchmark (`/dev/gpu-spike`, 4 s active UV cutting + dissolve + morph + 30-particle XPBD rope + blood droplets + 6 remeshed BP3D organs + real webcam Web Worker):**
+   - **Average FPS:** `59.9 FPS` | **Min FPS:** `42 FPS` | **P95 frame time:** `20.7 ms`
+   - **Draw calls:** `7` (budget: 45) | **Triangles:** `22,900` (budget: 120,000) | **Effective DPR:** `1.0`
+   - **Vision Worker:** `15 Hz`, `3.0–4.5 ms` pixel-processing frame time (note: full `@mediapipe/tasks-vision` neural hand-landmark inference will be ~15–30 ms/frame, still fitting inside the 66.7 ms 15 Hz worker budget)
+   - **JS Heap:** `102.1–110.4 MB` | **Geoms/Tex:** `10 / 2`
+   - **Verdict:** **GO** — both Phase 0 hardware and Blender tooling bottlenecks are cleared.
+

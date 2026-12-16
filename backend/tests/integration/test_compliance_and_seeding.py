@@ -32,23 +32,18 @@ def _collect_all_url_patterns(patterns, prefix: str = "") -> list[str]:
 
 @pytest.mark.unit
 def test_tc24_ac01_no_out_of_scope_routes_or_model_fields_exist():
-    """TC-24 / AC-01 / SRS §2.2: Confirm zero surgical simulation, scoring, DICOM, or patient features exist."""
+    """TC-24 / AC-01 / SRS v2.1 Addendum: Confirm zero patient data, DICOM, diagnosis, or survival prediction features exist."""
     forbidden_terms = (
-        "surgical_practice",
-        "rehearsal",
-        "simulation",
-        "simulate",
         "dicom",
         "patient",
         "mri",
         "ct_scan",
         "ultrasound",
         "diagnosis",
+        "prognosis",
+        "survival",
         "haptic",
-        "instrument",
         "cautery",
-        "suture",
-        "bleeding",
         "passing_score",
         "quiz_score",
     )
@@ -59,7 +54,16 @@ def test_tc24_ac01_no_out_of_scope_routes_or_model_fields_exist():
         for term in forbidden_terms:
             assert term not in lower_route, f"Forbidden out-of-scope route detected: {route}"
 
-    local_labels = {"common", "accounts", "governance", "anatomy", "assets", "study", "learning"}
+    local_labels = {
+        "common",
+        "accounts",
+        "governance",
+        "anatomy",
+        "assets",
+        "study",
+        "learning",
+        "simulation",
+    }
     for model in apps.get_models():
         if model._meta.app_label not in local_labels:
             continue

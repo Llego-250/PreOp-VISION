@@ -90,6 +90,13 @@ export const routes = [
               Component: (await import('@/features/explorer/ExplorerPage')).ExplorerPage,
             }),
           },
+          // SRS v2.1 SIM-001: lazy-loaded Open Appendectomy surgical simulator workspace.
+          {
+            path: '/simulator',
+            lazy: async () => ({
+              Component: (await import('@/features/simulator/SimulatorPage')).SimulatorPage,
+            }),
+          },
           {
             path: '/study/:profileId',
             lazy: async () => ({

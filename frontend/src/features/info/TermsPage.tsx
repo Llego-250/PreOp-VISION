@@ -13,6 +13,10 @@ export function TermsPage() {
         <h2 id="terms-use">{t('terms.useTitle')}</h2>
         <p>{ta('signUp.termsBody')}</p>
       </Card>
+      <Card as="section" padding="md" className={styles.section} aria-labelledby="terms-sim">
+        <h2 id="terms-sim">{t('terms.simulationTitle')}</h2>
+        <p>{t('terms.simulationBody')}</p>
+      </Card>
       <Card as="section" padding="md" className={styles.section} aria-labelledby="terms-privacy">
         <h2 id="terms-privacy">{t('terms.privacyTitle')}</h2>
         <p>{ta('signUp.privacyBody')}</p>

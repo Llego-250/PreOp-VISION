@@ -540,3 +540,53 @@ export const TermSchema = z.object({
   structureId: z.string(),
 });
 export type Term = z.infer<typeof TermSchema>;
+
+// --- Surgical Simulation [SRS v2.1 SIM-007] ----------------------------------------
+export const SimulationSubscoresSchema = z.object({
+  safety: z.number().min(0).max(100),
+  procedure: z.number().min(0).max(100),
+  efficiency: z.number().min(0).max(100),
+  dexterity: z.number().min(0).max(100),
+  outcome: z.number().min(0).max(100),
+});
+
+export const SimulationRunSchema = z.object({
+  id: z.string(),
+  procedureId: z.string(),
+  configVersion: z.string(),
+  caseSeverity: z.enum(['uncomplicated', 'gangrenous', 'perforated']),
+  inputMode: z.enum(['mouse', 'webcam']),
+  durationSeconds: z.number(),
+  completedSteps: z.number(),
+  totalSteps: z.number(),
+  stepsInOrder: z.boolean(),
+  antibioticGiven: z.boolean(),
+  estimatedBloodLossMl: z.number(),
+  peakAtlsClass: z.number(),
+  finalSimulatedStatus: z.enum(['stable', 'compensating', 'shock', 'critical']),
+  scenarioOutcome: z.enum(['uncomplicated_completion', 'complication_flag', 'critical_event']),
+  overallScore: z.number(),
+  subscores: SimulationSubscoresSchema,
+  motionMetrics: z.record(z.string(), z.unknown()),
+  criticalErrors: z.array(z.record(z.string(), z.unknown())),
+  vitalsSummary: z.record(z.string(), z.unknown()),
+  isReferenceRun: z.boolean(),
+  createdAt: z.string(),
+});
+export type SimulationRun = z.infer<typeof SimulationRunSchema>;
+
+export const SimulationBenchmarkResponseSchema = z.object({
+  procedureId: z.string(),
+  configVersion: z.string(),
+  referenceRunCount: z.number(),
+  benchmark: z.object({
+    source: z.string(),
+    overallScore: z.number(),
+    durationSeconds: z.number(),
+    pathLengthM: z.number(),
+    movementCount: z.number(),
+    maxBloodLossMl: z.number(),
+    criticalErrors: z.number(),
+  }),
+});
+export type SimulationBenchmarkResponse = z.infer<typeof SimulationBenchmarkResponseSchema>;

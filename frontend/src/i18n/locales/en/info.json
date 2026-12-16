@@ -56,9 +56,11 @@
     "title": "Terms & privacy",
     "lead": "What PreOp Vision is for, and what we keep about you.",
     "useTitle": "Educational-use terms",
+    "simulationTitle": "Surgical training simulator notice (SRS v2.1)",
+    "simulationBody": "The Open Appendectomy surgical simulator uses generic reference anatomy and a deterministic educational blood-loss vitals model (ATLS classes). Scores and simulated patient statuses are formative training metrics only. Nothing in this simulator predicts the outcome of any real patient or may be used for clinical decisions.",
     "privacyTitle": "Privacy notice",
-    "creditsTitle": "3D model credits",
-    "credits": "Anatomy model: Open Anatomy 3D (CC BY 4.0), adapted from BodyParts3D © The Database Center for Life Science (CC BY 4.0), HuBMAP Human Reference Atlas (CC BY 4.0) and MakeHuman (CC0). Modified for PreOp Vision.",
+    "creditsTitle": "3D model & clinical evidence credits",
+    "credits": "Explorer model: Open Anatomy 3D (CC BY 4.0), adapted from BodyParts3D © The Database Center for Life Science (CC BY 4.0), HuBMAP Human Reference Atlas (CC BY 4.0) and MakeHuman (CC0). Surgical simulator deep anatomy: BodyParts3D 4.0, © The Database Center for Life Science, licensed under CC Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/) — modified (remeshed, segmented, UV-unwrapped and meshopt-compressed for PreOp Vision). Gloved 3D hand rig: WebXR Input Profiles generic-hand (https://github.com/immersive-web/webxr-input-profiles), MIT License, Copyright (c) 2019 Amazon. Hand tracking: MediaPipe Hand Landmarker (Apache-2.0). Abdominal wall layers, surgical instruments, drapes and OR props: original procedural assets created for PreOp Vision. Clinical context rates cited from the WSES Jerusalem Guidelines 2020 update (Di Saverio et al., World J Emerg Surg 2020;15:27).",
     "titleLight": "Terms &",
     "titleStrong": "privacy"
   }

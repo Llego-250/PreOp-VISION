@@ -24,6 +24,7 @@ export const paths = {
   signIn: '/signin',
   signUp: '/signup',
   dashboard: '/dashboard',
+  simulator: '/simulator',
   library: (query?: string, filters: { system?: string } = {}) =>
     withQuery('/library', { q: query, system: filters.system }),
   learn: '/learn',

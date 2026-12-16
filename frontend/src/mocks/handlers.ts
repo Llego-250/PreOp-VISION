@@ -715,4 +715,101 @@ export const handlers = [
       db.recommendations.filter((r) => r.userId === user.id).map(({ userId: _u, ...rest }) => rest),
     );
   }),
+
+  // Surgical Simulation [SRS v2.1 SIM-007]
+  http.get(`${API}/simulation/benchmarks/`, ({ request }) => {
+    const user = currentUser(request);
+    if (!user) return unauthenticated();
+    const procedureId = new URL(request.url).searchParams.get('procedure_id') ?? 'open-appendectomy';
+    return json({
+      procedureId,
+      configVersion: '1.0.0',
+      referenceRunCount: 0,
+      benchmark: {
+        source: 'PreOp Vision seeded instructor reference profile (v1.0)',
+        overallScore: 90,
+        durationSeconds: 180,
+        pathLengthM: 2.4,
+        movementCount: 32,
+        maxBloodLossMl: 65,
+        criticalErrors: 0,
+      },
+    });
+  }),
+  http.get(`${API}/users/me/simulation-runs/`, ({ request }) => {
+    const user = currentUser(request);
+    if (!user) return unauthenticated();
+    return json(page(mockSimRuns.filter((r) => r.userId === user.id).map(({ userId: _u, ...r }) => r), request));
+  }),
+  http.post(`${API}/users/me/simulation-runs/`, async ({ request }) => {
+    const user = currentUser(request);
+    if (!user) return unauthenticated();
+    const body = (await request.json()) as Record<string, unknown>;
+    const record = {
+      id: newId('sim'),
+      userId: user.id,
+      procedureId: String(body.procedure_id ?? 'open-appendectomy'),
+      configVersion: String(body.config_version ?? '1.0.0'),
+      caseSeverity: String(body.case_severity ?? 'uncomplicated'),
+      inputMode: String(body.input_mode ?? 'mouse'),
+      durationSeconds: Number(body.duration_seconds ?? 0),
+      completedSteps: Number(body.completed_steps ?? 0),
+      totalSteps: Number(body.total_steps ?? 8),
+      stepsInOrder: Boolean(body.steps_in_order ?? true),
+      antibioticGiven: Boolean(body.antibiotic_given ?? true),
+      estimatedBloodLossMl: Number(body.estimated_blood_loss_ml ?? 0),
+      peakAtlsClass: Number(body.peak_atls_class ?? 1),
+      finalSimulatedStatus: String(body.final_simulated_status ?? 'stable'),
+      scenarioOutcome: String(body.scenario_outcome ?? 'uncomplicated_completion'),
+      overallScore: Number(body.overall_score ?? 0),
+      subscores: (body.subscores as Record<string, number>) ?? {
+        safety: 0,
+        procedure: 0,
+        efficiency: 0,
+        dexterity: 0,
+        outcome: 0,
+      },
+      motionMetrics: (body.motion_metrics as Record<string, unknown>) ?? {},
+      criticalErrors: (body.critical_errors as Record<string, unknown>[]) ?? [],
+      vitalsSummary: (body.vitals_summary as Record<string, unknown>) ?? {},
+      isReferenceRun: false,
+      createdAt: new Date().toISOString(),
+    };
+    mockSimRuns.unshift(record);
+    const { userId: _u, ...publicRecord } = record;
+    return json(publicRecord, 201);
+  }),
+  http.delete(`${API}/users/me/simulation-runs/:runId/`, ({ request, params }) => {
+    const user = currentUser(request);
+    if (!user) return unauthenticated();
+    const idx = mockSimRuns.findIndex((r) => r.id === String(params.runId) && r.userId === user.id);
+    if (idx === -1) return error(404, 'NOT_FOUND', 'Simulation run not found.');
+    mockSimRuns.splice(idx, 1);
+    return new HttpResponse(null, { status: 204 });
+  }),
 ];
+
+const mockSimRuns: Array<{
+  id: string;
+  userId: string;
+  procedureId: string;
+  configVersion: string;
+  caseSeverity: string;
+  inputMode: string;
+  durationSeconds: number;
+  completedSteps: number;
+  totalSteps: number;
+  stepsInOrder: boolean;
+  antibioticGiven: boolean;
+  estimatedBloodLossMl: number;
+  peakAtlsClass: number;
+  finalSimulatedStatus: string;
+  scenarioOutcome: string;
+  overallScore: number;
+  subscores: Record<string, number>;
+  motionMetrics: Record<string, unknown>;
+  criticalErrors: Record<string, unknown>[];
+  vitalsSummary: Record<string, unknown>;
+  isReferenceRun: boolean;
+  createdAt: string;
+}> = [];

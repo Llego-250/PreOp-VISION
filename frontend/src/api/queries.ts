@@ -1,5 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { anatomyApi, meApi, metaApi, modelApi, studyApi, type StructureFilters } from './endpoints';
+import {
+  anatomyApi,
+  meApi,
+  metaApi,
+  modelApi,
+  simulationApi,
+  studyApi,
+  type SimulationRunCreateInput,
+  type StructureFilters,
+} from './endpoints';
 import type { Bookmark, StudyNote, StudyProgress } from './schemas';
 
 /** Query-key factory: one place to reason about cache invalidation. */
@@ -23,6 +32,10 @@ export const qk = {
   activity: ['me', 'activity'] as const,
   studyTime: ['me', 'study-time'] as const,
   recommendations: ['me', 'recommendations'] as const,
+  simulationBenchmarks: (procedureId = 'open-appendectomy') =>
+    ['simulation', 'benchmarks', procedureId] as const,
+  simulationRuns: (procedureId = 'open-appendectomy') =>
+    ['me', 'simulation-runs', procedureId] as const,
 };
 
 const STATIC = 10 * 60_000; // published content changes only through a new version
@@ -191,5 +204,26 @@ export function useClearActivity() {
   return useMutation({
     mutationFn: meApi.clearActivity,
     onSettled: () => qc.invalidateQueries({ queryKey: qk.activity }),
+  });
+}
+
+export const useSimulationBenchmarks = (procedureId = 'open-appendectomy') =>
+  useQuery({
+    queryKey: qk.simulationBenchmarks(procedureId),
+    queryFn: () => simulationApi.benchmarks(procedureId),
+    staleTime: STATIC,
+  });
+
+export const useSimulationRuns = (procedureId = 'open-appendectomy') =>
+  useQuery({
+    queryKey: qk.simulationRuns(procedureId),
+    queryFn: () => simulationApi.runs(procedureId),
+  });
+
+export function useSaveSimulationRun(procedureId = 'open-appendectomy') {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SimulationRunCreateInput) => simulationApi.saveRun(input),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.simulationRuns(procedureId) }),
   });
 }

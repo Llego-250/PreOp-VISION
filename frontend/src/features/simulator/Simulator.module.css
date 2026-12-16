@@ -1,0 +1,951 @@
+/*
+ * PreOp Vision Open Appendectomy Simulator — built strictly on tokens.css
+ * (warm off-white neumorphic ground, clinical crimson brand accent, deep maroon emphasis card)
+ * to mirror Explorer.module.css and Viewer.module.css.
+ */
+
+.workspace {
+  display: grid;
+  gap: var(--pv-space-5);
+  padding-top: var(--pv-space-2);
+  padding-bottom: var(--pv-space-6);
+  align-items: start;
+  grid-template-columns: 300px minmax(0, 1fr) 310px;
+  grid-template-areas:
+    'notch notch notch'
+    'steps stage monitor';
+}
+
+.notchArea {
+  grid-area: notch;
+}
+
+.stepsArea {
+  grid-area: steps;
+  min-width: 0;
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+  position: sticky;
+  top: calc(var(--pv-topbar-h) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-4);
+}
+
+.stageArea {
+  grid-area: stage;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-3);
+  padding: var(--pv-space-3);
+}
+
+.monitorArea {
+  grid-area: monitor;
+  min-width: 0;
+  max-height: calc(100dvh - 180px);
+  overflow-y: auto;
+  position: sticky;
+  top: calc(var(--pv-topbar-h) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-4);
+}
+
+@media (max-width: 1279px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-areas:
+      'notch notch'
+      'stage monitor'
+      'steps steps';
+  }
+  .stepsArea,
+  .monitorArea {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'notch'
+      'stage'
+      'steps'
+      'monitor';
+  }
+}
+
+/* ---------- Top Status Notch (mirrors Explorer StatusNotch.tsx) ---------- */
+.notch {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-space-3);
+  min-height: 46px;
+  padding: 6px 10px 6px 16px;
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-sm);
+  font-size: var(--pv-text-sm);
+  flex-wrap: wrap;
+}
+
+.notchDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dotReady {
+  background: var(--pv-ok);
+  box-shadow: 0 0 0 3px rgba(46, 139, 87, 0.18);
+}
+
+.dotActive {
+  background: var(--pv-brand);
+  box-shadow: 0 0 0 3px rgba(201, 48, 47, 0.2);
+}
+
+.dotAlert {
+  background: var(--pv-danger);
+  box-shadow: 0 0 0 4px rgba(201, 48, 47, 0.3);
+  animation: pulseDot 1s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.notchState {
+  font-weight: 600;
+  color: var(--pv-ink);
+  white-space: nowrap;
+}
+
+.notchName {
+  font-weight: 700;
+  color: var(--pv-brand-text);
+  white-space: nowrap;
+}
+
+.notchMeta {
+  color: var(--pv-ink-2);
+  font-size: var(--pv-text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.notchActions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pv-space-2);
+}
+
+/* ---------- Left Checklist Rail ---------- */
+.panelHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-2);
+}
+
+.panelTitle {
+  font-size: var(--pv-text-base);
+  font-weight: 700;
+  color: var(--pv-ink);
+  margin: 0;
+}
+
+.activeStepCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-2);
+}
+
+.activeStepTitle {
+  font-size: var(--pv-text-md);
+  font-weight: 700;
+  color: var(--pv-ink);
+  margin: 0;
+}
+
+.activeStepHint {
+  font-size: var(--pv-text-xs);
+  color: var(--pv-ink-2);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.clinicalTip {
+  margin: 0;
+  font-size: var(--pv-text-xs);
+  line-height: 1.45;
+  color: var(--pv-brand-text);
+  background: var(--pv-brand-tint);
+  padding: var(--pv-space-2) var(--pv-space-3);
+  border-radius: var(--pv-radius-sm);
+}
+
+.stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stepItem {
+  display: flex;
+  align-items: center;
+  gap: var(--pv-space-2);
+  padding: 7px 10px;
+  border-radius: var(--pv-radius-sm);
+  font-size: var(--pv-text-sm);
+  color: var(--pv-ink-2);
+  border: 1px solid transparent;
+  transition: background var(--pv-dur-fast) var(--pv-ease);
+}
+
+.stepActive {
+  background: var(--pv-surface-raised);
+  border-color: var(--pv-brand-soft);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink);
+  font-weight: 600;
+}
+
+.stepDone {
+  color: var(--pv-ok);
+  background: rgba(46, 139, 87, 0.08);
+}
+
+.stepNum {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pv-surface-sunken);
+  box-shadow: var(--pv-shadow-inset-sm);
+  color: var(--pv-ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.stepActive .stepNum {
+  background: var(--pv-brand);
+  box-shadow: none;
+  color: var(--pv-ink-inverse);
+}
+
+.stepDone .stepNum {
+  background: var(--pv-ok);
+  box-shadow: none;
+  color: var(--pv-ink-inverse);
+}
+
+/* ---------- Center 3D Stage (mirrors Viewer.module.css) ---------- */
+.stageFrame {
+  position: relative;
+  height: clamp(420px, calc(100dvh - 320px), 660px);
+  border-radius: var(--pv-radius-lg);
+  background: radial-gradient(ellipse at 50% 35%, #f6f1f2 0%, var(--pv-surface-sunken) 75%);
+  box-shadow: var(--pv-shadow-inset);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.stageCanvas {
+  position: absolute;
+  inset: 0;
+}
+
+.stageCanvas canvas {
+  touch-action: none;
+}
+
+.stageOverlayTop {
+  position: absolute;
+  z-index: 6;
+  top: var(--pv-space-3);
+  left: var(--pv-space-3);
+  right: var(--pv-space-3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--pv-space-2);
+  pointer-events: none;
+  flex-wrap: wrap;
+}
+
+.stagePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--pv-radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-sm);
+  font-size: var(--pv-text-xs);
+  color: var(--pv-ink-2);
+  pointer-events: auto;
+}
+
+.stagePill strong {
+  color: var(--pv-ink);
+}
+
+.stageAlertPill {
+  background: var(--pv-brand);
+  border-color: var(--pv-brand);
+  color: var(--pv-ink-inverse);
+  font-weight: 600;
+  box-shadow: var(--pv-shadow-brand);
+}
+
+.stageHintBottom {
+  position: absolute;
+  z-index: 4;
+  left: var(--pv-space-4);
+  bottom: var(--pv-space-3);
+  font-size: var(--pv-text-xs);
+  color: var(--pv-ink-3);
+  background: rgba(242, 237, 238, 0.85);
+  padding: 3px 8px;
+  border-radius: var(--pv-radius-xs);
+  pointer-events: none;
+}
+
+.webglFallback {
+  padding: var(--pv-space-8);
+  color: var(--pv-ink-2);
+  font-size: var(--pv-text-sm);
+  text-align: center;
+}
+
+/* ---------- Surgical Instrument Tray (soft-neumorphic chips) ---------- */
+.instrumentTray {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--pv-space-2);
+  padding: var(--pv-space-2);
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-sunken);
+  box-shadow: var(--pv-shadow-inset-sm);
+}
+
+@media (max-width: 1120px) {
+  .instrumentTray {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.toolBtn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink-2);
+  font-size: var(--pv-text-xs);
+  font-weight: 500;
+  transition:
+    transform var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease),
+    background var(--pv-dur-fast) var(--pv-ease),
+    color var(--pv-dur-fast) var(--pv-ease);
+}
+
+.toolBtn:hover {
+  color: var(--pv-ink);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.toolBtnActive {
+  background: var(--pv-brand);
+  border-color: var(--pv-brand);
+  box-shadow: var(--pv-shadow-brand);
+  color: var(--pv-ink-inverse);
+  font-weight: 700;
+}
+
+.toolBtnActive:hover {
+  color: var(--pv-ink-inverse);
+  background: var(--pv-brand-hover);
+}
+
+.toolBtnRecommended::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pv-ok);
+}
+
+.toolBtnActive.toolBtnRecommended::after {
+  background: #ffffff;
+}
+
+.hotkey {
+  font-size: 10px;
+  font-family: var(--pv-font-mono);
+  opacity: 0.75;
+}
+
+/* ---------- Right Bedside Vitals Panel (Deep Maroon Emphasis Card + Soft Event Log) ---------- */
+.monitorDarkCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-3);
+}
+
+.monitorHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--pv-dark-ink-2);
+}
+
+.monitorTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pv-coral);
+}
+
+.clock {
+  font-family: var(--pv-font-mono);
+  color: var(--pv-ink-inverse);
+  font-size: var(--pv-text-sm);
+}
+
+.statusChip {
+  padding: 6px 10px;
+  border-radius: var(--pv-radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.statusStable {
+  background: rgba(46, 139, 87, 0.24);
+  border: 1px solid rgba(110, 231, 183, 0.45);
+  color: #a7f3d0;
+}
+
+.statusCompensating {
+  background: rgba(183, 137, 27, 0.28);
+  border: 1px solid rgba(252, 211, 77, 0.5);
+  color: #fde68a;
+}
+
+.statusShock {
+  background: rgba(234, 88, 12, 0.3);
+  border: 1px solid rgba(253, 186, 116, 0.55);
+  color: #fed7aa;
+}
+
+.statusCritical {
+  background: rgba(201, 48, 47, 0.36);
+  border: 1px solid rgba(240, 100, 106, 0.75);
+  color: #fecaca;
+}
+
+.vitalsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pv-space-2);
+}
+
+.vitalCell {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: var(--pv-radius-sm);
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vitalHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: var(--pv-dark-ink-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.vitalValue {
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--pv-ink-inverse);
+}
+
+.vitalSub {
+  font-size: 10px;
+  color: var(--pv-dark-ink-2);
+}
+
+.sparkline {
+  width: 100%;
+  height: 22px;
+  margin-top: 2px;
+}
+
+.bleedList {
+  margin: 4px 0;
+  padding-left: 16px;
+  list-style: disc;
+}
+
+.eventLogWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-2);
+}
+
+.sectionSubhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--pv-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pv-ink-2);
+}
+
+.eventList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: var(--pv-text-xs);
+}
+
+.eventList li {
+  display: flex;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--pv-radius-xs);
+  background: var(--pv-surface-raised);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink);
+  line-height: 1.4;
+}
+
+.eventEmpty {
+  color: var(--pv-ink-3) !important;
+  font-style: italic;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.logTime {
+  font-family: var(--pv-font-mono);
+  color: var(--pv-ink-3);
+  flex-shrink: 0;
+}
+
+.log_step {
+  border-left: 3px solid var(--pv-brand);
+}
+.log_warning {
+  border-left: 3px solid var(--pv-warn);
+}
+.log_error {
+  border-left: 3px solid var(--pv-danger);
+  background: var(--pv-brand-tint) !important;
+  color: var(--pv-brand-text) !important;
+}
+.log_vitals {
+  border-left: 3px solid var(--pv-ok);
+}
+
+/* ---------- Briefing & Debrief Modals (Warm Neumorphic Surface + Maroon Scrim) ---------- */
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(42, 14, 17, 0.36);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--pv-space-4);
+  overflow-y: auto;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 780px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: var(--pv-surface);
+  border: 1px solid var(--pv-border-light);
+  border-radius: var(--pv-radius-xl);
+  box-shadow: var(--pv-shadow-dark);
+  padding: var(--pv-space-6);
+  color: var(--pv-ink);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-5);
+}
+
+.modalFieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-2);
+}
+
+.fieldLabel {
+  font-size: var(--pv-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pv-ink-2);
+}
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pv-space-3);
+}
+
+@media (max-width: 720px) {
+  .optionGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.debriefHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--pv-space-4);
+  flex-wrap: wrap;
+}
+
+.scoreCard {
+  padding: 10px 18px;
+  border-radius: var(--pv-radius-md);
+  background: linear-gradient(155deg, var(--pv-dark) 0%, var(--pv-dark-2) 100%);
+  color: var(--pv-ink-inverse);
+  box-shadow: var(--pv-shadow-dark);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.scoreNumber {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.scoreDenom {
+  font-size: var(--pv-text-xs);
+  color: var(--pv-dark-ink-2);
+  margin-left: 3px;
+}
+
+.debriefSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-3);
+}
+
+.debriefSection h3 {
+  font-size: var(--pv-text-base);
+  font-weight: 700;
+  color: var(--pv-ink);
+  margin: 0;
+}
+
+.outcomeBanner {
+  display: flex;
+  gap: var(--pv-space-3);
+  align-items: flex-start;
+  padding: var(--pv-space-3) var(--pv-space-4);
+  border-radius: var(--pv-radius-md);
+  font-size: var(--pv-text-sm);
+}
+
+.outcomeBanner p {
+  margin-top: 2px;
+  font-size: var(--pv-text-xs);
+  opacity: 0.9;
+}
+
+.outcomeGood {
+  background: rgba(46, 139, 87, 0.12);
+  border: 1px solid rgba(46, 139, 87, 0.35);
+  color: #1f643e;
+}
+
+.outcomeWarn {
+  background: rgba(183, 137, 27, 0.14);
+  border: 1px solid rgba(183, 137, 27, 0.4);
+  color: #7a5808;
+}
+
+.outcomeBad {
+  background: var(--pv-brand-tint);
+  border: 1px solid rgba(201, 48, 47, 0.4);
+  color: var(--pv-brand-text);
+}
+
+.debriefKpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pv-space-3);
+}
+
+@media (max-width: 640px) {
+  .debriefKpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kpiBox {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--pv-text-xs);
+}
+
+.kpiBox span {
+  color: var(--pv-ink-3);
+}
+
+.kpiBox strong {
+  color: var(--pv-ink);
+  font-size: var(--pv-text-sm);
+}
+
+.flagList {
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--pv-brand-text);
+  font-size: var(--pv-text-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subNote {
+  font-size: var(--pv-text-xs);
+  color: var(--pv-ink-2);
+}
+
+.subscoreGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-space-3) var(--pv-space-5);
+}
+
+@media (max-width: 640px) {
+  .subscoreGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.subscoreItem {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.subscoreRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--pv-text-xs);
+  color: var(--pv-ink-2);
+}
+
+.subscoreRow strong {
+  color: var(--pv-ink);
+}
+
+.motionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pv-space-2);
+  padding-top: var(--pv-space-1);
+}
+
+.errorListBox {
+  background: var(--pv-brand-tint);
+  border: 1px solid var(--pv-brand-soft);
+  border-radius: var(--pv-radius-md);
+  padding: var(--pv-space-3) var(--pv-space-4);
+  font-size: var(--pv-text-xs);
+}
+
+.errorListBox h4 {
+  color: var(--pv-brand-text);
+  margin-bottom: 6px;
+}
+
+.errorListBox ul {
+  padding-left: 18px;
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.errorListBox p {
+  margin-top: 2px;
+  color: var(--pv-ink-2);
+}
+
+.cleanErrors {
+  color: var(--pv-ok);
+  font-size: var(--pv-text-xs);
+  font-weight: 600;
+}
+
+.evidenceHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pv-brand-text);
+}
+
+.evidenceList {
+  padding-left: 18px;
+  list-style: disc;
+  font-size: var(--pv-text-xs);
+  color: var(--pv-ink-2);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.citation {
+  font-size: 11px;
+  color: var(--pv-ink-3);
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--pv-text-xs);
+}
+
+.historyList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--pv-radius-xs);
+  background: var(--pv-surface-raised);
+  box-shadow: var(--pv-shadow-raised-xs);
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--pv-space-3);
+  flex-wrap: wrap;
+}
+
+.saveError {
+  color: var(--pv-brand-text);
+  font-size: var(--pv-text-xs);
+  font-weight: 600;
+}
+
+/* ---------- Live Webcam MediaPipe Hand Skeleton PiP ---------- */
+.webcamPip {
+  position: absolute;
+  z-index: 8;
+  right: var(--pv-space-3);
+  bottom: var(--pv-space-3);
+  width: 168px;
+  height: 126px;
+  border-radius: var(--pv-radius-md);
+  overflow: hidden;
+  background: var(--pv-dark);
+  border: 2px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-dark);
+}
+
+.webcamVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.88;
+}
+
+.webcamOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.webcamBadge {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 6px;
+  border-radius: var(--pv-radius-xs);
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.webcamIdle {
+  background: rgba(42, 14, 17, 0.82);
+  color: var(--pv-dark-ink-2);
+}
+
+.webcamOpen {
+  background: rgba(46, 139, 87, 0.9);
+  color: #ffffff;
+}
+
+.webcamPinch {
+  background: var(--pv-brand);
+  color: #ffffff;
+}
