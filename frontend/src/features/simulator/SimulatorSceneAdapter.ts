@@ -29,6 +29,7 @@ import {
   type CaseSeverity,
   type InstrumentId,
 } from './procedureConfig';
+import type { ProcedureEvent, SurgicalTarget } from './procedureRules';
 import { MotionTracker } from './scoringEngine';
 import { AtlsVitalsEngine } from './vitalsEngine';
 import { createOperatingRoomProps, createSurgicalToolRig, type ActiveToolRig } from './instruments';
@@ -764,7 +765,8 @@ export class SimulatorSceneAdapter {
     });
 
     const store = useSimulatorStore.getState();
-    const fallbackY = store.openedWallLayers >= 5 ? 0.018 : 0.056 - store.openedWallLayers * 0.005;
+    const proc = store.procedure;
+    const fallbackY = proc.openedWallLayers >= 5 ? 0.018 : 0.056 - proc.openedWallLayers * 0.005;
 
     if (surfaceHit) {
       this.toolTargetPos.set(surfaceHit.point.x, surfaceHit.point.y + 0.002, surfaceHit.point.z);
@@ -799,27 +801,65 @@ export class SimulatorSceneAdapter {
     this.lastWebcamPinching = frame.pinching;
   }
 
-  private tryProximityOrganAction(pt: Vector3): void {
+  private targetForMesh(meshName: string): SurgicalTarget | null {
+    const wallLayer = this.wallLayers.find((w) => w.name === meshName);
+    if (wallLayer) return { kind: 'wall', layerIndex: wallLayer.layerIndex };
+    if (meshName === 'FMA14541_cecum_icj') return { kind: 'organ', organ: 'cecum' };
+    if (meshName === 'FMA7208_terminal_ileum') return { kind: 'organ', organ: 'terminal_ileum' };
+    if (meshName === 'FMA14811_appendicular_artery') {
+      return { kind: 'organ', organ: 'appendicular_artery' };
+    }
+    if (meshName === 'FMA14546_mesoappendix_intact') {
+      return { kind: 'organ', organ: 'mesoappendix' };
+    }
+    if (meshName === 'FMA14542_vermiform_appendix') {
+      return { kind: 'organ', organ: 'appendix' };
+    }
+    return null;
+  }
+
+  private tryProximityOrganAction(pt: Vector3): boolean {
     const store = useSimulatorStore.getState();
+    const proc = store.procedure;
     const tool = store.activeTool;
     const near = (anchor: [number, number, number], radius: number) =>
       Math.hypot(pt.x - anchor[0], pt.z - anchor[2]) <= radius;
 
-    if (tool === 'retractor' && store.openedWallLayers >= 2 && near([0, 0, 0], 0.075)) {
-      this.performStepAction('retract_wound');
+    let target: SurgicalTarget | null = null;
+    if (tool === 'retractor' && near([0, 0, 0], 0.075)) {
+      target = { kind: 'wound' };
     } else if (tool === 'forceps' && near(APPENDECTOMY_ANCHORS.anchors.appendixTip, 0.045)) {
-      this.performStepAction('deliver_appendix');
+      target = { kind: 'organ', organ: 'appendix' };
+    } else if (tool === 'clamp' && proc.arteryBleeding) {
+      target = { kind: 'organ', organ: 'appendicular_artery' };
     } else if (tool === 'clamp' && near(APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp, 0.04)) {
-      this.clampMesoappendix();
-    } else if (tool === 'clamp' && store.arteryBleeding) {
-      this.clampArtery();
+      target = { kind: 'organ', organ: 'mesoappendix' };
     } else if (tool === 'ligature' && near(APPENDECTOMY_ANCHORS.anchors.arteryLigation, 0.045)) {
-      this.performStepAction('ligate_artery');
+      target = { kind: 'organ', organ: 'appendicular_artery' };
     } else if (tool === 'ligature' && near(APPENDECTOMY_ANCHORS.anchors.appendixCutPlane, 0.045)) {
-      this.ligateAppendixBase();
-    } else if (tool === 'needle_holder' && store.appendixExcised && near([0, 0, 0], 0.075)) {
-      this.performStepAction('close_layers');
+      target = { kind: 'organ', organ: 'appendix' };
+    } else if (
+      (tool === 'scissors' || tool === 'scalpel') &&
+      proc.mesoappendixClamped &&
+      !proc.mesoappendixDivided &&
+      near(APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp, 0.04)
+    ) {
+      target = { kind: 'organ', organ: 'mesoappendix' };
+    } else if (
+      (tool === 'scissors' || tool === 'scalpel') &&
+      proc.baseLigated &&
+      !proc.appendixExcised &&
+      near(APPENDECTOMY_ANCHORS.anchors.appendixCutPlane, 0.045)
+    ) {
+      target = { kind: 'organ', organ: 'appendix' };
+    } else if (tool === 'needle_holder' && proc.appendixExcised && near([0, 0, 0], 0.075)) {
+      target = { kind: 'wound' };
     }
+
+    if (!target) return false;
+    const events = store.dispatchInteraction({ tool, target });
+    this.renderProcedureEvents(events, pt);
+    return events.length > 0;
   }
 
   private emitDroplets(origin: Vector3, count: number, upwardBoost = 0.045): void {
@@ -930,387 +970,182 @@ export class SimulatorSceneAdapter {
 
     this.setPointerTarget(worldPt, true);
 
-    if (tool === 'gauze') {
-      const topLayer = this.wallLayers[Math.min(store.openedWallLayers, this.wallLayers.length - 1)];
-      if (topLayer && uv) this.stampWallLayer(topLayer, uv.x, uv.y, worldPt, 'blot');
-      else this.woundBloodPoolLevel = Math.max(0, this.woundBloodPoolLevel - 0.18);
-      const damped = this.vitals.applyGauzePressure();
-      if (damped > 0) {
-        store.appendLog(
-          'vitals',
-          'Surgical gauze pressure applied — pooled blood blotted and active oozing halved.',
-        );
+    const target = this.targetForMesh(meshName);
+    if (!target) {
+      if (tool === 'gauze') {
+        const events = store.dispatchInteraction({ tool: 'gauze', target: { kind: 'wound' } });
+        this.renderProcedureEvents(events, worldPt, uv);
       }
       return;
     }
 
-    const wallLayer = this.wallLayers.find((w) => w.name === meshName);
-    if (wallLayer) {
-      if (tool === 'needle_holder' && store.appendixExcised) {
-        this.performStepAction('close_layers');
-        return;
-      }
-
-      if (tool === 'retractor' && store.openedWallLayers >= 2) {
-        this.performStepAction('retract_wound');
-        return;
-      }
-
-      if (tool === 'scalpel' || tool === 'scissors') {
-        if (wallLayer.layerIndex === 0 && tool !== 'scalpel') {
-          store.recordError({
-            code: 'wrong_instrument',
-            severity: 'warning',
-            title: 'Wrong instrument for skin incision',
-            whyItMatters: 'Use the #10 Scalpel for a clean skin incision at McBurney’s point.',
-            penaltyPoints: 5,
-          });
-          return;
-        }
-        if (uv) {
-          if (wallLayer.layerIndex === 0) {
-            const distFromLine = Math.abs((uv.x - 0.5) * 0.62 + (1 - uv.y - 0.5) * -0.78);
-            if (distFromLine > 0.22) {
-              store.recordError({
-                code: 'off_target_incision',
-                severity: 'warning',
-                title: 'Incision drifted outside McBurney’s zone',
-                whyItMatters:
-                  'Stay aligned along the oblique McBurney line to access the right iliac fossa directly.',
-                penaltyPoints: 6,
-              });
-            }
-          }
-          this.stampWallLayer(wallLayer, uv.x, uv.y, worldPt, 'cut');
-          if (wallLayer.cutProgress >= 0.48) {
-            this.openWallLayerCleanly(wallLayer.layerIndex);
-            store.setWallLayerOpened(wallLayer.layerIndex + 1);
-            if (wallLayer.layerIndex === 0) {
-              store.completeStep('skin_incision');
-            } else if (wallLayer.layerIndex >= 4) {
-              store.completeStep('open_wall_layers');
-            }
-          }
-        }
-        return;
-      }
-
-      if (tool === 'forceps' && wallLayer.layerIndex === 4 && store.openedWallLayers < 5) {
-        this.openWallLayerCleanly(4);
-        store.setWallLayerOpened(5);
-        store.completeStep(
-          'open_wall_layers',
-          'Peritoneum lifted with forceps and opened safely — appendix field exposed.',
-        );
-        return;
-      }
-
-      if (
-        store.openedWallLayers >= 4 &&
-        (tool === 'forceps' || tool === 'clamp' || tool === 'ligature')
-      ) {
-        this.tryProximityOrganAction(worldPt);
-      }
-      return;
+    // Ergonomic assist when working inside the open cavity near an anatomical landmark
+    if (
+      target.kind === 'wall' &&
+      store.procedure.openedWallLayers >= 5 &&
+      (tool === 'forceps' || tool === 'clamp' || tool === 'ligature')
+    ) {
+      if (this.tryProximityOrganAction(worldPt)) return;
     }
 
-    if (meshName === 'FMA14541_cecum_icj' && (tool === 'scalpel' || tool === 'scissors')) {
-      this.vitals.addBleed('cecal_injury', 'Cecal serosal tear', 30);
-      this.emitDroplets(worldPt, 12, 0.05);
-      store.recordError({
-        code: 'cecal_injury',
-        severity: 'critical',
-        title: 'Iatrogenic cecal wall injury',
-        whyItMatters:
-          'Bowel wall injury increases contamination, abscess, and leak risk; requires immediate inspection & repair.',
-        penaltyPoints: 22,
-      });
-      return;
-    }
-
-    if (meshName === 'FMA7208_terminal_ileum' && (tool === 'scalpel' || tool === 'scissors')) {
-      this.vitals.addBleed('ileal_injury', 'Terminal ileal injury', 25);
-      this.emitDroplets(worldPt, 10, 0.05);
-      store.recordError({
-        code: 'ileal_injury',
-        severity: 'critical',
-        title: 'Iatrogenic terminal ileum injury',
-        whyItMatters: 'Small-bowel injury risks enteric contamination and post-operative sepsis.',
-        penaltyPoints: 22,
-      });
-      return;
-    }
-
-    if (meshName === 'FMA14811_appendicular_artery') {
-      if ((tool === 'scalpel' || tool === 'scissors') && !store.arteryLigated && !store.arteryClamped) {
-        this.triggerArterialBleed();
-        return;
-      }
-      if (tool === 'clamp') {
-        this.clampArtery();
-        return;
-      }
-      if (tool === 'ligature') {
-        this.performStepAction('ligate_artery');
-        return;
-      }
-    }
-
-    if (meshName === 'FMA14546_mesoappendix_intact') {
-      if (tool === 'clamp') {
-        this.clampMesoappendix();
-        return;
-      }
-      if (tool === 'scissors' || tool === 'scalpel') {
-        this.divideMesoappendix();
-        return;
-      }
-    }
-
-    if (meshName === 'FMA14542_vermiform_appendix') {
-      if (tool === 'forceps' && !store.appendixDelivered) {
-        this.performStepAction('deliver_appendix');
-        return;
-      }
-      if (tool === 'ligature') {
-        this.ligateAppendixBase();
-        return;
-      }
-      if (tool === 'scalpel' || tool === 'scissors') {
-        this.exciseAppendix();
-      }
-    }
+    const events = store.dispatchInteraction({ tool, target, uv });
+    this.renderProcedureEvents(events, worldPt, uv);
   }
 
-  triggerArterialBleed(): void {
-    const store = useSimulatorStore.getState();
-    store.setAnatomicalFlag('arteryBleeding', true);
-    this.vitals.addBleed('appendicular_artery', 'Appendicular artery (unligated)', 180);
-    this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.arteryLigation), 22, 0.095);
-    store.recordError({
-      code: 'unligated_artery_cut',
-      severity: 'critical',
-      title: 'Appendicular artery divided before ligation',
-      whyItMatters:
-        'Active pulsing arterial haemorrhage (~180 mL/min simulated). Apply Kelly Clamp (4) or Suture Ligature (6) immediately!',
-      penaltyPoints: 30,
-    });
-  }
-
-  private clampArtery(): void {
-    const store = useSimulatorStore.getState();
-    store.setAnatomicalFlag('arteryClamped', true);
-    store.setAnatomicalFlag('arteryBleeding', false);
-    const stopped = this.vitals.stopBleed('appendicular_artery');
-    this.arteryLigatureGroup.visible = true;
-    store.appendLog(
-      'vitals',
-      stopped
-        ? 'Kelly Haemostat applied to appendicular artery — arterial jet controlled! Secure with silk ligature.'
-        : 'Appendicular artery clamped — ready for silk ligature.',
-    );
-  }
-
-  private clampMesoappendix(): void {
-    const store = useSimulatorStore.getState();
-    store.setAnatomicalFlag('mesoappendixClamped', true);
-    this.vitals.stopBleed('mesoappendix');
-    this.mesoClampGroup.visible = true;
-    store.appendLog(
-      'step',
-      'Kelly Haemostat locked across mesoappendix — safe to divide with Metzenbaum Scissors.',
-    );
-  }
-
-  private divideMesoappendix(): void {
-    const store = useSimulatorStore.getState();
-    if (!store.mesoappendixClamped) {
-      this.vitals.addBleed('mesoappendix', 'Unclamped mesoappendix ooze', 45);
-      this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp), 14, 0.05);
-      store.recordError({
-        code: 'unclamped_mesoappendix_cut',
-        severity: 'critical',
-        title: 'Mesoappendix divided before clamping',
-        whyItMatters: 'Dividing unclamped mesentery causes brisk oozing; clamp the mesoappendix first.',
-        penaltyPoints: 18,
-      });
-    }
-    this.setMeshVisible('FMA14546_mesoappendix_intact', false);
-    this.setMeshVisible('FMA14546_mesoappendix_proximal', true);
-    this.setMeshVisible('FMA14546_mesoappendix_distal', true);
-    const prox = this.deepMeshes.get('FMA14546_mesoappendix_proximal');
-    const dist = this.deepMeshes.get('FMA14546_mesoappendix_distal');
-    if (prox) prox.position.set(-0.004, 0, -0.003);
-    if (dist) dist.position.set(0.005, 0.002, 0.004);
-    store.setAnatomicalFlag('mesoappendixDivided', true);
-    store.completeStep('clamp_divide_mesoappendix', 'Mesoappendix divided cleanly.');
-  }
-
-  private ligateAppendixBase(): void {
-    const store = useSimulatorStore.getState();
-    store.setAnatomicalFlag('baseLigated', true);
-    this.baseLigatureGroup.visible = true;
-    store.appendLog(
-      'step',
-      'Simple silk ligature secured at appendix base (WSES 2020 Statement 4.11) — ready to excise.',
-    );
-  }
-
-  private exciseAppendix(): void {
-    const store = useSimulatorStore.getState();
-    if (!store.baseLigated) {
-      store.recordError({
-        code: 'missed_stump_ligation',
-        severity: 'critical',
-        title: 'Appendix base divided before ligation',
-        whyItMatters:
-          'Unligated appendiceal stump risks enteric leak and abscess (WSES 2020 Statement 4.11).',
-        penaltyPoints: 25,
-      });
-    }
-    this.setMeshVisible('FMA14542_vermiform_appendix', false);
-    this.ropeMesh.visible = false;
-    this.mesoClampGroup.visible = false;
-    this.setMeshVisible('FMA14542_appendix_stump', true);
-    this.setMeshVisible('FMA14542_appendix_excised', true);
-    this.excisedLiftProgress = 0.01;
-    this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.appendixCutPlane), 8, 0.04);
-    store.setAnatomicalFlag('appendixExcised', true);
-    store.completeStep(
-      'ligate_excise_base',
-      'Appendix excised — stump capped and specimen transferred to kidney basin on Mayo stand.',
-    );
-  }
-
-  performStepAction(stepId: string): void {
+  performStepAction(): void {
     const store = useSimulatorStore.getState();
     if (store.phase !== 'active') return;
+    const events = store.assistCurrentStep();
+    this.renderProcedureEvents(events, this.toolWorldPos);
+  }
 
-    if (stepId === 'skin_incision') {
-      this.openWallLayerCleanly(0);
-      store.setWallLayerOpened(1);
-      store.completeStep('skin_incision');
-      return;
-    }
+  /** Applies the active tool directly to a target structure (keyboard/accessibility controls). */
+  applyTargetInteraction(target: SurgicalTarget): void {
+    const store = useSimulatorStore.getState();
+    if (store.phase !== 'active') return;
+    const events = store.dispatchInteraction({ tool: store.activeTool, target });
+    this.renderProcedureEvents(events, this.toolWorldPos);
+  }
 
-    if (stepId === 'open_wall_layers') {
-      const nextLayer = Math.max(1, store.openedWallLayers);
-      if (nextLayer < 5) {
-        this.openWallLayerCleanly(nextLayer);
-        store.setWallLayerOpened(nextLayer + 1);
-        store.appendLog(
-          'step',
-          `Opened abdominal wall layer ${nextLayer + 1}/5 (${WALL_LAYER_CONFIGS[nextLayer]?.name.replace('wall_', '')}).`,
-        );
-        if (nextLayer + 1 >= 5) {
-          store.completeStep('open_wall_layers');
+  /** Renders all 3D visual, anatomical, and physiological effects for a list of rule events. */
+  private renderProcedureEvents(
+    events: ProcedureEvent[],
+    worldPt: Vector3,
+    uv?: { x: number; y: number },
+  ): void {
+    const proc = useSimulatorStore.getState().procedure;
+
+    for (const event of events) {
+      switch (event.type) {
+        case 'wall_stroke': {
+          const layer = this.wallLayers[event.layerIndex];
+          if (layer && uv) {
+            this.stampWallLayer(layer, uv.x, uv.y, worldPt, 'cut');
+          }
+          break;
         }
-      } else {
-        store.completeStep('open_wall_layers');
-      }
-      return;
-    }
-
-    if (stepId === 'retract_wound') {
-      for (let i = 0; i < 5; i += 1) {
-        if (this.wallLayers[i] && this.wallLayers[i]!.cutProgress < 1) {
-          this.openWallLayerCleanly(i);
+        case 'wall_layer_opened': {
+          this.openWallLayerCleanly(event.layerIndex);
+          break;
         }
+        case 'wound_retracted': {
+          this.retractorPairGroup.visible = true;
+          break;
+        }
+        case 'appendix_delivered': {
+          this.ropeMesh.visible = true;
+          this.setMeshVisible('FMA14542_vermiform_appendix', false);
+          const tip = APPENDECTOMY_ANCHORS.anchors.appendixTip;
+          this.rope.setTipGrab(true, tip[0] * 0.4, tip[1] + 0.032, tip[2] * 0.4);
+          break;
+        }
+        case 'mesoappendix_clamped': {
+          this.vitals.stopBleed('mesoappendix');
+          this.mesoClampGroup.visible = true;
+          break;
+        }
+        case 'mesoappendix_divided': {
+          this.setMeshVisible('FMA14546_mesoappendix_intact', false);
+          this.setMeshVisible('FMA14546_mesoappendix_proximal', true);
+          this.setMeshVisible('FMA14546_mesoappendix_distal', true);
+          const prox = this.deepMeshes.get('FMA14546_mesoappendix_proximal');
+          const dist = this.deepMeshes.get('FMA14546_mesoappendix_distal');
+          if (prox) prox.position.set(-0.004, 0, -0.003);
+          if (dist) dist.position.set(0.005, 0.002, 0.004);
+          break;
+        }
+        case 'artery_clamped': {
+          this.arteryLigatureGroup.visible = true;
+          break;
+        }
+        case 'artery_ligated': {
+          this.arteryLigatureGroup.visible = true;
+          const artery = this.deepMeshes.get('FMA14811_appendicular_artery');
+          if (artery && artery.material instanceof MeshPhysicalMaterial) {
+            artery.material.color.set('#5a1820');
+          }
+          break;
+        }
+        case 'base_ligated': {
+          this.baseLigatureGroup.visible = true;
+          break;
+        }
+        case 'appendix_excised': {
+          this.setMeshVisible('FMA14542_vermiform_appendix', false);
+          this.ropeMesh.visible = false;
+          this.mesoClampGroup.visible = false;
+          this.setMeshVisible('FMA14542_appendix_stump', true);
+          this.setMeshVisible('FMA14542_appendix_excised', true);
+          this.excisedLiftProgress = 0.01;
+          this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.appendixCutPlane), 8, 0.04);
+          break;
+        }
+        case 'wound_closed': {
+          this.retractorPairGroup.visible = false;
+          this.woundBloodPoolLevel = 0;
+
+          // Re-approximate skin edges visually so the interrupted nylon sutures close cleanly
+          const skin = this.wallLayers[0];
+          if (skin?.alphaCtx && skin.colorCtx) {
+            const size = skin.colorCanvas.width;
+            skin.alphaCtx.fillStyle = '#ffffff';
+            skin.alphaCtx.fillRect(0, 0, size, size);
+            skin.alphaTex.needsUpdate = true;
+            skin.colorCtx.save();
+            skin.colorCtx.strokeStyle = 'rgba(135, 36, 38, 0.85)';
+            skin.colorCtx.lineWidth = Math.max(2, size / 180);
+            skin.colorCtx.beginPath();
+            skin.colorCtx.moveTo(size * 0.3, size * 0.34);
+            skin.colorCtx.lineTo(size * 0.7, size * 0.66);
+            skin.colorCtx.stroke();
+            skin.colorCtx.restore();
+            skin.colorTex.needsUpdate = true;
+          }
+
+          this.stitchesMesh.visible = true;
+          const skinY = APPENDECTOMY_ANCHORS.anchors.skinCenter[1] + 0.0015;
+          for (let i = 0; i < 10; i += 1) {
+            const f = i / 9 - 0.5;
+            const sx = f * 0.062;
+            const sz = f * 0.048;
+            this.dummy.position.set(sx, skinY - (sx * sx * 1.15 + sz * sz * 0.95), sz);
+            this.dummy.rotation.set(0, -0.68, 0);
+            this.dummy.scale.setScalar(1);
+            this.dummy.updateMatrix();
+            this.stitchesMesh.setMatrixAt(i, this.dummy.matrix);
+          }
+          this.stitchesMesh.instanceMatrix.needsUpdate = true;
+          break;
+        }
+        case 'bleed_started': {
+          this.vitals.addBleed(event.source, event.label, event.rateMlPerMin);
+          if (event.source === 'appendicular_artery') {
+            this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.arteryLigation), 22, 0.095);
+          } else if (event.source === 'mesoappendix') {
+            this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp), 14, 0.05);
+          } else {
+            this.emitDroplets(worldPt, 12, 0.05);
+          }
+          break;
+        }
+        case 'bleed_stopped': {
+          this.vitals.stopBleed(event.source);
+          break;
+        }
+        case 'all_bleeds_stopped': {
+          this.vitals.stopAllBleeds();
+          break;
+        }
+        case 'gauze_applied': {
+          const topLayer = this.wallLayers[Math.min(proc.openedWallLayers, this.wallLayers.length - 1)];
+          if (topLayer && uv) this.stampWallLayer(topLayer, uv.x, uv.y, worldPt, 'blot');
+          else this.woundBloodPoolLevel = Math.max(0, this.woundBloodPoolLevel - 0.18);
+          this.vitals.applyGauzePressure();
+          break;
+        }
+        default:
+          break;
       }
-      store.setWallLayerOpened(5);
-      store.setRetractionAmount(1);
-      this.retractorPairGroup.visible = true;
-      store.completeStep(
-        'retract_wound',
-        'Twin Army-Navy retractors positioned — cecum and appendix clearly exposed.',
-      );
-      return;
-    }
-
-    if (stepId === 'deliver_appendix') {
-      store.setAnatomicalFlag('appendixDelivered', true);
-      this.ropeMesh.visible = true;
-      this.setMeshVisible('FMA14542_vermiform_appendix', false);
-      const tip = APPENDECTOMY_ANCHORS.anchors.appendixTip;
-      this.rope.setTipGrab(true, tip[0] * 0.4, tip[1] + 0.032, tip[2] * 0.4);
-      store.completeStep('deliver_appendix', 'Appendix delivered into operative window (live XPBD).');
-      return;
-    }
-
-    if (stepId === 'clamp_divide_mesoappendix') {
-      if (!store.mesoappendixClamped) {
-        this.clampMesoappendix();
-      } else if (!store.mesoappendixDivided) {
-        this.divideMesoappendix();
-      }
-      return;
-    }
-
-    if (stepId === 'ligate_artery') {
-      store.setAnatomicalFlag('arteryLigated', true);
-      store.setAnatomicalFlag('arteryBleeding', false);
-      this.vitals.stopBleed('appendicular_artery');
-      this.arteryLigatureGroup.visible = true;
-      const artery = this.deepMeshes.get('FMA14811_appendicular_artery');
-      if (artery && artery.material instanceof MeshPhysicalMaterial) {
-        artery.material.color.set('#5a1820');
-      }
-      store.completeStep('ligate_artery', 'Appendicular artery ligated with silk tie — haemostasis confirmed.');
-      return;
-    }
-
-    if (stepId === 'ligate_excise_base') {
-      if (!store.baseLigated) {
-        this.ligateAppendixBase();
-      } else if (!store.appendixExcised) {
-        this.exciseAppendix();
-      }
-      return;
-    }
-
-    if (stepId === 'close_layers') {
-      this.vitals.stopAllBleeds();
-      this.retractorPairGroup.visible = false;
-      this.woundBloodPoolLevel = 0;
-      store.setRetractionAmount(0);
-      store.setClosureProgress(1);
-
-      // Re-approximate skin edges visually so the interrupted nylon sutures close cleanly
-      const skin = this.wallLayers[0];
-      if (skin?.alphaCtx && skin.colorCtx) {
-        const size = skin.colorCanvas.width;
-        skin.alphaCtx.fillStyle = '#ffffff';
-        skin.alphaCtx.fillRect(0, 0, size, size);
-        skin.alphaTex.needsUpdate = true;
-        // Faint closed incision line
-        skin.colorCtx.save();
-        skin.colorCtx.strokeStyle = 'rgba(135, 36, 38, 0.85)';
-        skin.colorCtx.lineWidth = Math.max(2, size / 180);
-        skin.colorCtx.beginPath();
-        skin.colorCtx.moveTo(size * 0.3, size * 0.34);
-        skin.colorCtx.lineTo(size * 0.7, size * 0.66);
-        skin.colorCtx.stroke();
-        skin.colorCtx.restore();
-        skin.colorTex.needsUpdate = true;
-      }
-
-      this.stitchesMesh.visible = true;
-      const skinY = APPENDECTOMY_ANCHORS.anchors.skinCenter[1] + 0.0015;
-      for (let i = 0; i < 10; i += 1) {
-        const f = i / 9 - 0.5;
-        const sx = f * 0.062;
-        const sz = f * 0.048;
-        this.dummy.position.set(sx, skinY - (sx * sx * 1.15 + sz * sz * 0.95), sz);
-        this.dummy.rotation.set(0, -0.68, 0);
-        this.dummy.scale.setScalar(1);
-        this.dummy.updateMatrix();
-        this.stitchesMesh.setMatrixAt(i, this.dummy.matrix);
-      }
-      this.stitchesMesh.instanceMatrix.needsUpdate = true;
-      store.completeStep(
-        'close_layers',
-        'All abdominal wall layers closed and skin approximated with interrupted nylon sutures.',
-      );
     }
   }
 
@@ -1327,14 +1162,15 @@ export class SimulatorSceneAdapter {
     this.targetSqueeze *= 0.85;
 
     // Blend Blender morph targets ("open") + animate physical Army-Navy retractor spread
-    const closedBlend = store.closureProgress;
+    const proc = store.procedure;
+    const closedBlend = proc.woundClosed ? 1 : 0;
+    const retractionAmount = proc.retracted ? 1 : 0;
     let avgOpen = 0;
     for (const layer of this.wallLayers) {
       if (!layer.mesh.morphTargetInfluences) continue;
+      const layerProgress = Math.max(layer.cutProgress, proc.wallCutProgress[layer.layerIndex] ?? 0);
       const openGoal =
-        closedBlend > 0.5
-          ? 0.0
-          : Math.min(1, layer.cutProgress * 0.52 + store.retractionAmount * 0.52);
+        closedBlend > 0.5 ? 0.0 : Math.min(1, layerProgress * 0.52 + retractionAmount * 0.52);
       const cur = layer.mesh.morphTargetInfluences[0] ?? 0;
       const next = cur + (openGoal - cur) * 0.12;
       layer.mesh.morphTargetInfluences[0] = next;
@@ -1348,7 +1184,8 @@ export class SimulatorSceneAdapter {
     }
 
     // Dynamic glossy wound-bed blood pool
-    const showPool = this.woundBloodPoolLevel > 0.05 && store.openedWallLayers >= 3 && closedBlend < 0.5;
+    const showPool =
+      this.woundBloodPoolLevel > 0.05 && proc.openedWallLayers >= 3 && closedBlend < 0.5;
     this.bloodPoolMesh.visible = showPool;
     if (showPool) {
       const poolScale = 0.35 + this.woundBloodPoolLevel * 0.85;
@@ -1403,7 +1240,7 @@ export class SimulatorSceneAdapter {
     }
 
     // HR-synchronized systolic pulsing arterial blood jets when unligated artery is bleeding
-    if (store.phase === 'active' && store.arteryBleeding) {
+    if (store.phase === 'active' && proc.arteryBleeding) {
       const beatInterval = 60 / Math.max(60, store.vitals.hr);
       this.arteryBleedPulseAccum += dt;
       if (this.arteryBleedPulseAccum >= beatInterval * 0.5) {

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GpuQualityPreset } from '@/features/viewer/gpuProfile';
 import { HandGestureProcessor, type Landmark3D, type TrackedHandFrame } from './handGesture';
+import { FrameGate, InferenceStats } from './handTracking/frameGate';
+import type { FromWorker, HandResultMessage, ToWorker } from './handTracking/protocol';
 import styles from './Simulator.module.css';
 
 const HAND_CONNECTIONS: readonly [number, number][] = [
@@ -50,9 +52,10 @@ function drawHandSkeleton(
 }
 
 /**
- * Real MediaPipe Hand Landmarker webcam tracker + Picture-in-Picture skeleton preview.
- * Loads local WASM (/mediapipe/wasm) and local model (/mediapipe/hand_landmarker.task)
- * with zero external CDN dependencies, throttled to preset.mediaPipeFps (15 Hz on UHD 620).
+ * Webcam hand tracker + Picture-in-Picture skeleton preview (SRS v2.1 SIM-004).
+ * MediaPipe Hand Landmarker runs in a Web Worker (handTracking/handTracker.worker.ts) with
+ * local WASM and model files, so inference never blocks the Three.js render loop. The page
+ * keeps one camera frame in flight at a time, at most preset.mediaPipeFps per second.
  */
 export function WebcamHandTracker({
   preset,
@@ -65,11 +68,14 @@ export function WebcamHandTracker({
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
+  const pipRef = useRef<HTMLDivElement>(null);
   const onHandFrameRef = useRef(onHandFrame);
   const onStatusRef = useRef(onStatusChange);
 
   const hasCameraApi =
-    typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.mediaDevices?.getUserMedia) &&
+    typeof Worker !== 'undefined';
   const [hudState, setHudState] = useState<'loading' | 'searching' | 'open' | 'pinch' | 'error'>(
     hasCameraApi ? 'loading' : 'error',
   );
@@ -91,24 +97,103 @@ export function WebcamHandTracker({
     let cancelled = false;
     let rafId = 0;
     let stream: MediaStream | null = null;
-    let closeLandmarker: (() => void) | null = null;
+    let worker: Worker | null = null;
     const processor = new HandGestureProcessor();
+    const gate = new FrameGate(preset.mediaPipeFps);
+    const stats = new InferenceStats();
+    const sentAt = new Map<number, number>();
+    let lastHud: 'searching' | 'open' | 'pinch' = 'searching';
+    let lastStatusUpdate = 0;
+
+    const fail = (message: string) => {
+      if (cancelled) return;
+      cancelAnimationFrame(rafId);
+      setHudState('error');
+      setErrorMsg(message);
+      onStatusRef.current('Hand tracker error — Mouse active');
+    };
+
+    const onResult = (msg: HandResultMessage) => {
+      const now = performance.now();
+      stats.record(msg.inferMs, now - (sentAt.get(msg.timestampMs) ?? now), now);
+      sentAt.delete(msg.timestampMs);
+
+      const frame = processor.process(
+        msg.landmarks ?? undefined,
+        msg.worldLandmarks ?? undefined,
+        msg.handedness,
+      );
+      onHandFrameRef.current(frame);
+
+      const canvas = overlayRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (canvas && ctx) {
+        drawHandSkeleton(ctx, canvas.width, canvas.height, frame.landmarks, frame.pinching);
+      }
+
+      const nextHud: 'searching' | 'open' | 'pinch' = !frame.detected
+        ? 'searching'
+        : frame.pinching
+          ? 'pinch'
+          : 'open';
+      if (nextHud !== lastHud) {
+        lastHud = nextHud;
+        setHudState(nextHud);
+      }
+
+      const summary = stats.summary();
+      if (summary && now - lastStatusUpdate > 750) {
+        lastStatusUpdate = now;
+        // Exposed for measurement (e2e/perf scripts) without extra React renders.
+        const pip = pipRef.current;
+        if (pip) {
+          pip.dataset.inferMedianMs = String(summary.medianInferMs);
+          pip.dataset.inferP95Ms = String(summary.p95InferMs);
+          pip.dataset.roundTripMs = String(summary.medianRoundTripMs);
+          pip.dataset.resultsHz = String(summary.resultsPerSecond);
+        }
+        const timing = `Hand worker ${summary.medianInferMs} ms · ${summary.resultsPerSecond} Hz`;
+        onStatusRef.current(
+          frame.detected ? `${timing} · ${frame.pinching ? 'PINCHING' : 'Open'}` : `${timing} · Show hand`,
+        );
+      }
+    };
+
+    const sendFrames = (now: number) => {
+      if (cancelled) return;
+      rafId = requestAnimationFrame(sendFrames);
+      const video = videoRef.current;
+      if (!video || !worker || !gate.shouldSend(now, video.currentTime, video.readyState)) return;
+      gate.markSent(now, video.currentTime);
+      sentAt.set(now, now);
+      const target = worker;
+      createImageBitmap(video).then(
+        (bitmap) => {
+          if (cancelled) {
+            bitmap.close();
+            return;
+          }
+          const message: ToWorker = { type: 'frame', frame: bitmap, timestampMs: now };
+          target.postMessage(message, [bitmap]);
+        },
+        () => {
+          sentAt.delete(now);
+          gate.markAnswered();
+        },
+      );
+    };
 
     const start = async () => {
       try {
-        onStatusRef.current('Loading MediaPipe Hand Landmarker…');
-        const [{ FilesetResolver, HandLandmarker }, mediaStream] = await Promise.all([
-          import('@mediapipe/tasks-vision'),
-          navigator.mediaDevices.getUserMedia({
-            video: {
-              width: { ideal: preset.mediaPipeWidth },
-              height: { ideal: preset.mediaPipeHeight },
-              frameRate: { ideal: preset.mediaPipeFps },
-              facingMode: 'user',
-            },
-          }),
-        ]);
-
+        onStatusRef.current('Starting hand-tracking worker…');
+        const mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: preset.mediaPipeWidth },
+            height: { ideal: preset.mediaPipeHeight },
+            frameRate: { ideal: preset.mediaPipeFps },
+            facingMode: 'user',
+          },
+        });
         if (cancelled) {
           mediaStream.getTracks().forEach((t) => t.stop());
           return;
@@ -118,107 +203,47 @@ export function WebcamHandTracker({
         if (!video) return;
         video.srcObject = mediaStream;
         await video.play();
+        if (cancelled) return;
 
-        const vision = await FilesetResolver.forVisionTasks('/mediapipe/wasm');
-        // On low-tier iGPUs (Intel UHD 620), run MediaPipe on CPU SIMD so Three.js owns 100% of the GPU
-        const preferredDelegate = preset.tier === 'low' ? 'CPU' : 'GPU';
-        let landmarker;
-        try {
-          landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: '/mediapipe/hand_landmarker.task',
-              delegate: preferredDelegate,
-            },
-            runningMode: 'VIDEO',
-            numHands: 1,
-            minHandDetectionConfidence: 0.45,
-            minHandPresenceConfidence: 0.45,
-            minTrackingConfidence: 0.45,
-          });
-        } catch {
-          landmarker = await HandLandmarker.createFromOptions(vision, {
-            baseOptions: {
-              modelAssetPath: '/mediapipe/hand_landmarker.task',
-              delegate: 'CPU',
-            },
-            runningMode: 'VIDEO',
-            numHands: 1,
-            minHandDetectionConfidence: 0.45,
-            minHandPresenceConfidence: 0.45,
-            minTrackingConfidence: 0.45,
-          });
-        }
-
-        if (cancelled) {
-          landmarker.close();
-          return;
-        }
-        closeLandmarker = () => landmarker.close();
-        setHudState('searching');
-        onStatusRef.current(`MediaPipe active (${preset.mediaPipeFps} Hz)`);
-
-        const minIntervalMs = Math.round(1000 / Math.max(1, preset.mediaPipeFps));
-        let lastInferMs = 0;
-        let lastVideoTime = -1;
-        let lastHud: 'searching' | 'open' | 'pinch' = 'searching';
-        let lastStatusUpdate = 0;
-
-        const loop = (now: number) => {
+        worker = new Worker(new URL('./handTracking/handTracker.worker.ts', import.meta.url), {
+          type: 'module',
+          name: 'hand-tracker',
+        });
+        worker.onerror = (event) => fail(event.message || 'Hand-tracking worker failed to load');
+        worker.onmessage = (event: MessageEvent<FromWorker>) => {
           if (cancelled) return;
-          rafId = requestAnimationFrame(loop);
-          if (now - lastInferMs < minIntervalMs) return;
-          if (!video || video.readyState < 2 || video.currentTime === lastVideoTime) return;
-
-          lastInferMs = now;
-          lastVideoTime = video.currentTime;
-
-          const t0 = performance.now();
-          const result = landmarker.detectForVideo(video, now);
-          const inferMs = +(performance.now() - t0).toFixed(1);
-
-          const rawHandedness =
-            result.handednesses?.[0]?.[0]?.categoryName === 'Left' ? 'Left' : 'Right';
-          const frame = processor.process(
-            result.landmarks?.[0],
-            result.worldLandmarks?.[0],
-            rawHandedness,
-          );
-
-          onHandFrameRef.current(frame);
-
-          const canvas = overlayRef.current;
-          const ctx = canvas?.getContext('2d');
-          if (canvas && ctx) {
-            drawHandSkeleton(ctx, canvas.width, canvas.height, frame.landmarks, frame.pinching);
-          }
-
-          const nextHud: 'searching' | 'open' | 'pinch' = !frame.detected
-            ? 'searching'
-            : frame.pinching
-              ? 'pinch'
-              : 'open';
-          if (nextHud !== lastHud) {
-            lastHud = nextHud;
-            setHudState(nextHud);
-          }
-          if (now - lastStatusUpdate > 750) {
-            lastStatusUpdate = now;
-            onStatusRef.current(
-              frame.detected
-                ? `Hand tracked (${inferMs} ms) · ${frame.pinching ? 'PINCHING' : 'Open'}`
-                : `MediaPipe (${inferMs} ms) · Show hand`,
-            );
+          const msg = event.data;
+          switch (msg.type) {
+            case 'ready':
+              if (pipRef.current) pipRef.current.dataset.delegate = msg.delegate;
+              setHudState('searching');
+              onStatusRef.current(`Hand worker ready (${msg.delegate}, ${preset.mediaPipeFps} Hz)`);
+              rafId = requestAnimationFrame(sendFrames);
+              break;
+            case 'result':
+              gate.markAnswered();
+              onResult(msg);
+              break;
+            case 'frame_skipped':
+              sentAt.delete(msg.timestampMs);
+              gate.markAnswered();
+              break;
+            case 'error':
+              if (msg.fatal) fail(msg.message);
+              else gate.markAnswered();
+              break;
           }
         };
-
-        rafId = requestAnimationFrame(loop);
+        // On low-tier iGPUs (Intel UHD 620), run MediaPipe on CPU SIMD so Three.js owns the GPU.
+        const init: ToWorker = {
+          type: 'init',
+          wasmBasePath: `${window.location.origin}/mediapipe/wasm`,
+          modelAssetPath: `${window.location.origin}/mediapipe/hand_landmarker.task`,
+          preferredDelegate: preset.tier === 'low' ? 'CPU' : 'GPU',
+        };
+        worker.postMessage(init);
       } catch (err: unknown) {
-        if (!cancelled) {
-          const msg = err instanceof Error ? err.message : 'Could not initialize webcam hand tracking';
-          setHudState('error');
-          setErrorMsg(msg);
-          onStatusRef.current('Hand tracker error — Mouse active');
-        }
+        fail(err instanceof Error ? err.message : 'Could not initialize webcam hand tracking');
       }
     };
 
@@ -227,14 +252,17 @@ export function WebcamHandTracker({
     return () => {
       cancelled = true;
       cancelAnimationFrame(rafId);
-      closeLandmarker?.();
+      if (worker) {
+        worker.postMessage({ type: 'close' } satisfies ToWorker);
+        worker.terminate();
+      }
       if (stream) stream.getTracks().forEach((t) => t.stop());
       onHandFrameRef.current(processor.process(undefined, undefined));
     };
   }, [preset, hasCameraApi]);
 
   return (
-    <div className={styles.webcamPip} aria-label="Webcam hand tracking preview">
+    <div ref={pipRef} className={styles.webcamPip} aria-label="Webcam hand tracking preview">
       <video ref={videoRef} muted playsInline className={styles.webcamVideo} />
       <canvas ref={overlayRef} width={168} height={126} className={styles.webcamOverlay} />
       <div
@@ -246,7 +274,7 @@ export function WebcamHandTracker({
               : styles.webcamIdle
         }`}
       >
-        {hudState === 'loading' && 'Loading MediaPipe…'}
+        {hudState === 'loading' && 'Starting hand tracking…'}
         {hudState === 'searching' && 'Show hand to camera'}
         {hudState === 'open' && 'OPEN · Move to aim'}
         {hudState === 'pinch' && 'PINCH · Operating'}

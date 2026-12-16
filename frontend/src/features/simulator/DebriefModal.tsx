@@ -44,6 +44,7 @@ export function DebriefModal({
   onRetry: () => void;
 }) {
   const debrief = useSimulatorStore((s) => s.debrief);
+  const mode = useSimulatorStore((s) => s.mode);
   const vitals = useSimulatorStore((s) => s.vitals);
   const errors = useSimulatorStore((s) => s.errors);
   const motion = useSimulatorStore((s) => s.motion);
@@ -53,6 +54,7 @@ export function DebriefModal({
   const runSaved = useSimulatorStore((s) => s.runSaved);
 
   if (!debrief) return null;
+  const isGuided = mode === 'guided';
   const badge = OUTCOME_BADGES[debrief.scenarioOutcome];
 
   return (
@@ -73,10 +75,18 @@ export function DebriefModal({
               strong="Formative Score"
             />
           </div>
-          <div className={styles.scoreCard}>
-            <span className={styles.scoreNumber}>{debrief.overallScore}</span>
-            <span className={styles.scoreDenom}>/ 100</span>
-          </div>
+          {isGuided ? (
+            <div className={styles.scoreCard}>
+              <span className={styles.scoreDenom}>Guided demo — not scored</span>
+            </div>
+          ) : (
+            <div className={styles.scoreCard}>
+              <span className={styles.scoreNumber} data-testid="overall-score">
+                {debrief.overallScore}
+              </span>
+              <span className={styles.scoreDenom}>/ 100</span>
+            </div>
+          )}
         </div>
 
         {/* PART 1: Simulated Patient Status (categorical, NOT a survival %) */}
@@ -153,10 +163,9 @@ export function DebriefModal({
             ))}
           </div>
 
-          {debrief.assistedSteps > 0 && (
+          {!isGuided && debrief.assistedSteps > 0 && (
             <p className={styles.subNote}>
-              Step assist was used on {debrief.assistedSteps}/{PROCEDURE_STEPS.length} steps
-              (assisted steps do not receive full trainee credit).
+              Assisted steps: {debrief.assistedSteps} of {PROCEDURE_STEPS.length} (no credit)
             </p>
           )}
 
@@ -229,14 +238,16 @@ export function DebriefModal({
         {saveError && <p className={styles.saveError}>{saveError}</p>}
 
         <div className={styles.modalActions}>
-          <Button
-            variant="primary"
-            iconLeft={<Save size={16} />}
-            disabled={saving || runSaved}
-            onClick={onSaveRun}
-          >
-            {runSaved ? 'Saved to Training History' : saving ? 'Saving…' : 'Save Training Run'}
-          </Button>
+          {!isGuided && (
+            <Button
+              variant="primary"
+              iconLeft={<Save size={16} />}
+              disabled={saving || runSaved}
+              onClick={onSaveRun}
+            >
+              {runSaved ? 'Saved to Training History' : saving ? 'Saving…' : 'Save Training Run'}
+            </Button>
+          )}
           <Button variant="secondary" iconLeft={<RotateCcw size={16} />} onClick={onRetry}>
             Start New Scenario
           </Button>

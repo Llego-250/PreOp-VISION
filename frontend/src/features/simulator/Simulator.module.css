@@ -501,6 +501,50 @@
   opacity: 0.75;
 }
 
+.targetBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-sunken);
+  box-shadow: var(--pv-shadow-inset-sm);
+}
+
+.targetLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pv-ink-3);
+  margin-right: 2px;
+}
+
+.targetBtn {
+  padding: 4px 10px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--pv-dur-fast) var(--pv-ease),
+    color var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease);
+}
+
+.targetBtn:hover:not(:disabled) {
+  color: var(--pv-brand-text);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.targetBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ---------- Right Bedside Vitals Panel (Deep Maroon Emphasis Card + Soft Event Log) ---------- */
 .monitorDarkCard {
   display: flex;
@@ -727,6 +771,12 @@
   color: var(--pv-ink-2);
 }
 
+.modeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pv-space-3);
+}
+
 .optionGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -734,6 +784,7 @@
 }
 
 @media (max-width: 720px) {
+  .modeGrid,
   .optionGrid {
     grid-template-columns: 1fr;
   }

@@ -78,6 +78,16 @@ OPEN_APPENDECTOMY_CONFIG: dict = {
         "dexterity": 0.10,
         "outcome": 0.15,
     },
+    "scoring_rules": {
+        "assisted_step_credit": (
+            "Each step performed by the assist button removes 1/total_steps of the overall "
+            "score. Guided-demo runs are not scored or saved."
+        ),
+        "unmeasured_dexterity": (
+            "When no hand or pointer movement is tracked, dexterity is null (not measured), "
+            "efficiency uses time only, and the other weights are renormalised (divided by 0.90)."
+        ),
+    },
     "reference_benchmark": {
         "source": "PreOp Vision seeded instructor reference profile (v1.0)",
         "overall_score": 90,

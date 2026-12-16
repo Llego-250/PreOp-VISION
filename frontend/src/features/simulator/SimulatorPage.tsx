@@ -47,7 +47,7 @@ import {
 } from '@/components/ui';
 import { detectGpuProfile, type GpuQualityPreset } from '@/features/viewer/gpuProfile';
 import { supportsWebGL2 } from '@/features/viewer/webgl';
-import { useSimulatorStore } from '@/stores/simulatorStore';
+import { useSimulatorStore, type SimulatorMode } from '@/stores/simulatorStore';
 import {
   APPENDECTOMY_ANCHORS,
   CASE_SEVERITY_INFO,
@@ -60,6 +60,7 @@ import {
   type InputMode,
   type InstrumentId,
 } from './procedureConfig';
+import { WALL_LAYER_COUNT, type SurgicalTarget } from './procedureRules';
 import type { TrackedHandFrame } from './handGesture';
 import { SimulatorSceneAdapter } from './SimulatorSceneAdapter';
 import { VitalsMonitorPanel } from './VitalsMonitorPanel';
@@ -287,12 +288,14 @@ export function SimulatorPage() {
   }, []);
 
   const phase = useSimulatorStore((s) => s.phase);
+  const mode = useSimulatorStore((s) => s.mode);
   const caseSeverity = useSimulatorStore((s) => s.caseSeverity);
   const inputMode = useSimulatorStore((s) => s.inputMode);
   const antibioticGiven = useSimulatorStore((s) => s.antibioticGiven);
   const activeTool = useSimulatorStore((s) => s.activeTool);
   const currentStepIndex = useSimulatorStore((s) => s.currentStepIndex);
   const completedStepIds = useSimulatorStore((s) => s.completedStepIds);
+  const openedWallLayers = useSimulatorStore((s) => s.procedure.openedWallLayers);
   const arteryBleeding = useSimulatorStore((s) => s.procedure.arteryBleeding);
 
   const benchmarksQuery = useSimulationBenchmarks('open-appendectomy');
@@ -346,6 +349,15 @@ export function SimulatorPage() {
       adapterRef.current.performStepAction();
     } else {
       useSimulatorStore.getState().assistCurrentStep();
+    }
+  };
+
+  const handleOperateTarget = (target: SurgicalTarget) => {
+    if (adapterRef.current) {
+      adapterRef.current.applyTargetInteraction(target);
+    } else {
+      const store = useSimulatorStore.getState();
+      store.dispatchInteraction({ tool: store.activeTool, target });
     }
   };
 
@@ -489,7 +501,9 @@ export function SimulatorPage() {
             >
               {completedStepIds.length >= PROCEDURE_STEPS.length
                 ? 'All 8 steps complete'
-                : activeStep.actionLabel}
+                : mode === 'guided'
+                  ? `Show me: ${activeStep.actionLabel}`
+                  : `Assist: ${activeStep.actionLabel} (no credit)`}
             </Button>
           </Card>
 
@@ -666,6 +680,73 @@ export function SimulatorPage() {
               );
             })}
           </div>
+
+          <div className={styles.targetBar} role="group" aria-label="Operate on a structure">
+            <span className={styles.targetLabel}>Operate on:</span>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() =>
+                handleOperateTarget({
+                  kind: 'wall',
+                  layerIndex: Math.min(openedWallLayers, WALL_LAYER_COUNT - 1),
+                })
+              }
+            >
+              {openedWallLayers < WALL_LAYER_COUNT
+                ? `Abdominal wall (layer ${openedWallLayers + 1}/${WALL_LAYER_COUNT})`
+                : 'Abdominal wall (open)'}
+            </button>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() => handleOperateTarget({ kind: 'wound' })}
+            >
+              Wound edges
+            </button>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'appendix' })}
+            >
+              Appendix
+            </button>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'mesoappendix' })}
+            >
+              Mesoappendix
+            </button>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'appendicular_artery' })}
+            >
+              Appendicular artery
+            </button>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'cecum' })}
+            >
+              Cecum
+            </button>
+            <button
+              type="button"
+              className={styles.targetBtn}
+              disabled={phase !== 'active'}
+              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'terminal_ileum' })}
+            >
+              Terminal ileum
+            </button>
+          </div>
         </div>
 
         {/* Right Panel: Simulated Patient Bedside Vitals Monitor */}
@@ -693,8 +774,40 @@ export function SimulatorPage() {
             </div>
 
             <div className={styles.modalFieldGroup}>
+              <span className={styles.fieldLabel}>1. Session mode</span>
+              <div className={styles.modeGrid}>
+                {(
+                  [
+                    {
+                      value: 'assessed' as SimulatorMode,
+                      title: 'Assessed run',
+                      description:
+                        'Scored formative run (0–100). Perform steps directly; using Assist earns no credit.',
+                    },
+                    {
+                      value: 'guided' as SimulatorMode,
+                      title: 'Guided demo',
+                      description:
+                        'Practice freely with step demonstrations. Not scored or saved to history.',
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <RadioCard
+                    key={opt.value}
+                    name="simulator-mode"
+                    value={opt.value}
+                    checked={mode === opt.value}
+                    title={opt.title}
+                    description={opt.description}
+                    onChange={() => useSimulatorStore.getState().setBriefingOptions({ mode: opt.value })}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.modalFieldGroup}>
               <span className={styles.fieldLabel}>
-                1. Case severity (generic anatomy scenario)
+                2. Case severity (generic anatomy scenario)
               </span>
               <div className={styles.optionGrid}>
                 {(['uncomplicated', 'gangrenous', 'perforated'] as CaseSeverity[]).map((sev) => {
@@ -717,7 +830,7 @@ export function SimulatorPage() {
             </div>
 
             <div className={styles.modalFieldGroup}>
-              <span className={styles.fieldLabel}>2. Input control mode</span>
+              <span className={styles.fieldLabel}>3. Input control mode</span>
               <Segmented<InputMode>
                 label="Input control mode"
                 value={inputMode}

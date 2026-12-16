@@ -117,3 +117,44 @@ def test_simulation_run_validation_and_reference_benchmark_aggregation(learner_u
     assert bench["reference_run_count"] == 1
     assert bench["benchmark"]["overall_score"] == 96
     assert bench["benchmark"]["duration_seconds"] == 150.0
+
+
+@pytest.mark.django_db
+def test_simulation_run_stores_assisted_step_count(learner_user):
+    client = auth_client(learner_user)
+    payload = dict(VALID_RUN_PAYLOAD, assisted_steps=3)
+
+    res = client.post("/api/v1/users/me/simulation-runs/", payload, format="json")
+
+    assert res.status_code == 201
+    assert res.json()["assisted_steps"] == 3
+    assert SimulationRun.objects.get(id=res.json()["id"]).assisted_steps == 3
+
+
+@pytest.mark.django_db
+def test_simulation_run_rejects_more_assisted_than_completed_steps(learner_user):
+    client = auth_client(learner_user)
+    payload = dict(VALID_RUN_PAYLOAD, completed_steps=4, assisted_steps=5)
+
+    res = client.post("/api/v1/users/me/simulation-runs/", payload, format="json")
+
+    assert res.status_code == 400
+    assert "assisted_steps" in str(res.json())
+
+
+@pytest.mark.django_db
+def test_simulation_run_accepts_unmeasured_dexterity_only(learner_user):
+    client = auth_client(learner_user)
+    keyboard_run = dict(
+        VALID_RUN_PAYLOAD, subscores={**VALID_RUN_PAYLOAD["subscores"], "dexterity": None}
+    )
+    no_safety = dict(
+        VALID_RUN_PAYLOAD, subscores={**VALID_RUN_PAYLOAD["subscores"], "safety": None}
+    )
+
+    ok = client.post("/api/v1/users/me/simulation-runs/", keyboard_run, format="json")
+    bad = client.post("/api/v1/users/me/simulation-runs/", no_safety, format="json")
+
+    assert ok.status_code == 201
+    assert ok.json()["subscores"]["dexterity"] is None
+    assert bad.status_code == 400

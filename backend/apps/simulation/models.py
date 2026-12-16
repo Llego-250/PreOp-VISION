@@ -57,6 +57,10 @@ class SimulationRun(UUIDTimeStampedModel):
     duration_seconds = models.FloatField(validators=[MinValueValidator(0.0)])
     completed_steps = models.PositiveSmallIntegerField(default=0)
     total_steps = models.PositiveSmallIntegerField(default=8)
+    assisted_steps = models.PositiveSmallIntegerField(
+        default=0,
+        help_text="Steps the assist button performed for the trainee (earn no score credit).",
+    )
     steps_in_order = models.BooleanField(default=True)
     antibiotic_given = models.BooleanField(default=True)
     estimated_blood_loss_ml = models.FloatField(default=0.0, validators=[MinValueValidator(0.0)])
