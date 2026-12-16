@@ -39,6 +39,16 @@ export const routes = [
         path: '/terms',
         lazy: async () => ({ Component: (await import('@/features/info/TermsPage')).TermsPage }),
       },
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: '/dev/gpu-spike',
+              lazy: async () => ({
+                Component: (await import('@/features/spike/GpuSpikePage')).GpuSpikePage,
+              }),
+            },
+          ]
+        : []),
       {
         element: (
           <PublicOnly>

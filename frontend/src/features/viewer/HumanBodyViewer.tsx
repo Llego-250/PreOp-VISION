@@ -23,6 +23,7 @@ import { Hotspots, type HotspotLabel } from './Hotspots';
 import { ModelAsset } from './ModelAsset';
 import type { ModelAssetAdapter } from './ModelAssetAdapter';
 import { DEFAULT_MODEL, useModel, type ModelRef } from './useModel';
+import { detectGpuProfile } from './gpuProfile';
 import { supportsWebGL2 } from './webgl';
 import styles from './Viewer.module.css';
 
@@ -80,6 +81,8 @@ export function HumanBodyViewer({
   const { t } = useTranslation('explorer');
   const { t: tc } = useTranslation();
   const [webgl] = useState(supportsWebGL2);
+  const [gpuProfile] = useState(detectGpuProfile);
+  const effectiveMaxDpr = Math.min(config.maxDpr, gpuProfile.preset.maxDpr);
   const model = useModel(modelRef === undefined ? DEFAULT_MODEL : modelRef);
   /** URL of the asset whose download/parse failed; a different model starts clean. */
   const [failedUri, setFailedUri] = useState<string | null>(null);
@@ -245,7 +248,7 @@ export function HumanBodyViewer({
           <Canvas
             key={attempt}
             frameloop="demand"
-            dpr={[1, config.maxDpr]}
+            dpr={[1, effectiveMaxDpr]}
             gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
             camera={{
               fov: model.manifest.defaultCamera.fov ?? 35,
