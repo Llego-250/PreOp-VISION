@@ -308,6 +308,12 @@ export function SimulatorPage() {
 
   const phase = useSimulatorStore((s) => s.phase);
   const mode = useSimulatorStore((s) => s.mode);
+
+  useEffect(() => {
+    if (phase === 'overview') {
+      window.scrollTo?.({ top: 0, behavior: 'auto' });
+    }
+  }, [phase]);
   const caseSeverity = useSimulatorStore((s) => s.caseSeverity);
   const inputMode = useSimulatorStore((s) => s.inputMode);
   const antibioticGiven = useSimulatorStore((s) => s.antibioticGiven);
