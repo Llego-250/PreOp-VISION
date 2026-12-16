@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { PublicOnly, RequireAuth } from '@/features/auth/guards';
 import { NotFoundPage } from './NotFoundPage';
@@ -10,6 +10,18 @@ import { RouteError } from './RouteError';
  */
 export const routes = [
   {
+    // New pages start at the top; Back/Forward restore the previous position. Hash links (#safety) still jump.
+    element: (
+      <>
+        <ScrollRestoration
+          // Typed-in URLs all share the key "default"; key those by address so one never restores another.
+          getKey={(location) =>
+            location.key === 'default' ? `${location.pathname}${location.search}` : location.key
+          }
+        />
+        <Outlet />
+      </>
+    ),
     errorElement: <RouteError />,
     children: [
       {
@@ -17,6 +29,15 @@ export const routes = [
         lazy: async () => ({
           Component: (await import('@/features/landing/LandingPage')).LandingPage,
         }),
+      },
+      // Public information pages: readable signed in or out (footer links, sign-up terms).
+      {
+        path: '/help',
+        lazy: async () => ({ Component: (await import('@/features/info/HelpPage')).HelpPage }),
+      },
+      {
+        path: '/terms',
+        lazy: async () => ({ Component: (await import('@/features/info/TermsPage')).TermsPage }),
       },
       {
         element: (

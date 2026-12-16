@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   ArrowLeft,
   Box,
@@ -61,6 +61,7 @@ export function ExplorerPage() {
   const { t: ts } = useTranslation('study');
   const { t: tc } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const view = parseView(params.get('view'));
   const structureParam = params.get('structure');
@@ -97,9 +98,17 @@ export function ExplorerPage() {
   // Study views load the profile's exact pinned model (ASSET-010). If that version is not
   // published, fall back to the latest version of the same model: the text stays readable and
   // 3D actions are disabled with a version-mismatch reason (FR-047).
-  const pinnedRef: ModelRef | null = profile ? { modelId: profile.modelId, modelVersion: profile.modelVersion } : null;
+  const pinnedRef: ModelRef | null = profile
+    ? { modelId: profile.modelId, modelVersion: profile.modelVersion }
+    : null;
   const pinned = useModel(view === 'body' ? null : pinnedRef);
-  const studyModel: ModelRef | null = !profile ? null : pinned.isError ? { modelId: profile.modelId } : pinned.data ? pinnedRef : null;
+  const studyModel: ModelRef | null = !profile
+    ? null
+    : pinned.isError
+      ? { modelId: profile.modelId }
+      : pinned.data
+        ? pinnedRef
+        : null;
   const compat = useModelCompatibility(profile);
   const incompatibleReason = tc('capability.version-mismatch', {
     expected: compat.expected,
@@ -142,12 +151,10 @@ export function ExplorerPage() {
       if (!useAnatomyStore.getState().selectedId)
         useAnatomyStore.getState().setSelected(profile.structureId, 'system');
       if (ids.length)
-        useAnatomyStore
-          .getState()
-          .sendCamera({
-            kind: 'frame',
-            ids: [profile.structureId, ...(organ.data?.children.map((c) => c.id) ?? [])],
-          });
+        useAnatomyStore.getState().sendCamera({
+          kind: 'frame',
+          ids: [profile.structureId, ...(organ.data?.children.map((c) => c.id) ?? [])],
+        });
     }
   }, [
     view,
@@ -186,6 +193,14 @@ export function ExplorerPage() {
     if (next === 'body') p.delete('view');
     setParams(p);
     closeDrawer();
+  };
+
+  // One Back rule for the organ viewer and the guide (H3/H4): return to the previous in-app page;
+  // after a deep link (no in-app history) go to the organ's overview instead of leaving the app.
+  const goBack = () => {
+    if (location.key !== 'default') navigate(-1);
+    else if (profile) navigate(paths.studyOverview(profile.id));
+    else goView('body');
   };
 
   // Guide: active section (URL → store → first unreviewed → first).
@@ -290,11 +305,7 @@ export function ExplorerPage() {
       {/* 2 — header (organ / guide) */}
       {view === 'organ' ? (
         <header className={styles.viewHeader}>
-          <IconButton
-            label={t('organ.back')}
-            icon={<ArrowLeft size={18} />}
-            onClick={() => goView('body')}
-          />
+          <IconButton label={tc('actions.back')} icon={<ArrowLeft size={18} />} onClick={goBack} />
           <div className={styles.viewHeading}>
             <h2 className={styles.viewTitle}>
               {profile ? (
@@ -358,11 +369,7 @@ export function ExplorerPage() {
         </header>
       ) : view === 'guide' ? (
         <header className={styles.viewHeader}>
-          <IconButton
-            label={ts('guide.back', { name: profile?.structureName ?? '' })}
-            icon={<ArrowLeft size={18} />}
-            onClick={() => profile && navigate(paths.studyOverview(profile.id))}
-          />
+          <IconButton label={tc('actions.back')} icon={<ArrowLeft size={18} />} onClick={goBack} />
           <div className={styles.viewHeading}>
             <p className={styles.viewTitle}>
               {profile ? (

@@ -867,3 +867,22 @@
     min-width: 0;
   }
 }
+
+/* Direct study shortcuts under "Study this organ" */
+.studyShortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pv-space-2); margin-top: calc(-1 * var(--pv-space-2)); }
+.studyShortcuts > a { justify-content: center; }
+
+/* Sticky study actions at the bottom of the scrollable information panel */
+.panelActions {
+  position: sticky;
+  bottom: calc(-1 * var(--pv-space-5));
+  margin: 0 calc(-1 * var(--pv-space-5)) calc(-1 * var(--pv-space-5));
+  padding: var(--pv-space-4) var(--pv-space-5) var(--pv-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-3);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--pv-surface) 0%, transparent), var(--pv-surface) 18px);
+  border-radius: 0 0 var(--pv-radius-xl) var(--pv-radius-xl);
+}
+.panelActions .studyShortcuts { margin-top: 0; }
+.studyShortcuts > a { min-width: 0; padding-inline: var(--pv-space-2); overflow: hidden; text-overflow: ellipsis; }

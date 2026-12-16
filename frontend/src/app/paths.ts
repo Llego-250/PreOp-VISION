@@ -24,10 +24,13 @@ export const paths = {
   signIn: '/signin',
   signUp: '/signup',
   dashboard: '/dashboard',
-  library: (query?: string) => withQuery('/library', { q: query }),
+  library: (query?: string, filters: { system?: string } = {}) =>
+    withQuery('/library', { q: query, system: filters.system }),
   learn: '/learn',
   bookmarks: '/bookmarks',
   settings: '/settings',
+  help: '/help',
+  terms: '/terms',
   studyOverview: (profileId: string) => `/study/${encodeURIComponent(profileId)}`,
   explorer: (link: ExplorerLink = {}) => withQuery('/explorer', { ...link }),
 };

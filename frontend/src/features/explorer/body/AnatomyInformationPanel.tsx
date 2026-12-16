@@ -1,4 +1,4 @@
-import { Bookmark, BookOpen } from 'lucide-react';
+import { Bookmark, BookOpen, Box, ListChecks } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useBookmarks, useStructure, useToggleBookmark } from '@/api/queries';
 import { paths } from '@/app/paths';
@@ -106,21 +106,53 @@ export function AnatomyInformationPanel() {
         </section>
       )}
 
-      {profile && (
-        <ButtonLink
-          to={paths.studyOverview(profile.id)}
-          variant="primary"
-          block
-          iconLeft={<BookOpen size={16} />}
-        >
-          {profile.structureId === s.id
-            ? tc('actions.studyThisOrgan')
-            : `${tc('actions.studyThisOrgan')} · ${profile.structureName}`}
-        </ButtonLink>
-      )}
-      <p className={styles.reviewMeta}>
-        {tc('content.reviewed', { version: s.version, date: formatDate(s.reviewDate) })}
-      </p>
+      {/* Study actions stay visible at the bottom of the panel, however long the content above is. */}
+      <div className={styles.panelActions}>
+        {profile && (
+          <ButtonLink
+            to={paths.studyOverview(profile.id)}
+            variant="primary"
+            block
+            iconLeft={<BookOpen size={16} />}
+          >
+            {profile.structureId === s.id
+              ? tc('actions.studyThisOrgan')
+              : `${tc('actions.studyThisOrgan')} · ${profile.structureName}`}
+          </ButtonLink>
+        )}
+        {profile && (
+          // Direct routes into the organ's 3D viewer and study guide (one click instead of three).
+          <div className={styles.studyShortcuts}>
+            <ButtonLink
+              to={paths.explorer({
+                view: 'organ',
+                structure: profile.structureId,
+                profile: profile.id,
+              })}
+              size="sm"
+              iconLeft={<Box size={15} />}
+              aria-label={t('info.open3d')}
+            >
+              {t('info.open3dShort')}
+            </ButtonLink>
+            <ButtonLink
+              to={paths.explorer({
+                view: 'guide',
+                structure: profile.structureId,
+                profile: profile.id,
+              })}
+              size="sm"
+              iconLeft={<ListChecks size={15} />}
+              aria-label={t('info.openGuide')}
+            >
+              {t('info.openGuideShort')}
+            </ButtonLink>
+          </div>
+        )}
+        <p className={styles.reviewMeta}>
+          {tc('content.reviewed', { version: s.version, date: formatDate(s.reviewDate) })}
+        </p>
+      </div>
     </div>
   );
 }

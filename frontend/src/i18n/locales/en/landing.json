@@ -6,7 +6,8 @@
     "guide": "Study guide",
     "safety": "Safety",
     "signIn": "Sign in",
-    "createAccount": "Create account"
+    "createAccount": "Create account",
+    "goToDashboard": "Go to dashboard"
   },
   "hero": {
     "badge": "3D human anatomy study workspace",

@@ -20,6 +20,17 @@ describe('Organ overview', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/has been published since you started/i)).toBeInTheDocument();
 
+    // Breadcrumb keeps context: the organ stays selected, the system link filters the Library.
+    const crumbs = screen.getByRole('navigation', { name: /breadcrumb/i });
+    expect(within(crumbs).getByRole('link', { name: /explorer/i })).toHaveAttribute(
+      'href',
+      '/explorer?structure=liver',
+    );
+    expect(within(crumbs).getByRole('link', { name: /digestive system/i })).toHaveAttribute(
+      'href',
+      '/library?system=digestive',
+    );
+
     const resume = screen.getByRole('link', { name: /continue study guide/i });
     expect(resume.getAttribute('href')).toContain('section=liver-s09'); // first unreviewed section
     expect(screen.getByRole('link', { name: /start guided tour/i }).getAttribute('href')).toContain(
@@ -33,6 +44,8 @@ describe('Organ overview', () => {
       route: '/study/prof-stomach',
       path: '/study/:profileId',
     });
-    expect(await screen.findByText(/pinned model v0\.1\.0-pv1 is not published/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/pinned model v0\.1\.0-pv1 is not published/i),
+    ).toBeInTheDocument();
   });
 });

@@ -59,7 +59,11 @@
     "function": "Function",
     "related": "Related structures",
     "empty": "Select a structure in the model, the anatomy tree or search to see its details.",
-    "textOnly": "Described in the guide but not separately addressable in this model."
+    "textOnly": "Described in the guide but not separately addressable in this model.",
+    "open3d": "Open 3D viewer",
+    "openGuide": "Open study guide",
+    "open3dShort": "3D viewer",
+    "openGuideShort": "Study guide"
   },
   "tree": {
     "title": "Anatomy",

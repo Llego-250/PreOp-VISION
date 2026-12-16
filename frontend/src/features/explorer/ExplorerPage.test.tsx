@@ -81,6 +81,18 @@ describe('Anatomy Explorer workspace', () => {
       'href',
       '/study/prof-liver',
     );
+    // Direct shortcuts into the organ's 3D viewer and study guide (one click from the Explorer).
+    const open3d =
+      within(info)
+        .getByRole('link', { name: /open 3d viewer/i })
+        .getAttribute('href') ?? '';
+    expect(open3d).toMatch(/view=organ/);
+    expect(open3d).toMatch(/profile=prof-liver/);
+    expect(
+      within(info)
+        .getByRole('link', { name: /open study guide/i })
+        .getAttribute('href'),
+    ).toMatch(/view=guide/);
 
     const tree = await screen.findByRole('tree', { name: /anatomy structure tree/i });
     await user.click(within(tree).getByRole('treeitem', { name: /gallbladder/i }));
@@ -119,18 +131,25 @@ describe('Anatomy Explorer workspace', () => {
   it('shows the default reference model in the body view; structures it lacks are text-only (FR-034 / TC-13)', async () => {
     await signInDemo();
     renderExplorer('?structure=falciform-ligament');
-    await waitFor(() => expect(useAnatomyStore.getState().model?.modelId).toBe('open-anatomy-3d-male'));
+    await waitFor(() =>
+      expect(useAnatomyStore.getState().model?.modelId).toBe('open-anatomy-3d-male'),
+    );
     const hide = await screen.findByRole('button', { name: /hide falciform ligament/i });
     expect(hide).toHaveAttribute('aria-disabled', 'true');
-    expect(document.getElementById(hide.getAttribute('aria-describedby') as string)).toHaveTextContent(
-      /not separately modelled in this asset/i,
-    );
+    expect(
+      document.getElementById(hide.getAttribute('aria-describedby') as string),
+    ).toHaveTextContent(/not separately modelled in this asset/i);
   });
 
   it('loads the exact model version a study profile is pinned to (ASSET-010)', async () => {
     await signInDemo();
     renderExplorer('?view=guide&structure=liver&profile=prof-liver&section=liver-s05');
-    await waitFor(() => expect(useAnatomyStore.getState().model).toMatchObject({ modelId: 'open-anatomy-3d-male', modelVersion: '0.1.0-pv2' }));
+    await waitFor(() =>
+      expect(useAnatomyStore.getState().model).toMatchObject({
+        modelId: 'open-anatomy-3d-male',
+        modelVersion: '0.1.0-pv2',
+      }),
+    );
   });
 });
 
@@ -162,13 +181,20 @@ describe('Organ study guide view', () => {
 
     // Arterial supply: none of these vessels is segmented in the reference model → text-only chips.
     const arterial = screen.getByRole('article');
-    await waitFor(() => expect(useAnatomyStore.getState().model?.modelId).toBe('open-anatomy-3d-male'));
-    expect(within(arterial).getAllByText('proper hepatic artery')[0]).toHaveAttribute('data-mapped', 'false');
+    await waitFor(() =>
+      expect(useAnatomyStore.getState().model?.modelId).toBe('open-anatomy-3d-male'),
+    );
+    expect(within(arterial).getAllByText('proper hepatic artery')[0]).toHaveAttribute(
+      'data-mapped',
+      'false',
+    );
 
     // Venous drainage: the inferior vena cava is mapped (3D), the hepatic veins are text-only.
     await user.click(screen.getByRole('button', { name: /next section: venous drainage/i }));
     const venous = await screen.findByRole('article');
-    const mapped = await within(venous).findByRole('button', { name: /select inferior vena cava and highlight it in 3d/i });
+    const mapped = await within(venous).findByRole('button', {
+      name: /select inferior vena cava and highlight it in 3d/i,
+    });
     expect(mapped).toHaveAttribute('data-mapped', 'true');
     expect(within(venous).getByText('hepatic veins')).toHaveAttribute('data-mapped', 'false');
 
@@ -205,5 +231,42 @@ describe('Organ study guide view', () => {
     );
     await waitFor(() => expect(useAnatomyStore.getState().model?.modelVersion).toBe('0.1.0-pv2'));
     expect(within(article).getByText(/lesser curvature/i)).toBeInTheDocument();
+  });
+});
+
+describe('Back in the organ viewer and guide (H3/H4)', () => {
+  const ORGAN = '/explorer?view=organ&structure=liver&profile=prof-liver';
+
+  function renderWithHistory(entries: string[]) {
+    const router = createMemoryRouter(
+      [
+        { path: '/explorer', element: <ExplorerPage /> },
+        { path: '/study/:profileId', element: <div data-testid="overview" /> },
+        { path: '*', element: <div data-testid="elsewhere" /> },
+      ],
+      { initialEntries: entries, initialIndex: entries.length - 1 },
+    );
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    return router;
+  }
+
+  it('returns to the page the learner came from', async () => {
+    await signInDemo();
+    const user = userEvent.setup();
+    const router = renderWithHistory(['/dashboard', ORGAN]);
+    await user.click(await screen.findByRole('button', { name: /^back$/i }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
+  });
+
+  it('goes to the organ overview after a deep link instead of leaving the app', async () => {
+    await signInDemo();
+    const user = userEvent.setup();
+    const router = renderWithHistory([ORGAN]);
+    await user.click(await screen.findByRole('button', { name: /^back$/i }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/study/prof-liver'));
   });
 });

@@ -1,0 +1,65 @@
+{
+  "back": "Back",
+  "toDashboard": "Go to dashboard",
+  "toHome": "Home",
+  "help": {
+    "title": "Help",
+    "lead": "How to find an organ, study it and use the 3D viewer.",
+    "find": {
+      "title": "Find an organ",
+      "items": [
+        "Type a name or an approved synonym in the search box at the top of any page (for example “portal vein”).",
+        "Open Explorer and pick a body system on the left of the 3D view, then choose a structure in the Anatomy tree.",
+        "Use Library to filter by body system, region and content type."
+      ]
+    },
+    "study": {
+      "title": "Study an organ",
+      "items": [
+        "In Explorer, select an organ and choose Study this organ, Open 3D viewer or Open study guide.",
+        "The study guide has the same 13 sections for every organ. Tick Mark section as reviewed to track your coverage.",
+        "Sections without approved content say “Not provided in this content set”: nothing is guessed."
+      ]
+    },
+    "viewer": {
+      "title": "Use the 3D viewer",
+      "items": [
+        "Drag to rotate, Shift + drag to pan, scroll or pinch to zoom. The reset button restores the starting view.",
+        "Hide, isolate and fade structures with the controls under the model; Restore full body undoes them.",
+        "View presets and guided tours set the view for you; Revert preset and Exit tour put your view back.",
+        "“Text only” means a structure is described in the guide but is not a separate part of the 3D model."
+      ]
+    },
+    "keyboard": {
+      "title": "Keyboard",
+      "items": [
+        "Tab moves between controls; the first Tab offers Skip to main content.",
+        "In the Anatomy tree, use the arrow keys to move and Enter to select.",
+        "Escape closes menus and side panels."
+      ]
+    },
+    "data": {
+      "title": "Your data",
+      "items": [
+        "Bookmarks and notes are private to you. Export or delete them from Profile & settings.",
+        "Never enter patient-identifiable information in notes."
+      ]
+    },
+    "contact": {
+      "title": "Still stuck?",
+      "body": "Ask your educator or your institution's PreOp Vision administrator. They can also reset your password."
+    },
+    "titleLight": "Help and",
+    "titleStrong": "how-to"
+  },
+  "terms": {
+    "title": "Terms & privacy",
+    "lead": "What PreOp Vision is for, and what we keep about you.",
+    "useTitle": "Educational-use terms",
+    "privacyTitle": "Privacy notice",
+    "creditsTitle": "3D model credits",
+    "credits": "Anatomy model: Open Anatomy 3D (CC BY 4.0), adapted from BodyParts3D © The Database Center for Life Science (CC BY 4.0), HuBMAP Human Reference Atlas (CC BY 4.0) and MakeHuman (CC0). Modified for PreOp Vision.",
+    "titleLight": "Terms &",
+    "titleStrong": "privacy"
+  }
+}

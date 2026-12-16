@@ -48,7 +48,9 @@ export function OrganOverviewPage() {
   const progress = useProfileProgress(profileId);
   // The study views load the profile's exact pinned model version (ASSET-010); check that it is published.
   const pinned = profileQuery.data;
-  const model = useModel(pinned ? { modelId: pinned.modelId, modelVersion: pinned.modelVersion } : null);
+  const model = useModel(
+    pinned ? { modelId: pinned.modelId, modelVersion: pinned.modelVersion } : null,
+  );
   const bookmarks = useBookmarks();
   const toggleBookmark = useToggleBookmark();
 
@@ -94,10 +96,12 @@ export function OrganOverviewPage() {
       <nav aria-label={t('breadcrumb')} className={styles.breadcrumb}>
         <ol>
           <li>
-            <Link to={paths.explorer()}>{t('explorer')}</Link>
+            <Link to={paths.explorer({ structure: profile.structureId })}>{t('explorer')}</Link>
           </li>
           <li>
-            <Link to={paths.library()}>{profile.systemName} system</Link>
+            <Link to={paths.library(undefined, { system: profile.systemId })}>
+              {profile.systemName} system
+            </Link>
           </li>
           <li aria-current="page">{profile.structureName}</li>
         </ol>

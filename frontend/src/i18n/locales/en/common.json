@@ -101,5 +101,12 @@
     "title": "Page not found",
     "body": "The page you were looking for doesn't exist or has moved.",
     "home": "Go to dashboard"
+  },
+  "footer": {
+    "label": "Help and policies",
+    "help": "Help",
+    "terms": "Terms & privacy",
+    "safety": "Safety notice",
+    "settings": "Settings"
   }
 }

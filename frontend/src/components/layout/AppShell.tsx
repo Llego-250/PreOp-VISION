@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Bell, LogOut, Menu, Settings, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStudyProgress, useWorkspaceMeta } from '@/api/queries';
@@ -12,13 +12,23 @@ import { useDismiss } from '@/lib/hooks';
 import { GlobalSearch } from './GlobalSearch';
 import styles from './AppShell.module.css';
 
+/**
+ * Top-level sections. `sections` lists every path prefix that belongs to the item, so the
+ * "you are here" state also covers sub-pages (e.g. an organ overview belongs to Explorer).
+ */
 const NAV = [
-  { to: paths.dashboard, key: 'dashboard' },
-  { to: '/explorer', key: 'explorer' },
-  { to: '/library', key: 'library' },
-  { to: paths.learn, key: 'learn' },
-  { to: paths.bookmarks, key: 'bookmarks' },
+  { to: paths.dashboard, key: 'dashboard', sections: ['/dashboard'] },
+  { to: '/explorer', key: 'explorer', sections: ['/explorer', '/study/'] },
+  { to: '/library', key: 'library', sections: ['/library'] },
+  { to: paths.learn, key: 'learn', sections: ['/learn'] },
+  { to: paths.bookmarks, key: 'bookmarks', sections: ['/bookmarks'] },
 ] as const;
+
+export const isNavActive = (pathname: string, sections: readonly string[]) =>
+  sections.some(
+    (prefix) =>
+      pathname === prefix || pathname.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`),
+  );
 
 export function Brand({ to = paths.dashboard }: { to?: string }) {
   const { t } = useTranslation();
@@ -141,14 +151,15 @@ export function TopNavigation() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const links = NAV.map((item) => (
-    <NavLink
+    <Link
       key={item.key}
       to={item.to}
       className={styles.navLink}
+      aria-current={isNavActive(location.pathname, item.sections) ? 'page' : undefined}
       onClick={() => setMenuOpen(false)}
     >
       {t(`nav.${item.key}`)}
-    </NavLink>
+    </Link>
   ));
   return (
     <header className={styles.topbar}>
@@ -193,6 +204,12 @@ export function Footer() {
       <div className={`pv-container ${styles.footerInner}`}>
         {/* AC-13: educational-use notice visible in the workspace */}
         <span>{meta.data?.educationalUseNotice ?? t('notice.footer')}</span>
+        <nav aria-label={t('footer.label')} className={styles.footerLinks}>
+          <Link to={paths.help}>{t('footer.help')}</Link>
+          <Link to={paths.terms}>{t('footer.terms')}</Link>
+          <Link to={`${paths.home}#safety`}>{t('footer.safety')}</Link>
+          <Link to={paths.settings}>{t('footer.settings')}</Link>
+        </nav>
         <span>{t('notice.contentVersion', { version: meta.data?.contentSetVersion ?? '—' })}</span>
       </div>
     </footer>

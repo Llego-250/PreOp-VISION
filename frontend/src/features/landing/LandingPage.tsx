@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   ArrowRight,
   Bookmark,
@@ -10,11 +10,13 @@ import {
   ScanSearch,
   ShieldAlert,
 } from 'lucide-react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useWorkspaceMeta } from '@/api/queries';
 import { paths } from '@/app/paths';
 import { OrganIcon } from '@/components/icons/OrganIcon';
 import { Brand } from '@/components/layout/AppShell';
+import { useSession } from '@/features/auth/session';
 import { ButtonLink, Eyebrow, ProgressBar } from '@/components/ui';
 import { ReferenceBodyFigure } from './ReferenceBodyFigure';
 import styles from './LandingPage.module.css';
@@ -62,6 +64,14 @@ export function LandingPage() {
   const { t } = useTranslation('landing');
   const { t: tc } = useTranslation();
   const meta = useWorkspaceMeta();
+  // Session-aware calls to action: signed-in users go straight back to their workspace.
+  const status = useSession((st) => st.status);
+  const bootstrap = useSession((st) => st.bootstrap);
+  useEffect(() => {
+    if (status === 'unknown') void bootstrap();
+  }, [status, bootstrap]);
+  const signedIn = status === 'authenticated';
+  const startTo = signedIn ? paths.dashboard : paths.signUp;
 
   return (
     <div className={styles.page}>
@@ -79,12 +89,20 @@ export function LandingPage() {
             <a href="#safety">{t('nav.safety')}</a>
           </nav>
           <div className={styles.topActions}>
-            <ButtonLink to={paths.signIn} size="sm" className={styles.signInLink}>
-              {t('nav.signIn')}
-            </ButtonLink>
-            <ButtonLink to={paths.signUp} size="sm" variant="primary">
-              {t('nav.createAccount')}
-            </ButtonLink>
+            {signedIn ? (
+              <ButtonLink to={paths.dashboard} size="sm" variant="primary">
+                {t('nav.goToDashboard')}
+              </ButtonLink>
+            ) : (
+              <>
+                <ButtonLink to={paths.signIn} size="sm" className={styles.signInLink}>
+                  {t('nav.signIn')}
+                </ButtonLink>
+                <ButtonLink to={paths.signUp} size="sm" variant="primary">
+                  {t('nav.createAccount')}
+                </ButtonLink>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -103,7 +121,7 @@ export function LandingPage() {
             <p className={styles.heroLead}>{t('hero.lead')}</p>
             <div className={styles.heroActions}>
               <ButtonLink
-                to={paths.signUp}
+                to={startTo}
                 variant="primary"
                 size="lg"
                 iconRight={<ArrowRight size={16} />}
@@ -251,7 +269,7 @@ export function LandingPage() {
               <h2 id="safety-title">{t('safety.title')}</h2>
               <p>{t('safety.body')}</p>
             </div>
-            <ButtonLink to={paths.signUp} variant="primary">
+            <ButtonLink to={startTo} variant="primary">
               {t('safety.cta')}
             </ButtonLink>
           </div>
@@ -261,6 +279,10 @@ export function LandingPage() {
       <footer className={styles.footer}>
         <div className={`pv-container ${styles.footerInner}`}>
           <span>{meta.data?.educationalUseNotice ?? tc('notice.footer')}</span>
+          <nav aria-label={tc('footer.label')} className={styles.footerLinks}>
+            <Link to={paths.help}>{tc('footer.help')}</Link>
+            <Link to={paths.terms}>{tc('footer.terms')}</Link>
+          </nav>
           <span>
             {tc('notice.contentVersion', { version: meta.data?.contentSetVersion ?? '2.1' })}
           </span>

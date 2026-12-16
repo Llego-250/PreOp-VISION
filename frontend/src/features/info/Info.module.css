@@ -1,0 +1,49 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-4);
+  height: var(--pv-topbar-h);
+}
+.actions {
+  display: flex;
+  gap: var(--pv-space-2);
+}
+.main {
+  flex: 1;
+  padding-block: var(--pv-space-4) var(--pv-space-10);
+}
+.main:focus {
+  outline: none;
+}
+.content {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-5);
+}
+.section h2 {
+  font-size: var(--pv-text-lg);
+  font-weight: 600;
+  margin-bottom: var(--pv-space-3);
+}
+.section ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.1rem;
+  list-style: disc;
+  color: var(--pv-ink-2);
+  line-height: 1.6;
+}
+.section ul li::marker {
+  color: var(--pv-brand);
+}
+.section p {
+  color: var(--pv-ink-2);
+  line-height: 1.65;
+}
