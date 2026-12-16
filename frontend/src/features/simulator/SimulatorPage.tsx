@@ -1,8 +1,10 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import clsx from 'clsx';
 import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import {
+  ArrowLeft,
   Camera,
   Check,
   ChevronRight,
@@ -28,7 +30,12 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { useSaveSimulationRun, useSimulationBenchmarks, useSimulationRuns } from '@/api/queries';
+import {
+  useDeleteSimulationRun,
+  useSaveSimulationRun,
+  useSimulationBenchmarks,
+  useSimulationRuns,
+} from '@/api/queries';
 import {
   Badge,
   Button,
@@ -64,6 +71,7 @@ import { useDisposable } from './useDisposable';
 import { useSimulatorTestHooks } from './useSimulatorTestHooks';
 import { VitalsMonitorPanel } from './VitalsMonitorPanel';
 import { DebriefModal } from './DebriefModal';
+import { SimulationOverview } from './SimulationOverview';
 import { WebcamHandTracker } from './WebcamHandTracker';
 import styles from './Simulator.module.css';
 
@@ -252,6 +260,7 @@ function AppendectomyFieldScene({
  * Uses PreOp Vision's 3-column neumorphic Explorer layout (.pv-container, StatusNotch, raised Cards).
  */
 export function SimulatorPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [gpuProfile] = useState(detectGpuProfile);
   const [webgl] = useState(supportsWebGL2);
   const adapterRef = useRef<SimulatorSceneAdapter | null>(null);
@@ -262,6 +271,12 @@ export function SimulatorPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [cameraView, setCameraView] = useState<CameraViewPreset>('wound');
   const [cameraRequestId, setCameraRequestId] = useState(0);
+
+  useEffect(() => {
+    if (searchParams.get('view') === 'overview') {
+      useSimulatorStore.getState().openOverview();
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(document.fullscreenElement === stageCardRef.current);
@@ -305,6 +320,7 @@ export function SimulatorPage() {
   const benchmarksQuery = useSimulationBenchmarks('open-appendectomy');
   const runsQuery = useSimulationRuns('open-appendectomy');
   const saveRunMutation = useSaveSimulationRun('open-appendectomy');
+  const deleteRunMutation = useDeleteSimulationRun('open-appendectomy');
 
   const activeBenchmark = benchmarksQuery.data?.benchmark ?? DEFAULT_REFERENCE_BENCHMARK;
   const activeStep = PROCEDURE_STEPS[currentStepIndex] ?? PROCEDURE_STEPS[0]!;
@@ -348,6 +364,11 @@ export function SimulatorPage() {
 
   const handleStart = () => {
     setSaveError(null);
+    if (searchParams.has('view')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('view');
+      setSearchParams(next, { replace: true });
+    }
     adapterRef.current?.resetAllVisuals();
     useSimulatorStore.getState().startSession();
     adapterRef.current?.setTool('scalpel');
@@ -355,9 +376,26 @@ export function SimulatorPage() {
 
   const handleReset = () => {
     setSaveError(null);
+    if (searchParams.has('view')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('view');
+      setSearchParams(next, { replace: true });
+    }
     adapterRef.current?.resetAllVisuals();
     useSimulatorStore.getState().resetSession();
   };
+
+  const handleOpenOverview = useCallback(() => {
+    setSaveError(null);
+    setExpandedRoom(false);
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    }
+    useSimulatorStore.getState().openOverview();
+    const next = new URLSearchParams(searchParams);
+    next.set('view', 'overview');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handlePerformActiveStep = () => {
     const step = PROCEDURE_STEPS[useSimulatorStore.getState().currentStepIndex];
@@ -424,12 +462,39 @@ export function SimulatorPage() {
     );
   };
 
+  if (phase === 'overview') {
+    return (
+      <div className="pv-container">
+        <SimulationOverview
+          runs={runsQuery.data?.results ?? []}
+          isLoading={runsQuery.isLoading}
+          isError={runsQuery.isError}
+          onRetryLoad={() => void runsQuery.refetch()}
+          benchmark={activeBenchmark}
+          deletingId={deleteRunMutation.isPending ? (deleteRunMutation.variables ?? null) : null}
+          onDeleteRun={(runId) => deleteRunMutation.mutate(runId)}
+          onNewSimulation={handleReset}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="pv-container">
       <div className={clsx(styles.workspace, expandedRoom && styles.workspaceExpanded)}>
         {/* Top Status Notch — mirrors Explorer's StatusNotch */}
         <div className={styles.notchArea}>
           <div className={styles.notch} aria-label="Simulator status">
+            <Button
+              size="sm"
+              variant="ghost"
+              iconLeft={<ArrowLeft size={14} />}
+              onClick={handleOpenOverview}
+              aria-label="Back to simulation overview"
+            >
+              Back
+            </Button>
+            <span className={styles.notchDivider} aria-hidden="true" />
             <span
               className={clsx(
                 styles.notchDot,
@@ -954,9 +1019,14 @@ export function SimulatorPage() {
 
             {runsQuery.data && runsQuery.data.results.length > 0 && (
               <Card variant="inset" padding="sm" className={styles.modalFieldGroup}>
-                <span className={styles.fieldLabel}>
-                  Your Recent Training Runs ({runsQuery.data.results.length})
-                </span>
+                <div className={styles.historyHeaderRow}>
+                  <span className={styles.fieldLabel}>
+                    Your Recent Training Runs ({runsQuery.data.results.length})
+                  </span>
+                  <Button size="sm" variant="ghost" onClick={handleOpenOverview}>
+                    View all
+                  </Button>
+                </div>
                 <ul className={styles.historyList}>
                   {runsQuery.data.results.slice(0, 3).map((r) => (
                     <li key={r.id}>
@@ -975,7 +1045,14 @@ export function SimulatorPage() {
               {EDUCATIONAL_DISCLAIMER}
             </Notice>
 
-            <div className={styles.modalActions}>
+            <div className={styles.modalActionsSplit}>
+              <Button
+                variant="ghost"
+                iconLeft={<ArrowLeft size={16} />}
+                onClick={handleOpenOverview}
+              >
+                All Simulations
+              </Button>
               <Button variant="primary" iconLeft={<Play size={16} />} onClick={handleStart}>
                 Begin Simulated Procedure
               </Button>
@@ -992,6 +1069,7 @@ export function SimulatorPage() {
           saveError={saveError}
           onSaveRun={handleSaveRun}
           onRetry={handleReset}
+          onBackToOverview={handleOpenOverview}
         />
       )}
     </div>

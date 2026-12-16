@@ -227,3 +227,11 @@ export function useSaveSimulationRun(procedureId = 'open-appendectomy') {
     onSettled: () => qc.invalidateQueries({ queryKey: qk.simulationRuns(procedureId) }),
   });
 }
+
+export function useDeleteSimulationRun(procedureId = 'open-appendectomy') {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (runId: string) => simulationApi.deleteRun(runId),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.simulationRuns(procedureId) }),
+  });
+}

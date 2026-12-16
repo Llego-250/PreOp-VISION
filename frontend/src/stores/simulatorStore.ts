@@ -29,7 +29,7 @@ import {
   type SurgicalInteraction,
 } from '@/features/simulator/procedureRules';
 
-export type SimulatorPhase = 'briefing' | 'active' | 'debrief';
+export type SimulatorPhase = 'overview' | 'briefing' | 'active' | 'debrief';
 /** assessed = scored run; guided = demo where the assist button is free and nothing is scored. */
 export type SimulatorMode = 'assessed' | 'guided';
 
@@ -72,6 +72,7 @@ export interface SimulatorState {
     inputMode?: InputMode;
     antibioticGiven?: boolean;
   }) => void;
+  openOverview: () => void;
   startSession: () => void;
   resetSession: () => void;
   selectTool: (tool: InstrumentId) => void;
@@ -155,6 +156,8 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
   ...initialSessionData(),
 
   setBriefingOptions: (patch) => set(patch),
+
+  openOverview: () => set({ phase: 'overview' }),
 
   startSession: () => {
     const { antibioticGiven, caseSeverity } = get();

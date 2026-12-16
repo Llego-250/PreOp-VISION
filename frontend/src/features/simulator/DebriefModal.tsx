@@ -1,4 +1,4 @@
-import { AlertCircle, BookOpen, CheckCircle2, RotateCcw, Save } from 'lucide-react';
+import { AlertCircle, ArrowLeft, BookOpen, CheckCircle2, RotateCcw, Save } from 'lucide-react';
 import { Button, Card, Eyebrow, Notice, PageTitle, ProgressBar, StaticChip } from '@/components/ui';
 import { useSimulatorStore } from '@/stores/simulatorStore';
 import {
@@ -36,12 +36,14 @@ export function DebriefModal({
   saveError,
   onSaveRun,
   onRetry,
+  onBackToOverview,
 }: {
   benchmark?: ReferenceBenchmark;
   saving: boolean;
   saveError: string | null;
   onSaveRun: () => void;
   onRetry: () => void;
+  onBackToOverview?: () => void;
 }) {
   const debrief = useSimulatorStore((s) => s.debrief);
   const mode = useSimulatorStore((s) => s.mode);
@@ -238,6 +240,11 @@ export function DebriefModal({
         {saveError && <p className={styles.saveError}>{saveError}</p>}
 
         <div className={styles.modalActions}>
+          {onBackToOverview && (
+            <Button variant="ghost" iconLeft={<ArrowLeft size={16} />} onClick={onBackToOverview}>
+              All Simulations
+            </Button>
+          )}
           {!isGuided && (
             <Button
               variant="primary"

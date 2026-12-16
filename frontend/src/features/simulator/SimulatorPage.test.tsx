@@ -8,6 +8,12 @@ import { SimulatorPage } from './SimulatorPage';
 
 describe('SimulatorPage (SRS v2.1 Open Appendectomy)', () => {
   beforeEach(() => {
+    useSimulatorStore.getState().setBriefingOptions({
+      mode: 'assessed',
+      caseSeverity: 'uncomplicated',
+      inputMode: 'mouse',
+      antibioticGiven: true,
+    });
     useSimulatorStore.getState().resetSession();
   });
 
@@ -155,5 +161,78 @@ describe('SimulatorPage (SRS v2.1 Open Appendectomy)', () => {
       'aria-pressed',
       'false',
     );
+  });
+
+  it('navigates Back from active simulation to overview and starts a New Simulation', async () => {
+    await signInDemo();
+    const user = userEvent.setup();
+    renderWithProviders(<SimulatorPage />, { route: '/simulator', path: '/simulator' });
+
+    await user.click(await screen.findByRole('button', { name: /Begin Simulated Procedure/i }));
+    await user.click(screen.getByRole('button', { name: /Back to simulation overview/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: /Simulation\s*Overview/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Simulations Made/i)).toBeInTheDocument();
+
+    // Launch a fresh simulation from the overview New Simulation button
+    await user.click(screen.getAllByRole('button', { name: /New Simulation/i })[0]!);
+    expect(
+      await screen.findByRole('heading', { name: /Open\s*Appendectomy/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Begin Simulated Procedure/i })).toBeInTheDocument();
+  });
+
+  it('shows saved simulations in overview with expandable breakdown and delete', async () => {
+    await signInDemo();
+    const user = userEvent.setup();
+    renderWithProviders(<SimulatorPage />, { route: '/simulator', path: '/simulator' });
+
+    // Complete a quick run, finish, and save it
+    await user.click(await screen.findByRole('button', { name: /Begin Simulated Procedure/i }));
+    await user.click(screen.getByRole('button', { name: /Finish & Debrief/i }));
+    await user.click(await screen.findByRole('button', { name: /Save Training Run/i }));
+    expect(
+      await screen.findByRole('button', { name: /Saved to Training History/i }),
+    ).toBeInTheDocument();
+
+    // Go to Simulation Overview from debrief
+    await user.click(screen.getByRole('button', { name: /All Simulations/i }));
+    expect(
+      await screen.findByRole('heading', { name: /Simulation\s*Overview/i }),
+    ).toBeInTheDocument();
+
+    // Saved run is listed and its subscore breakdown can be expanded
+    const list = await screen.findByRole('list', { name: /Saved simulations/i });
+    const itemsBefore = within(list).getAllByRole('listitem');
+    expect(itemsBefore.length).toBeGreaterThanOrEqual(1);
+
+    const firstItem = itemsBefore[0]!;
+    await user.click(within(firstItem).getByRole('button', { name: /View breakdown/i }));
+    expect(within(firstItem).getByText(/Safety \(35%\)/i)).toBeInTheDocument();
+    expect(within(firstItem).getByText(/Final simulated vitals:/i)).toBeInTheDocument();
+
+    // Two-step delete removes the saved simulation
+    await user.click(within(firstItem).getByRole('button', { name: /Delete simulation/i }));
+    await user.click(within(firstItem).getByRole('button', { name: /Confirm delete/i }));
+    if (itemsBefore.length === 1) {
+      expect(await screen.findByText(/No saved simulations yet/i)).toBeInTheDocument();
+    } else {
+      await screen.findByText(new RegExp(`All \\(${itemsBefore.length - 1}\\)`));
+    }
+  });
+
+  it('opens directly to the Simulation Overview when ?view=overview is present', async () => {
+    await signInDemo();
+    renderWithProviders(<SimulatorPage />, {
+      route: '/simulator?view=overview',
+      path: '/simulator',
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: /Simulation\s*Overview/i }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /New Simulation/i }).length).toBeGreaterThan(0);
   });
 });
