@@ -59,4 +59,8 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+
+# Spike GPU
+cd /home/Llego/Documents/course/ST/Final/PreOp-VISION/frontend
+npm run dev:mock
 ```
