@@ -16,7 +16,12 @@ describe('toHandResultMessage', () => {
       18.4,
     );
 
-    expect(msg).toMatchObject({ type: 'result', timestampMs: 1234, inferMs: 18.4, handedness: 'Left' });
+    expect(msg).toMatchObject({
+      type: 'result',
+      timestampMs: 1234,
+      inferMs: 18.4,
+      handedness: 'Left',
+    });
     expect(msg.landmarks).toHaveLength(21);
     expect(msg.landmarks?.[1]).toEqual({ x: 1 / 21, y: 0.5, z: -0.01 });
     expect(msg.worldLandmarks?.[0]).toEqual({ x: 0.1, y: 0.5, z: -0.01 });
@@ -32,7 +37,11 @@ describe('toHandResultMessage', () => {
 
   it('treats any label other than Left as the right hand', () => {
     const msg = toHandResultMessage(
-      { landmarks: [hand(0)], worldLandmarks: [hand(0)], handednesses: [[{ categoryName: 'Right' }]] },
+      {
+        landmarks: [hand(0)],
+        worldLandmarks: [hand(0)],
+        handednesses: [[{ categoryName: 'Right' }]],
+      },
       1,
       1,
     );

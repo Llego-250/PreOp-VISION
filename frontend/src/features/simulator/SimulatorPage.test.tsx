@@ -134,14 +134,20 @@ describe('SimulatorPage (SRS v2.1 Open Appendectomy)', () => {
     const woundViewBtn = screen.getByRole('button', { name: /Wound View/i });
     expect(woundViewBtn).toHaveAttribute('aria-pressed', 'true');
 
-    // Expand Room enlarges viewport and shows floating step pill
+    // Expand Room enlarges viewport, shows floating step pill, and adds Next Step flow button on bottom bar
     const expandBtn = screen.getByRole('button', { name: /Expand Room/i });
     await user.click(expandBtn);
     expect(screen.getByRole('button', { name: /Collapse Room/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(screen.getByText(/Step 1\/8:/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Step 1\/8:/i).length).toBeGreaterThanOrEqual(2);
+
+    // Advance seamlessly using the expanded bottom Next step button
+    const nextStepBtn = screen.getByRole('button', { name: /Next step: Skin incision/i });
+    await user.click(nextStepBtn);
+    expect(screen.getByRole('button', { name: /Next step: Wall layers/i })).toBeInTheDocument();
+    expect(screen.getByText(/Up next: 3\. Retract/i)).toBeInTheDocument();
 
     // Collapse back to 3-column workspace
     await user.click(screen.getByRole('button', { name: /Collapse Room/i }));

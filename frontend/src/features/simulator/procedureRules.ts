@@ -269,6 +269,7 @@ function closeWound(out: Outcome): void {
 
 function clampArtery(out: Outcome): void {
   const wasBleeding = out.state.arteryBleeding;
+  if (out.state.arteryClamped && !wasBleeding) return;
   out.set({ arteryClamped: true, arteryBleeding: false });
   if (wasBleeding) out.emit({ type: 'bleed_stopped', source: 'appendicular_artery' });
   out.emit({ type: 'artery_clamped' });
@@ -276,6 +277,7 @@ function clampArtery(out: Outcome): void {
 
 function ligateArtery(out: Outcome): void {
   const wasBleeding = out.state.arteryBleeding;
+  if (out.state.arteryLigated && !wasBleeding) return;
   out.set({ arteryLigated: true, arteryBleeding: false });
   if (wasBleeding) out.emit({ type: 'bleed_stopped', source: 'appendicular_artery' });
   out.emit({ type: 'artery_ligated' });
@@ -287,6 +289,7 @@ function ligateArtery(out: Outcome): void {
 }
 
 function clampMesoappendix(out: Outcome): void {
+  if (out.state.mesoappendixClamped) return;
   out.set({ mesoappendixClamped: true });
   out.emit({ type: 'mesoappendix_clamped' });
 }
@@ -319,6 +322,7 @@ function deliverAppendix(out: Outcome): void {
 }
 
 function ligateBase(out: Outcome): void {
+  if (out.state.baseLigated) return;
   out.set({ baseLigated: true });
   out.emit({ type: 'base_ligated' });
 }

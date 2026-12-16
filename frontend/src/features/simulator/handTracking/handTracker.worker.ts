@@ -26,7 +26,9 @@ let moduleFactory: unknown;
 async function loadFileset(wasmBasePath: string): Promise<WasmFileset> {
   fileset ??= await FilesetResolver.forVisionTasks(wasmBasePath, true);
   if (moduleFactory === undefined) {
-    const loader = (await import(/* @vite-ignore */ fileset.wasmLoaderPath)) as { default: unknown };
+    const loader = (await import(/* @vite-ignore */ fileset.wasmLoaderPath)) as {
+      default: unknown;
+    };
     moduleFactory = loader.default;
   }
   scope.ModuleFactory = moduleFactory;
@@ -35,14 +37,17 @@ async function loadFileset(wasmBasePath: string): Promise<WasmFileset> {
 
 const core = createHandTrackerWorkerCore({
   async createLandmarker(init, delegate) {
-    const landmarker = await HandLandmarker.createFromOptions(await loadFileset(init.wasmBasePath), {
-      baseOptions: { modelAssetPath: init.modelAssetPath, delegate },
-      runningMode: 'VIDEO',
-      numHands: 1,
-      minHandDetectionConfidence: 0.45,
-      minHandPresenceConfidence: 0.45,
-      minTrackingConfidence: 0.45,
-    });
+    const landmarker = await HandLandmarker.createFromOptions(
+      await loadFileset(init.wasmBasePath),
+      {
+        baseOptions: { modelAssetPath: init.modelAssetPath, delegate },
+        runningMode: 'VIDEO',
+        numHands: 1,
+        minHandDetectionConfidence: 0.45,
+        minHandPresenceConfidence: 0.45,
+        minTrackingConfidence: 0.45,
+      },
+    );
     return {
       detectForVideo: (frame, timestampMs) =>
         landmarker.detectForVideo(frame as ImageBitmap, timestampMs),

@@ -18,7 +18,11 @@ function fakeLandmarker(): HandLandmarkerLike & { timestamps: number[]; closed: 
     closed: false,
     detectForVideo(_frame, timestampMs) {
       timestamps.push(timestampMs);
-      return { landmarks: [hand], worldLandmarks: [hand], handednesses: [[{ categoryName: 'Left' }]] };
+      return {
+        landmarks: [hand],
+        worldLandmarks: [hand],
+        handednesses: [[{ categoryName: 'Left' }]],
+      };
     },
     close() {
       this.closed = true;

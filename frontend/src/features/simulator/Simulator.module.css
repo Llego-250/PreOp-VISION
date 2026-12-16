@@ -501,15 +501,23 @@
   opacity: 0.75;
 }
 
-.targetBar {
+.operationBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 7px 10px;
+  border-radius: var(--pv-radius-md);
+  background: var(--pv-surface-sunken);
+  box-shadow: var(--pv-shadow-inset-sm);
+}
+
+.targetGroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
-  border-radius: var(--pv-radius-md);
-  background: var(--pv-surface-sunken);
-  box-shadow: var(--pv-shadow-inset-sm);
 }
 
 .targetLabel {
@@ -520,6 +528,7 @@
 }
 
 .targetBtn {
+  position: relative;
   padding: 4px 10px;
   border-radius: var(--pv-radius-pill);
   background: var(--pv-surface-raised);
@@ -535,6 +544,24 @@
     box-shadow var(--pv-dur-fast) var(--pv-ease);
 }
 
+.targetBtnRecommended {
+  padding-right: 18px;
+  border-color: rgba(46, 139, 87, 0.35);
+  color: var(--pv-ink);
+}
+
+.targetBtnRecommended::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pv-ok);
+}
+
 .targetBtn:hover:not(:disabled) {
   color: var(--pv-brand-text);
   box-shadow: var(--pv-shadow-raised-sm);
@@ -543,6 +570,71 @@
 .targetBtn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.nextStepFlow {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--pv-border-light);
+}
+
+.nextStepMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.25;
+}
+
+.nextStepCurrent {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pv-ink);
+  white-space: nowrap;
+}
+
+.nextStepUpNext {
+  font-size: 10px;
+  color: var(--pv-ink-3);
+  white-space: nowrap;
+}
+
+.nextStepBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: var(--pv-radius-pill);
+  background: var(--pv-brand);
+  border: 1px solid var(--pv-brand);
+  box-shadow: var(--pv-shadow-brand);
+  color: var(--pv-ink-inverse);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--pv-dur-fast) var(--pv-ease),
+    transform var(--pv-dur-fast) var(--pv-ease);
+}
+
+.nextStepBtn:hover {
+  background: var(--pv-brand-hover);
+}
+
+@media (max-width: 900px) {
+  .nextStepFlow {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .nextStepMeta {
+    align-items: flex-start;
+  }
 }
 
 /* ---------- Right Bedside Vitals Panel (Deep Maroon Emphasis Card + Soft Event Log) ---------- */

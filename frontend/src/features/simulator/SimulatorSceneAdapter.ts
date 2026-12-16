@@ -12,13 +12,16 @@ import {
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
+  Plane,
   Quaternion,
+  Ray,
   Raycaster,
   RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   Vector3,
+  type Intersection,
 } from 'three';
 import type { GpuQualityPreset } from '@/features/viewer/gpuProfile';
 import { XpbdRope } from '@/features/spike/xpbdRope';
@@ -30,6 +33,13 @@ import {
   type InstrumentId,
 } from './procedureConfig';
 import type { ProcedureEvent, SurgicalTarget } from './procedureRules';
+import {
+  resolvePointerTarget,
+  shouldAct,
+  type AimResult,
+  type LandmarkId,
+  type PointerPhase,
+} from './pointerTargeting';
 import { MotionTracker } from './scoringEngine';
 import { AtlsVitalsEngine } from './vitalsEngine';
 import { createOperatingRoomProps, createSurgicalToolRig, type ActiveToolRig } from './instruments';
@@ -241,8 +251,18 @@ export class SimulatorSceneAdapter {
   private readonly raycaster = new Raycaster();
   private readonly rayOrigin = new Vector3();
   private readonly rayDown = new Vector3(0, -1, 0);
+  private readonly fieldPlane = new Plane(new Vector3(0, 1, 0), -0.056);
+  private readonly planeHitVec = new Vector3();
   private lastWebcamPinching = false;
-  private lastWebcamActionSec = -1;
+  private lastActionSec = Number.NEGATIVE_INFINITY;
+  /** Anatomical landmarks a pointer can aim at along its line of sight. */
+  private readonly landmarks: Record<LandmarkId, Vector3> = {
+    wound: new Vector3(...APPENDECTOMY_ANCHORS.anchors.skinCenter),
+    appendixTip: new Vector3(...APPENDECTOMY_ANCHORS.anchors.appendixTip),
+    mesoappendix: new Vector3(...APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp),
+    artery: new Vector3(...APPENDECTOMY_ANCHORS.anchors.arteryLigation),
+    appendixBase: new Vector3(...APPENDECTOMY_ANCHORS.anchors.appendixCutPlane),
+  };
 
   // Dynamic surgical hardware & realism meshes
   private readonly ropeMesh: InstancedMesh;
@@ -282,6 +302,8 @@ export class SimulatorSceneAdapter {
   private woundBloodPoolLevel = 0;
   private toolWorldPos = new Vector3(0, 0.085, 0.02);
   private toolTargetPos = new Vector3(0, 0.085, 0.02);
+  private toolTargetYaw = 0;
+  private toolTargetPitch = 0;
   private disposed = false;
 
   constructor(loadedScene: Group, preset: GpuQualityPreset, severity: CaseSeverity) {
@@ -417,7 +439,11 @@ export class SimulatorSceneAdapter {
     this.root.add(this.bloodPoolMesh);
 
     // Physical twin stainless Army-Navy retractors locked into wound margins (Step 3)
-    const steelMat = new MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.92, roughness: 0.18 });
+    const steelMat = new MeshStandardMaterial({
+      color: '#e2e8f0',
+      metalness: 0.92,
+      roughness: 0.18,
+    });
     this.materialsToDispose.push(steelMat);
     this.retractorPairGroup = new Group();
     this.retractorLeft = new Group();
@@ -464,9 +490,12 @@ export class SimulatorSceneAdapter {
     this.geometriesToDispose.push(segGeo);
     this.materialsToDispose.push(segMat);
     this.ropeMesh = new InstancedMesh(segGeo, segMat, APPENDIX_ROPE_COUNT);
+    this.ropeMesh.name = 'FMA14542_vermiform_appendix';
+    this.ropeMesh.frustumCulled = false;
     this.ropeMesh.visible = false;
     this.ropeMesh.castShadow = preset.enableShadows;
     this.root.add(this.ropeMesh);
+    this.interactableMeshes.push(this.ropeMesh);
 
     // Pulsing instanced arterial blood droplets
     const dropletGeo = new SphereGeometry(0.0017, 6, 5);
@@ -537,6 +566,25 @@ export class SimulatorSceneAdapter {
     this.mesoClampGroup.visible = false;
     this.root.add(this.mesoClampGroup);
 
+    // Prevent non-tissue meshes (OR walls/floor/ceiling/lamps, active instrument, retractors,
+    // droplets) from intercepting mouse raycasts; keep only the sterile drape + tissues active.
+    const noopRaycast = () => {};
+    const disableRaycast = (obj: Object3D, keepName?: string) => {
+      obj.traverse((child) => {
+        if (keepName && child.name === keepName) return;
+        child.raycast = noopRaycast;
+      });
+    };
+    disableRaycast(this.orProps.group, 'surgical_drape');
+    disableRaycast(this.toolRig.root);
+    disableRaycast(this.retractorPairGroup);
+    disableRaycast(this.arteryLigatureGroup);
+    disableRaycast(this.baseLigatureGroup);
+    disableRaycast(this.mesoClampGroup);
+    this.bloodPoolMesh.raycast = noopRaycast;
+    this.dropletsMesh.raycast = noopRaycast;
+    this.stitchesMesh.raycast = noopRaycast;
+
     this.applyCaseSeverity(severity);
     this.resetAllVisuals();
   }
@@ -605,7 +653,14 @@ export class SimulatorSceneAdapter {
           const rx = ((i * 73) % 97) / 97;
           const ry = ((i * 41) % 89) / 89;
           const r = size * (0.016 + (i % 5) * 0.004);
-          const g = c.createRadialGradient(rx * size - r * 0.25, ry * size - r * 0.25, r * 0.1, rx * size, ry * size, r);
+          const g = c.createRadialGradient(
+            rx * size - r * 0.25,
+            ry * size - r * 0.25,
+            r * 0.1,
+            rx * size,
+            ry * size,
+            r,
+          );
           g.addColorStop(0, 'rgba(255, 232, 134, 0.65)');
           g.addColorStop(0.75, 'rgba(225, 172, 52, 0.45)');
           g.addColorStop(1, 'rgba(166, 98, 28, 0.42)');
@@ -712,6 +767,10 @@ export class SimulatorSceneAdapter {
     this.arteryLigatureGroup.visible = false;
     this.baseLigatureGroup.visible = false;
     this.mesoClampGroup.visible = false;
+    this.toolTargetPos.set(0, 0.068, 0.015);
+    this.toolWorldPos.set(0, 0.068, 0.015);
+    this.toolTargetYaw = 0;
+    this.toolTargetPitch = 0;
   }
 
   private setMeshVisible(name: string, visible: boolean): void {
@@ -724,10 +783,109 @@ export class SimulatorSceneAdapter {
     this.motion.recordToolSwitch();
   }
 
+  /** Where the instrument tip currently is. */
+  get toolPosition(): Readonly<Vector3> {
+    return this.toolWorldPos;
+  }
+
   setPointerTarget(worldPt: Vector3, activeSqueeze: boolean): void {
     this.toolTargetPos.set(worldPt.x, worldPt.y + 0.002, worldPt.z);
+    this.toolTargetYaw = Math.max(-0.28, Math.min(0.28, -worldPt.x * 2.2));
+    this.toolTargetPitch = Math.max(-0.18, Math.min(0.18, worldPt.z * 1.4));
     this.targetSqueeze = activeSqueeze ? 1 : 0;
     this.toolRig.setReticleState(activeSqueeze ? 'active' : 'hover');
+  }
+
+  /** Picks the first solid tissue hit, passing cleanly through cut-open transparent wall holes. */
+  private findSolidTissueHit(hits: Intersection[]): Intersection | undefined {
+    return hits.find((hit) => {
+      const wl = this.wallLayers.find((w) => w.mesh === hit.object);
+      if (!wl || !hit.uv || !wl.alphaCtx) return true;
+      const px = Math.max(
+        0,
+        Math.min(wl.alphaCanvas.width - 1, Math.floor(hit.uv.x * wl.alphaCanvas.width)),
+      );
+      const py = Math.max(
+        0,
+        Math.min(wl.alphaCanvas.height - 1, Math.floor((1 - hit.uv.y) * wl.alphaCanvas.height)),
+      );
+      const pixel = wl.alphaCtx.getImageData(px, py, 1, 1).data;
+      return (pixel[0] ?? 255) > 100;
+    });
+  }
+
+  /**
+   * Mouse input. Hovering aims the instrument; pressing (and, for blades and gauze, dragging)
+   * operates on what it is aimed at. The ray skips holes already cut in the wall layers.
+   */
+  handlePointerRay(ray: Ray, phase: PointerPhase): void {
+    this.root.updateMatrixWorld(true);
+    this.raycaster.ray.copy(ray);
+    const visibleTargets = this.interactableMeshes.filter((m) => m.visible);
+    const hit = this.findSolidTissueHit(this.raycaster.intersectObjects(visibleTargets, false));
+
+    const aim = this.aimTarget(ray, hit);
+    if (aim && this.reachInto(ray, aim)) {
+      this.setPointerTarget(this.planeHitVec, phase !== 'hover');
+    } else if (hit) {
+      this.setPointerTarget(hit.point, phase !== 'hover');
+    } else {
+      // Over the drape: follow on the surgical plane near the wound.
+      const proc = useSimulatorStore.getState().procedure;
+      this.fieldPlane.constant = proc.openedWallLayers >= 5 ? -0.024 : -0.056;
+      if (!ray.intersectPlane(this.fieldPlane, this.planeHitVec)) return;
+      this.planeHitVec.x = Math.max(-0.18, Math.min(0.18, this.planeHitVec.x));
+      this.planeHitVec.z = Math.max(-0.18, Math.min(0.18, this.planeHitVec.z));
+      this.setPointerTarget(this.planeHitVec, phase !== 'hover');
+    }
+
+    if (phase === 'hover') {
+      // Green when pressing here would do something, dim when it would not.
+      this.toolRig.setReticleState(aim ? 'hover' : 'idle');
+      return;
+    }
+    this.tryAct(phase, aim, hit);
+  }
+
+  /**
+   * When aiming past the wound edge at a deep structure, puts the point on the line of sight
+   * nearest that structure in planeHitVec, so the instrument reaches into the wound to it.
+   */
+  private reachInto(ray: Ray, aim: AimResult): boolean {
+    if (!aim.landmark || aim.landmark === 'wound') return false;
+    ray.closestPointToPoint(this.landmarks[aim.landmark], this.planeHitVec);
+    return true;
+  }
+
+  /** What the active instrument would act on along this ray, if anything. */
+  private aimTarget(ray: Ray, hit: Intersection | undefined): AimResult | null {
+    const store = useSimulatorStore.getState();
+    if (store.phase !== 'active') return null;
+    return resolvePointerTarget({
+      tool: store.activeTool,
+      state: store.procedure,
+      directHit: hit ? this.targetForMesh(hit.object.name) : null,
+      distanceTo: (id) => ray.distanceToPoint(this.landmarks[id]),
+    });
+  }
+
+  /** Operates on the aimed target when the press/drag gate allows it (mouse and webcam). */
+  private tryAct(
+    phase: Exclude<PointerPhase, 'hover'>,
+    aim: AimResult | null,
+    hit: Intersection | undefined,
+  ): void {
+    const store = useSimulatorStore.getState();
+    if (store.phase !== 'active' || !aim) return;
+    const { target } = aim;
+    const tool = store.activeTool;
+    if (!shouldAct(tool, phase, this.elapsedSec - this.lastActionSec)) return;
+    this.lastActionSec = this.elapsedSec;
+
+    const uv = target.kind === 'wall' && hit?.uv ? { x: hit.uv.x, y: hit.uv.y } : undefined;
+    const events = store.dispatchInteraction({ tool, target, uv });
+    const at = aim.landmark ? this.landmarks[aim.landmark] : (hit?.point ?? this.toolTargetPos);
+    this.renderProcedureEvents(events, at.clone(), uv);
   }
 
   /**
@@ -751,51 +909,27 @@ export class SimulatorSceneAdapter {
 
     const visibleTargets = this.interactableMeshes.filter((m) => m.visible);
     const hits = this.raycaster.intersectObjects(visibleTargets, false);
-
-    const surfaceHit = hits.find((hit) => {
-      const wl = this.wallLayers.find((w) => w.mesh === hit.object);
-      if (!wl || !hit.uv || !wl.alphaCtx) return true;
-      const px = Math.max(0, Math.min(wl.alphaCanvas.width - 1, Math.floor(hit.uv.x * wl.alphaCanvas.width)));
-      const py = Math.max(
-        0,
-        Math.min(wl.alphaCanvas.height - 1, Math.floor((1 - hit.uv.y) * wl.alphaCanvas.height)),
-      );
-      const pixel = wl.alphaCtx.getImageData(px, py, 1, 1).data;
-      return (pixel[0] ?? 255) > 100;
-    });
+    const surfaceHit = this.findSolidTissueHit(hits);
 
     const store = useSimulatorStore.getState();
     const proc = store.procedure;
     const fallbackY = proc.openedWallLayers >= 5 ? 0.018 : 0.056 - proc.openedWallLayers * 0.005;
 
-    if (surfaceHit) {
+    const aim = this.aimTarget(this.raycaster.ray, surfaceHit);
+    if (aim && this.reachInto(this.raycaster.ray, aim)) {
+      this.toolTargetPos.copy(this.planeHitVec);
+    } else if (surfaceHit) {
       this.toolTargetPos.set(surfaceHit.point.x, surfaceHit.point.y + 0.002, surfaceHit.point.z);
     } else {
       this.toolTargetPos.set(x, fallbackY, z);
     }
 
+    this.toolTargetYaw = frame.wristYaw * 0.45;
+    this.toolTargetPitch = frame.wristPitch * 0.3;
     this.targetSqueeze = frame.pinchStrength;
-    this.toolRig.setReticleState(frame.pinching ? 'active' : 'hover');
-
-    if (frame.pinching && store.phase === 'active') {
-      const justPinched = !this.lastWebcamPinching;
-      const tool = store.activeTool;
-      const isContinuous = tool === 'scalpel' || tool === 'scissors' || tool === 'gauze';
-      const canFire =
-        justPinched || (isContinuous && this.elapsedSec - this.lastWebcamActionSec >= 0.06);
-
-      if (canFire) {
-        this.lastWebcamActionSec = this.elapsedSec;
-        if (surfaceHit) {
-          this.handleMeshInteraction(
-            surfaceHit.object.name,
-            surfaceHit.point,
-            surfaceHit.uv ? { x: surfaceHit.uv.x, y: surfaceHit.uv.y } : undefined,
-          );
-        } else if (justPinched) {
-          this.tryProximityOrganAction(this.toolTargetPos);
-        }
-      }
+    this.toolRig.setReticleState(frame.pinching ? 'active' : aim ? 'hover' : 'idle');
+    if (frame.pinching) {
+      this.tryAct(this.lastWebcamPinching ? 'drag' : 'press', aim, surfaceHit);
     }
 
     this.lastWebcamPinching = frame.pinching;
@@ -816,50 +950,6 @@ export class SimulatorSceneAdapter {
       return { kind: 'organ', organ: 'appendix' };
     }
     return null;
-  }
-
-  private tryProximityOrganAction(pt: Vector3): boolean {
-    const store = useSimulatorStore.getState();
-    const proc = store.procedure;
-    const tool = store.activeTool;
-    const near = (anchor: [number, number, number], radius: number) =>
-      Math.hypot(pt.x - anchor[0], pt.z - anchor[2]) <= radius;
-
-    let target: SurgicalTarget | null = null;
-    if (tool === 'retractor' && near([0, 0, 0], 0.075)) {
-      target = { kind: 'wound' };
-    } else if (tool === 'forceps' && near(APPENDECTOMY_ANCHORS.anchors.appendixTip, 0.045)) {
-      target = { kind: 'organ', organ: 'appendix' };
-    } else if (tool === 'clamp' && proc.arteryBleeding) {
-      target = { kind: 'organ', organ: 'appendicular_artery' };
-    } else if (tool === 'clamp' && near(APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp, 0.04)) {
-      target = { kind: 'organ', organ: 'mesoappendix' };
-    } else if (tool === 'ligature' && near(APPENDECTOMY_ANCHORS.anchors.arteryLigation, 0.045)) {
-      target = { kind: 'organ', organ: 'appendicular_artery' };
-    } else if (tool === 'ligature' && near(APPENDECTOMY_ANCHORS.anchors.appendixCutPlane, 0.045)) {
-      target = { kind: 'organ', organ: 'appendix' };
-    } else if (
-      (tool === 'scissors' || tool === 'scalpel') &&
-      proc.mesoappendixClamped &&
-      !proc.mesoappendixDivided &&
-      near(APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp, 0.04)
-    ) {
-      target = { kind: 'organ', organ: 'mesoappendix' };
-    } else if (
-      (tool === 'scissors' || tool === 'scalpel') &&
-      proc.baseLigated &&
-      !proc.appendixExcised &&
-      near(APPENDECTOMY_ANCHORS.anchors.appendixCutPlane, 0.045)
-    ) {
-      target = { kind: 'organ', organ: 'appendix' };
-    } else if (tool === 'needle_holder' && proc.appendixExcised && near([0, 0, 0], 0.075)) {
-      target = { kind: 'wound' };
-    }
-
-    if (!target) return false;
-    const events = store.dispatchInteraction({ tool, target });
-    this.renderProcedureEvents(events, pt);
-    return events.length > 0;
   }
 
   private emitDroplets(origin: Vector3, count: number, upwardBoost = 0.045): void {
@@ -961,35 +1051,6 @@ export class SimulatorSceneAdapter {
     layer.cutProgress = 1;
     this.vitals.addInstantBloodLoss(layerIndex === 0 ? 12 : 8);
     this.woundBloodPoolLevel = Math.min(1, this.woundBloodPoolLevel + 0.09);
-  }
-
-  handleMeshInteraction(meshName: string, worldPt: Vector3, uv?: { x: number; y: number }): void {
-    const store = useSimulatorStore.getState();
-    if (store.phase !== 'active') return;
-    const tool = store.activeTool;
-
-    this.setPointerTarget(worldPt, true);
-
-    const target = this.targetForMesh(meshName);
-    if (!target) {
-      if (tool === 'gauze') {
-        const events = store.dispatchInteraction({ tool: 'gauze', target: { kind: 'wound' } });
-        this.renderProcedureEvents(events, worldPt, uv);
-      }
-      return;
-    }
-
-    // Ergonomic assist when working inside the open cavity near an anatomical landmark
-    if (
-      target.kind === 'wall' &&
-      store.procedure.openedWallLayers >= 5 &&
-      (tool === 'forceps' || tool === 'clamp' || tool === 'ligature')
-    ) {
-      if (this.tryProximityOrganAction(worldPt)) return;
-    }
-
-    const events = store.dispatchInteraction({ tool, target, uv });
-    this.renderProcedureEvents(events, worldPt, uv);
   }
 
   performStepAction(): void {
@@ -1120,9 +1181,17 @@ export class SimulatorSceneAdapter {
         case 'bleed_started': {
           this.vitals.addBleed(event.source, event.label, event.rateMlPerMin);
           if (event.source === 'appendicular_artery') {
-            this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.arteryLigation), 22, 0.095);
+            this.emitDroplets(
+              new Vector3(...APPENDECTOMY_ANCHORS.anchors.arteryLigation),
+              22,
+              0.095,
+            );
           } else if (event.source === 'mesoappendix') {
-            this.emitDroplets(new Vector3(...APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp), 14, 0.05);
+            this.emitDroplets(
+              new Vector3(...APPENDECTOMY_ANCHORS.anchors.mesoappendixClamp),
+              14,
+              0.05,
+            );
           } else {
             this.emitDroplets(worldPt, 12, 0.05);
           }
@@ -1137,7 +1206,8 @@ export class SimulatorSceneAdapter {
           break;
         }
         case 'gauze_applied': {
-          const topLayer = this.wallLayers[Math.min(proc.openedWallLayers, this.wallLayers.length - 1)];
+          const topLayer =
+            this.wallLayers[Math.min(proc.openedWallLayers, this.wallLayers.length - 1)];
           if (topLayer && uv) this.stampWallLayer(topLayer, uv.x, uv.y, worldPt, 'blot');
           else this.woundBloodPoolLevel = Math.max(0, this.woundBloodPoolLevel - 0.18);
           this.vitals.applyGauzePressure();
@@ -1154,9 +1224,11 @@ export class SimulatorSceneAdapter {
     const dt = Math.min(delta, 1 / 20);
     const store = useSimulatorStore.getState();
 
-    // Smooth precision tool tracking & hinge blade animation
-    this.toolWorldPos.lerp(this.toolTargetPos, 0.28);
+    // Smooth precision tool tracking, natural wrist tilt & hinge blade animation
+    this.toolWorldPos.lerp(this.toolTargetPos, 0.38);
     this.toolRig.root.position.copy(this.toolWorldPos);
+    this.toolRig.root.rotation.y += (this.toolTargetYaw - this.toolRig.root.rotation.y) * 0.25;
+    this.toolRig.root.rotation.x += (this.toolTargetPitch - this.toolRig.root.rotation.x) * 0.25;
     this.squeezeAmount += (this.targetSqueeze - this.squeezeAmount) * 0.25;
     this.toolRig.setSqueeze(this.squeezeAmount);
     this.targetSqueeze *= 0.85;
@@ -1168,7 +1240,10 @@ export class SimulatorSceneAdapter {
     let avgOpen = 0;
     for (const layer of this.wallLayers) {
       if (!layer.mesh.morphTargetInfluences) continue;
-      const layerProgress = Math.max(layer.cutProgress, proc.wallCutProgress[layer.layerIndex] ?? 0);
+      const layerProgress = Math.max(
+        layer.cutProgress,
+        proc.wallCutProgress[layer.layerIndex] ?? 0,
+      );
       const openGoal =
         closedBlend > 0.5 ? 0.0 : Math.min(1, layerProgress * 0.52 + retractionAmount * 0.52);
       const cur = layer.mesh.morphTargetInfluences[0] ?? 0;
@@ -1227,6 +1302,7 @@ export class SimulatorSceneAdapter {
         this.ropeMesh.setMatrixAt(i, this.tmpMat);
       }
       this.ropeMesh.instanceMatrix.needsUpdate = true;
+      this.ropeMesh.computeBoundingSphere();
     }
 
     // Animate excised appendix specimen landing smoothly into the stainless kidney basin on Mayo stand

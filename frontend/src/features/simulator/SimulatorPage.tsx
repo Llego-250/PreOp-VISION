@@ -5,6 +5,7 @@ import { OrbitControls } from '@react-three/drei';
 import {
   Camera,
   Check,
+  ChevronRight,
   Crosshair,
   Eye,
   Flag,
@@ -27,11 +28,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import {
-  useSaveSimulationRun,
-  useSimulationBenchmarks,
-  useSimulationRuns,
-} from '@/api/queries';
+import { useSaveSimulationRun, useSimulationBenchmarks, useSimulationRuns } from '@/api/queries';
 import {
   Badge,
   Button,
@@ -63,6 +60,8 @@ import {
 import { WALL_LAYER_COUNT, type SurgicalTarget } from './procedureRules';
 import type { TrackedHandFrame } from './handGesture';
 import { SimulatorSceneAdapter } from './SimulatorSceneAdapter';
+import { useDisposable } from './useDisposable';
+import { useSimulatorTestHooks } from './useSimulatorTestHooks';
 import { VitalsMonitorPanel } from './VitalsMonitorPanel';
 import { DebriefModal } from './DebriefModal';
 import { WebcamHandTracker } from './WebcamHandTracker';
@@ -129,20 +128,25 @@ function AppendectomyFieldScene({
     target: new Vector3(...CAMERA_PRESETS.wound.target),
     active: false,
   });
-  const [adapter] = useState(
-    () => new SimulatorSceneAdapter(gltf.scene, preset, caseSeverity),
+  // The severity at creation only seeds the adapter; later changes go through applyCaseSeverity.
+  const initialSeverityRef = useRef(caseSeverity);
+  const createAdapter = useCallback(
+    () => new SimulatorSceneAdapter(gltf.scene, preset, initialSeverityRef.current),
+    [gltf.scene, preset],
   );
+  const adapter = useDisposable(createAdapter);
+  useSimulatorTestHooks(adapter);
 
   useEffect(() => {
+    if (!adapter) return;
     adapterRef.current = adapter;
     return () => {
       if (adapterRef.current === adapter) adapterRef.current = null;
-      adapter.dispose();
     };
   }, [adapter, adapterRef]);
 
   useEffect(() => {
-    adapter.applyCaseSeverity(caseSeverity);
+    adapter?.applyCaseSeverity(caseSeverity);
   }, [adapter, caseSeverity]);
 
   useEffect(() => {
@@ -154,7 +158,7 @@ function AppendectomyFieldScene({
   }, [cameraView, cameraRequestId]);
 
   useFrame((_, delta) => {
-    adapter.stepFrame(delta);
+    adapter?.stepFrame(delta);
 
     const tr = camTransitionRef.current;
     if (tr.active && controlsRef.current) {
@@ -174,21 +178,15 @@ function AppendectomyFieldScene({
     }
   });
 
-  const onPointerInteract = (e: ThreeEvent<PointerEvent>, isMove: boolean) => {
-    if (isMove && !draggingRef.current) {
-      adapter.setPointerTarget(e.point, false);
-      return;
-    }
-    e.stopPropagation();
-    const meshName = e.object?.name ?? '';
-    if (meshName) {
-      adapter.handleMeshInteraction(
-        meshName,
-        e.point,
-        e.uv ? { x: e.uv.x, y: e.uv.y } : undefined,
-      );
-    }
-  };
+  useEffect(() => {
+    const releaseDrag = () => {
+      if (!draggingRef.current) return;
+      draggingRef.current = false;
+      if (controlsRef.current) controlsRef.current.enabled = true;
+    };
+    window.addEventListener('pointerup', releaseDrag);
+    return () => window.removeEventListener('pointerup', releaseDrag);
+  }, []);
 
   return (
     <>
@@ -207,24 +205,30 @@ function AppendectomyFieldScene({
       />
       <directionalLight position={[-0.45, 0.72, -0.35]} intensity={0.7} color="#e6f2ff" />
 
-      <primitive
-        object={adapter.root}
-        onPointerDown={(e: ThreeEvent<PointerEvent>) => {
-          if (e.button !== 0) return;
-          draggingRef.current = true;
-          if (controlsRef.current) controlsRef.current.enabled = false;
-          onPointerInteract(e, false);
-        }}
-        onPointerMove={(e: ThreeEvent<PointerEvent>) => onPointerInteract(e, true)}
-        onPointerUp={() => {
-          draggingRef.current = false;
-          if (controlsRef.current) controlsRef.current.enabled = true;
-        }}
-        onPointerLeave={() => {
-          draggingRef.current = false;
-          if (controlsRef.current) controlsRef.current.enabled = true;
-        }}
-      />
+      {adapter && (
+        <primitive
+          object={adapter.root}
+          onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+            if (e.button !== 0) return;
+            e.stopPropagation();
+            draggingRef.current = true;
+            if (controlsRef.current) controlsRef.current.enabled = false;
+            adapter.handlePointerRay(e.ray, 'press');
+          }}
+          onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+            e.stopPropagation();
+            adapter.handlePointerRay(e.ray, draggingRef.current ? 'drag' : 'hover');
+          }}
+          onPointerUp={() => {
+            draggingRef.current = false;
+            if (controlsRef.current) controlsRef.current.enabled = true;
+          }}
+          onPointerLeave={() => {
+            draggingRef.current = false;
+            if (controlsRef.current) controlsRef.current.enabled = true;
+          }}
+        />
+      )}
 
       <OrbitControls
         ref={controlsRef}
@@ -304,7 +308,23 @@ export function SimulatorPage() {
 
   const activeBenchmark = benchmarksQuery.data?.benchmark ?? DEFAULT_REFERENCE_BENCHMARK;
   const activeStep = PROCEDURE_STEPS[currentStepIndex] ?? PROCEDURE_STEPS[0]!;
+  const nextStep = PROCEDURE_STEPS[activeStep.index + 1] ?? null;
+  const allStepsComplete = completedStepIds.length >= PROCEDURE_STEPS.length;
   const progressPct = Math.round((completedStepIds.length / PROCEDURE_STEPS.length) * 100);
+
+  const recommendedTargetKey = allStepsComplete
+    ? null
+    : activeStep.id === 'skin_incision' || activeStep.id === 'open_wall_layers'
+      ? 'wall'
+      : activeStep.id === 'retract_wound' || activeStep.id === 'close_layers'
+        ? 'wound'
+        : activeStep.id === 'deliver_appendix' || activeStep.id === 'ligate_excise_base'
+          ? 'appendix'
+          : activeStep.id === 'clamp_divide_mesoappendix'
+            ? 'mesoappendix'
+            : activeStep.id === 'ligate_artery'
+              ? 'appendicular_artery'
+              : null;
 
   const handleSelectTool = useCallback((tool: InstrumentId) => {
     useSimulatorStore.getState().selectTool(tool);
@@ -441,7 +461,9 @@ export function SimulatorPage() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  iconLeft={inputMode === 'webcam' ? <MousePointer size={14} /> : <Camera size={14} />}
+                  iconLeft={
+                    inputMode === 'webcam' ? <MousePointer size={14} /> : <Camera size={14} />
+                  }
                   onClick={() =>
                     useSimulatorStore.getState().setBriefingOptions({
                       inputMode: inputMode === 'webcam' ? 'mouse' : 'webcam',
@@ -572,8 +594,7 @@ export function SimulatorPage() {
 
             <div className={styles.stageOverlayTopLeft}>
               <span className={styles.stagePill}>
-                Active tool:{' '}
-                <strong>{INSTRUMENTS.find((i) => i.id === activeTool)?.name}</strong>
+                Active tool: <strong>{INSTRUMENTS.find((i) => i.id === activeTool)?.name}</strong>
               </span>
               {(expandedRoom || isFullscreen) && phase === 'active' && (
                 <span className={styles.stagePill}>
@@ -681,71 +702,126 @@ export function SimulatorPage() {
             })}
           </div>
 
-          <div className={styles.targetBar} role="group" aria-label="Operate on a structure">
-            <span className={styles.targetLabel}>Operate on:</span>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() =>
-                handleOperateTarget({
-                  kind: 'wall',
-                  layerIndex: Math.min(openedWallLayers, WALL_LAYER_COUNT - 1),
-                })
-              }
-            >
-              {openedWallLayers < WALL_LAYER_COUNT
-                ? `Abdominal wall (layer ${openedWallLayers + 1}/${WALL_LAYER_COUNT})`
-                : 'Abdominal wall (open)'}
-            </button>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() => handleOperateTarget({ kind: 'wound' })}
-            >
-              Wound edges
-            </button>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'appendix' })}
-            >
-              Appendix
-            </button>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'mesoappendix' })}
-            >
-              Mesoappendix
-            </button>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'appendicular_artery' })}
-            >
-              Appendicular artery
-            </button>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'cecum' })}
-            >
-              Cecum
-            </button>
-            <button
-              type="button"
-              className={styles.targetBtn}
-              disabled={phase !== 'active'}
-              onClick={() => handleOperateTarget({ kind: 'organ', organ: 'terminal_ileum' })}
-            >
-              Terminal ileum
-            </button>
+          <div className={styles.operationBar}>
+            <div className={styles.targetGroup} role="group" aria-label="Operate on a structure">
+              <span className={styles.targetLabel}>Operate on:</span>
+              <button
+                type="button"
+                className={clsx(
+                  styles.targetBtn,
+                  recommendedTargetKey === 'wall' && styles.targetBtnRecommended,
+                )}
+                disabled={phase !== 'active'}
+                onClick={() =>
+                  handleOperateTarget({
+                    kind: 'wall',
+                    layerIndex: Math.min(openedWallLayers, WALL_LAYER_COUNT - 1),
+                  })
+                }
+              >
+                {openedWallLayers < WALL_LAYER_COUNT
+                  ? `Abdominal wall (layer ${openedWallLayers + 1}/${WALL_LAYER_COUNT})`
+                  : 'Abdominal wall (open)'}
+              </button>
+              <button
+                type="button"
+                className={clsx(
+                  styles.targetBtn,
+                  recommendedTargetKey === 'wound' && styles.targetBtnRecommended,
+                )}
+                disabled={phase !== 'active'}
+                onClick={() => handleOperateTarget({ kind: 'wound' })}
+              >
+                Wound edges
+              </button>
+              <button
+                type="button"
+                className={clsx(
+                  styles.targetBtn,
+                  recommendedTargetKey === 'appendix' && styles.targetBtnRecommended,
+                )}
+                disabled={phase !== 'active'}
+                onClick={() => handleOperateTarget({ kind: 'organ', organ: 'appendix' })}
+              >
+                Appendix
+              </button>
+              <button
+                type="button"
+                className={clsx(
+                  styles.targetBtn,
+                  recommendedTargetKey === 'mesoappendix' && styles.targetBtnRecommended,
+                )}
+                disabled={phase !== 'active'}
+                onClick={() => handleOperateTarget({ kind: 'organ', organ: 'mesoappendix' })}
+              >
+                Mesoappendix
+              </button>
+              <button
+                type="button"
+                className={clsx(
+                  styles.targetBtn,
+                  recommendedTargetKey === 'appendicular_artery' && styles.targetBtnRecommended,
+                )}
+                disabled={phase !== 'active'}
+                onClick={() => handleOperateTarget({ kind: 'organ', organ: 'appendicular_artery' })}
+              >
+                Appendicular artery
+              </button>
+              <button
+                type="button"
+                className={styles.targetBtn}
+                disabled={phase !== 'active'}
+                onClick={() => handleOperateTarget({ kind: 'organ', organ: 'cecum' })}
+              >
+                Cecum
+              </button>
+              <button
+                type="button"
+                className={styles.targetBtn}
+                disabled={phase !== 'active'}
+                onClick={() => handleOperateTarget({ kind: 'organ', organ: 'terminal_ileum' })}
+              >
+                Terminal ileum
+              </button>
+            </div>
+
+            {(expandedRoom || isFullscreen) && phase === 'active' && (
+              <div className={styles.nextStepFlow} aria-label="Expanded step flow">
+                <div className={styles.nextStepMeta}>
+                  <span className={styles.nextStepCurrent}>
+                    {allStepsComplete
+                      ? 'All 8/8 steps complete'
+                      : `Step ${activeStep.index + 1}/${PROCEDURE_STEPS.length}: ${activeStep.title}`}
+                  </span>
+                  {!allStepsComplete && nextStep && (
+                    <span className={styles.nextStepUpNext}>
+                      Up next: {nextStep.index + 1}. {nextStep.shortTitle}
+                    </span>
+                  )}
+                </div>
+
+                {allStepsComplete ? (
+                  <button type="button" className={styles.nextStepBtn} onClick={handleFinish}>
+                    <Flag size={13} aria-hidden="true" />
+                    <span>Finish &amp; Debrief</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.nextStepBtn}
+                    onClick={handlePerformActiveStep}
+                    title={
+                      mode === 'guided'
+                        ? `Show me: ${activeStep.actionLabel}`
+                        : `${activeStep.actionLabel} (step assist — no credit in assessed mode)`
+                    }
+                  >
+                    <span>Next step: {activeStep.shortTitle}</span>
+                    <ChevronRight size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -799,16 +875,16 @@ export function SimulatorPage() {
                     checked={mode === opt.value}
                     title={opt.title}
                     description={opt.description}
-                    onChange={() => useSimulatorStore.getState().setBriefingOptions({ mode: opt.value })}
+                    onChange={() =>
+                      useSimulatorStore.getState().setBriefingOptions({ mode: opt.value })
+                    }
                   />
                 ))}
               </div>
             </div>
 
             <div className={styles.modalFieldGroup}>
-              <span className={styles.fieldLabel}>
-                2. Case severity (generic anatomy scenario)
-              </span>
+              <span className={styles.fieldLabel}>2. Case severity (generic anatomy scenario)</span>
               <div className={styles.optionGrid}>
                 {(['uncomplicated', 'gangrenous', 'perforated'] as CaseSeverity[]).map((sev) => {
                   const info = CASE_SEVERITY_INFO[sev];

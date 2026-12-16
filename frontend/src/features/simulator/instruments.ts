@@ -612,6 +612,7 @@ export function createOperatingRoomProps(): { group: Group; dispose: () => void 
   fenestration.absarc(0, 0, 0.076, 0, Math.PI * 2, true);
   drapeShape.holes.push(fenestration);
   const drapeSheet = new Mesh(trackG(new ShapeGeometry(drapeShape, 28)), drapeMat);
+  drapeSheet.name = 'surgical_drape';
   drapeSheet.rotation.x = -Math.PI / 2;
   drapeSheet.position.set(0, 0.0545, 0);
   drapeSheet.receiveShadow = true;

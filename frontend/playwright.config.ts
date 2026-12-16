@@ -32,6 +32,9 @@ export default defineConfig({
             '--use-angle=gl',
             '--ignore-gpu-blocklist',
             '--enable-unsafe-swiftshader',
+            // A synthetic camera for the webcam hand-tracking test, with no permission prompt.
+            '--use-fake-device-for-media-stream',
+            '--use-fake-ui-for-media-stream',
           ],
           // Optional: point at an already-installed browser build (e.g. PW_CHROMIUM_PATH=/path/to/chrome).
           ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}),

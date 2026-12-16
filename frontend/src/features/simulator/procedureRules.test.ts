@@ -149,6 +149,32 @@ describe('procedureRules — wrong-structure detection', () => {
   });
 });
 
+describe('procedureRules — repeated actions', () => {
+  it.each([
+    ['clamp', 'mesoappendix', { mesoappendixClamped: true }],
+    ['ligature', 'appendix', { baseLigated: true }],
+    ['ligature', 'appendicular_artery', { arteryLigated: true }],
+    ['clamp', 'appendicular_artery', { arteryClamped: true }],
+  ] as const)('does nothing when %s is applied again to an already-secured %s', (tool, organ, done) => {
+    const { events } = resolveInteraction(
+      { ...openAbdomen, appendixDelivered: true, ...done },
+      { tool, target: { kind: 'organ', organ } },
+    );
+
+    expect(events).toEqual([]);
+  });
+
+  it('still lets a clamp stop a bleeding artery that was clamped before', () => {
+    const { state, events } = resolveInteraction(
+      { ...openAbdomen, arteryClamped: true, arteryBleeding: true },
+      { tool: 'clamp', target: { kind: 'organ', organ: 'appendicular_artery' } },
+    );
+
+    expect(types(events)).toContain('bleed_stopped');
+    expect(state.arteryBleeding).toBe(false);
+  });
+});
+
 describe('procedureRules — abdominal wall', () => {
   it('needs 6 scalpel strokes on the skin to open it and complete the incision step', () => {
     let state = initialProcedureState();
