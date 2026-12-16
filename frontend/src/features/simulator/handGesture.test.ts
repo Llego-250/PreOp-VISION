@@ -52,7 +52,7 @@ describe('HandGestureProcessor', () => {
 
   it('clears pinch cleanly when no hand is detected', () => {
     const proc = new HandGestureProcessor();
-    proc.process(makeOpenHand(0.5, 0.5, 0.02));
+    proc.process(makeOpenHand(0.5, 0.5, 0.02), undefined);
     const lost = proc.process(undefined, undefined);
     expect(lost.detected).toBe(false);
     expect(lost.pinching).toBe(false);

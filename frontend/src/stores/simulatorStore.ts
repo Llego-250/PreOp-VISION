@@ -19,38 +19,42 @@ import {
   type SimErrorEvent,
 } from '@/features/simulator/scoringEngine';
 import type { VitalsSnapshot, VitalsSparkPoint } from '@/features/simulator/vitalsEngine';
+import {
+  assistStep,
+  initialProcedureState,
+  resolveInteraction,
+  type ProcedureEvent,
+  type ProcedureState,
+  type RuleResult,
+  type SurgicalInteraction,
+} from '@/features/simulator/procedureRules';
 
 export type SimulatorPhase = 'briefing' | 'active' | 'debrief';
+/** assessed = scored run; guided = demo where the assist button is free and nothing is scored. */
+export type SimulatorMode = 'assessed' | 'guided';
 
 export interface EventLogEntry {
   id: string;
   timestampSec: number;
-  kind: 'step' | 'warning' | 'error' | 'vitals';
+  kind: 'step' | 'warning' | 'error' | 'vitals' | 'hint';
   message: string;
 }
 
 export interface SimulatorState {
   phase: SimulatorPhase;
+  mode: SimulatorMode;
   caseSeverity: CaseSeverity;
   inputMode: InputMode;
   antibioticGiven: boolean;
   activeTool: InstrumentId;
   currentStepIndex: number;
   completedStepIds: string[];
+  /** Steps the assist button performed (no credit in assessed mode). */
+  assistedStepIds: string[];
   stepsInOrder: boolean;
 
-  /** Progressive wall layers opened: 0 = skin intact .. 5 = peritoneum incised. */
-  openedWallLayers: number;
-  retractionAmount: number;
-  appendixDelivered: boolean;
-  mesoappendixClamped: boolean;
-  mesoappendixDivided: boolean;
-  arteryClamped: boolean;
-  arteryLigated: boolean;
-  arteryBleeding: boolean;
-  baseLigated: boolean;
-  appendixExcised: boolean;
-  closureProgress: number;
+  /** Anatomical progress, changed only through the procedure rules. */
+  procedure: ProcedureState;
 
   elapsedSec: number;
   vitals: VitalsSnapshot;
@@ -63,6 +67,7 @@ export interface SimulatorState {
 
   // Actions
   setBriefingOptions: (patch: {
+    mode?: SimulatorMode;
     caseSeverity?: CaseSeverity;
     inputMode?: InputMode;
     antibioticGiven?: boolean;
@@ -70,21 +75,13 @@ export interface SimulatorState {
   startSession: () => void;
   resetSession: () => void;
   selectTool: (tool: InstrumentId) => void;
-  setWallLayerOpened: (layerCount: number) => void;
-  setRetractionAmount: (amount: number) => void;
-  setAnatomicalFlag: (
-    flag:
-      | 'appendixDelivered'
-      | 'mesoappendixClamped'
-      | 'mesoappendixDivided'
-      | 'arteryClamped'
-      | 'arteryLigated'
-      | 'arteryBleeding'
-      | 'baseLigated'
-      | 'appendixExcised',
-    value: boolean,
-  ) => void;
-  setClosureProgress: (pct: number) => void;
+  /**
+   * Applies one instrument action through the procedure rules (errors, steps, anatomy) and
+   * returns the resulting events so the 3D scene can render them.
+   */
+  dispatchInteraction: (interaction: SurgicalInteraction) => ProcedureEvent[];
+  /** Performs the current step for the trainee and records it as assisted. */
+  assistCurrentStep: () => ProcedureEvent[];
   completeStep: (stepId: string, message?: string) => void;
   recordError: (err: {
     code: ErrorCode;
@@ -135,18 +132,9 @@ function initialSessionData() {
     activeTool: 'scalpel' as InstrumentId,
     currentStepIndex: 0,
     completedStepIds: [] as string[],
+    assistedStepIds: [] as string[],
     stepsInOrder: true,
-    openedWallLayers: 0,
-    retractionAmount: 0,
-    appendixDelivered: false,
-    mesoappendixClamped: false,
-    mesoappendixDivided: false,
-    arteryClamped: false,
-    arteryLigated: false,
-    arteryBleeding: false,
-    baseLigated: false,
-    appendixExcised: false,
-    closureProgress: 0,
+    procedure: initialProcedureState(),
     elapsedSec: 0,
     vitals: { ...INITIAL_VITALS, activeBleeds: [] },
     sparkline: [{ tSec: 0, hr: 76, sbp: 120, eblMl: 0 }],
@@ -160,6 +148,7 @@ function initialSessionData() {
 
 export const useSimulatorStore = create<SimulatorState>((set, get) => ({
   phase: 'briefing',
+  mode: 'assessed',
   caseSeverity: 'uncomplicated',
   inputMode: 'mouse',
   antibioticGiven: true,
@@ -213,15 +202,19 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
 
   selectTool: (tool) => set({ activeTool: tool }),
 
-  setWallLayerOpened: (layerCount) =>
-    set((s) => ({ openedWallLayers: Math.max(s.openedWallLayers, Math.min(5, layerCount)) })),
+  dispatchInteraction: (interaction) => {
+    const s = get();
+    if (s.phase !== 'active') return [];
+    return applyRuleResult(resolveInteraction(s.procedure, interaction));
+  },
 
-  setRetractionAmount: (amount) =>
-    set({ retractionAmount: Math.max(0, Math.min(1, amount)) }),
-
-  setAnatomicalFlag: (flag, value) => set({ [flag]: value } as Partial<SimulatorState>),
-
-  setClosureProgress: (pct) => set({ closureProgress: Math.max(0, Math.min(1, pct)) }),
+  assistCurrentStep: () => {
+    const s = get();
+    if (s.phase !== 'active') return [];
+    const step = PROCEDURE_STEPS[s.currentStepIndex];
+    if (!step || s.completedStepIds.includes(step.id)) return [];
+    return applyRuleResult(assistStep(s.procedure, step.id));
+  },
 
   completeStep: (stepId, message) => {
     const s = get();
@@ -297,6 +290,7 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
     const evaluation = evaluateRun({
       completedSteps: s.completedStepIds.length,
       totalSteps: PROCEDURE_STEPS.length,
+      assistedSteps: s.assistedStepIds.length,
       stepsInOrder: s.stepsInOrder,
       antibioticGiven: s.antibioticGiven,
       durationSeconds: Math.max(1, s.elapsedSec),
@@ -314,3 +308,48 @@ export const useSimulatorStore = create<SimulatorState>((set, get) => ({
 
   markRunSaved: () => set({ runSaved: true }),
 }));
+
+/** Commits a rule result to the store: anatomy, errors, step progress, assists and log. */
+function applyRuleResult({ state: procedure, events }: RuleResult): ProcedureEvent[] {
+  const store = useSimulatorStore.getState();
+  useSimulatorStore.setState({ procedure });
+  for (const event of events) {
+    switch (event.type) {
+      case 'error':
+        store.recordError(event.error);
+        break;
+      case 'step_completed':
+        store.completeStep(event.stepId, event.message);
+        break;
+      case 'step_assisted':
+        useSimulatorStore.setState((s) => ({
+          assistedStepIds: s.assistedStepIds.includes(event.stepId)
+            ? s.assistedStepIds
+            : [...s.assistedStepIds, event.stepId],
+        }));
+        store.appendLog('warning', 'Assist used: this step was performed for you (no credit).');
+        break;
+      case 'hint':
+        // Pointer drags repeat the same action; log a hint once until something else happens.
+        if (useSimulatorStore.getState().eventLog[0]?.message !== event.message) {
+          store.appendLog('hint', event.message);
+        }
+        break;
+      case 'mesoappendix_clamped':
+        store.appendLog('step', 'Kelly Haemostat clamped across mesoappendix — safe to divide.');
+        break;
+      case 'artery_clamped':
+        store.appendLog('vitals', 'Appendicular artery clamped — secure it with a Suture Ligature.');
+        break;
+      case 'base_ligated':
+        store.appendLog('step', 'Simple ligature secured at appendix base (WSES 2020 Statement 4.11).');
+        break;
+      case 'gauze_applied':
+        store.appendLog('vitals', 'Gauze pressure applied — oozing slowed temporarily.');
+        break;
+      default:
+        break;
+    }
+  }
+  return events;
+}

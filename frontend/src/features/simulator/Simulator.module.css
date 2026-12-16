@@ -39,6 +39,24 @@
   flex-direction: column;
   gap: var(--pv-space-3);
   padding: var(--pv-space-3);
+  border-radius: var(--pv-radius-xl);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised);
+}
+
+.stageArea:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  border-radius: 0;
+  background: var(--pv-bg);
+  padding: var(--pv-space-3);
+}
+
+.stageArea:fullscreen .stageFrame {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 .monitorArea {
@@ -68,8 +86,23 @@
   }
 }
 
+.workspaceExpanded {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'notch notch'
+    'stage stage'
+    'steps monitor';
+}
+
+.workspaceExpanded .stepsArea,
+.workspaceExpanded .monitorArea {
+  position: static;
+  max-height: none;
+}
+
 @media (max-width: 900px) {
-  .workspace {
+  .workspace,
+  .workspaceExpanded {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'notch'
@@ -259,10 +292,14 @@
   position: relative;
   height: clamp(420px, calc(100dvh - 320px), 660px);
   border-radius: var(--pv-radius-lg);
-  background: radial-gradient(ellipse at 50% 35%, #f6f1f2 0%, var(--pv-surface-sunken) 75%);
+  background: radial-gradient(ellipse at 50% 35%, #eef2f4 0%, var(--pv-surface-sunken) 75%);
   box-shadow: var(--pv-shadow-inset);
   overflow: hidden;
   isolation: isolate;
+}
+
+.stageFrameExpanded {
+  height: clamp(540px, calc(100dvh - 210px), 860px);
 }
 
 .stageCanvas {
@@ -274,18 +311,70 @@
   touch-action: none;
 }
 
-.stageOverlayTop {
+.stageOverlayTopLeft {
   position: absolute;
   z-index: 6;
   top: var(--pv-space-3);
   left: var(--pv-space-3);
-  right: var(--pv-space-3);
+  max-width: calc(100% - 280px);
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: var(--pv-space-2);
   pointer-events: none;
   flex-wrap: wrap;
+}
+
+.stageToolbar {
+  position: absolute;
+  z-index: 7;
+  top: var(--pv-space-3);
+  right: var(--pv-space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--pv-radius-md);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.stageViewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink-2);
+  font-size: var(--pv-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--pv-dur-fast) var(--pv-ease),
+    color var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease);
+}
+
+.stageViewBtn:hover {
+  color: var(--pv-ink);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.stageViewBtnActive {
+  background: var(--pv-brand);
+  border-color: var(--pv-brand);
+  color: var(--pv-ink-inverse);
+  box-shadow: var(--pv-shadow-brand);
+}
+
+.stageViewBtnActive:hover {
+  background: var(--pv-brand-hover);
+  color: var(--pv-ink-inverse);
 }
 
 .stagePill {
@@ -589,6 +678,9 @@
 }
 .log_vitals {
   border-left: 3px solid var(--pv-ok);
+}
+.log_hint {
+  border-left: 3px solid var(--pv-ink-3);
 }
 
 /* ---------- Briefing & Debrief Modals (Warm Neumorphic Surface + Maroon Scrim) ---------- */

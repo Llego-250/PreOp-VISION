@@ -175,6 +175,8 @@ export interface SimulationRunCreateInput {
   durationSeconds: number;
   completedSteps: number;
   totalSteps: number;
+  /** Steps performed by the assist button (earn no credit). */
+  assistedSteps: number;
   stepsInOrder: boolean;
   antibioticGiven: boolean;
   estimatedBloodLossMl: number;
@@ -186,7 +188,8 @@ export interface SimulationRunCreateInput {
     safety: number;
     procedure: number;
     efficiency: number;
-    dexterity: number;
+    /** null = not measured (no hand/pointer movement was tracked). */
+    dexterity: number | null;
     outcome: number;
   };
   motionMetrics: Record<string, unknown>;

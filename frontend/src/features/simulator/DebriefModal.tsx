@@ -146,12 +146,19 @@ export function DebriefModal({
               <div key={label} className={styles.subscoreItem}>
                 <div className={styles.subscoreRow}>
                   <span>{label}</span>
-                  <strong>{value}/100</strong>
+                  <strong>{value === null ? 'Not measured' : `${value}/100`}</strong>
                 </div>
-                <ProgressBar value={value} label={label} thin />
+                <ProgressBar value={value ?? 0} label={label} thin />
               </div>
             ))}
           </div>
+
+          {debrief.assistedSteps > 0 && (
+            <p className={styles.subNote}>
+              Step assist was used on {debrief.assistedSteps}/{PROCEDURE_STEPS.length} steps
+              (assisted steps do not receive full trainee credit).
+            </p>
+          )}
 
           <div className={styles.motionRow}>
             <StaticChip size="sm" pill>

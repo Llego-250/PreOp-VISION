@@ -31,7 +31,8 @@ export interface MotionMetrics {
   pathLengthM: number;
   movementCount: number;
   idleSeconds: number;
-  smoothnessScore: number;
+  /** 0–100, or null when the tracked tool never moved (keyboard-only or fully assisted run). */
+  smoothnessScore: number | null;
   toolSwitches: number;
 }
 
@@ -39,7 +40,8 @@ export interface HeidelbergSubscores {
   safety: number;
   procedure: number;
   efficiency: number;
-  dexterity: number;
+  /** null = not measured (no hand/pointer movement was tracked). */
+  dexterity: number | null;
   outcome: number;
 }
 
@@ -49,6 +51,8 @@ export interface DebriefEvaluation {
   scenarioOutcome: ScenarioOutcome;
   outcomeSummary: string;
   complicationFlags: string[];
+  /** Steps the assist button performed for the trainee; each removes 1/totalSteps of the score. */
+  assistedSteps: number;
 }
 
 export interface ReferenceBenchmark {
@@ -132,8 +136,10 @@ export class MotionTracker {
   }
 
   snapshot(): MotionMetrics {
-    const avgAccel = this.jerkSamples > 0 ? this.jerkSum / this.jerkSamples : 2.0;
-    const smoothness = Math.round(Math.max(35, Math.min(100, 100 - avgAccel * 4.5)));
+    const smoothness =
+      this.jerkSamples > 0
+        ? Math.round(Math.max(35, Math.min(100, 100 - (this.jerkSum / this.jerkSamples) * 4.5)))
+        : null;
     return {
       pathLengthM: +this.pathLengthM.toFixed(2),
       movementCount: this.movementCount,
@@ -166,9 +172,14 @@ export function evaluateRun(params: {
   errors: SimErrorEvent[];
   motion: MotionMetrics;
   benchmark?: ReferenceBenchmark;
+  /** Steps completed by the assist button rather than by the trainee. */
+  assistedSteps?: number;
 }): DebriefEvaluation {
   const totalSteps = params.totalSteps ?? PROCEDURE_STEPS.length;
   const bench = params.benchmark ?? DEFAULT_REFERENCE_BENCHMARK;
+  const assistedSteps = Math.min(totalSteps, Math.max(0, params.assistedSteps ?? 0));
+  // Motion domains are only scored when the tool actually moved (keyboard/assist runs have no path).
+  const motionMeasured = params.motion.movementCount > 0 && params.motion.smoothnessScore !== null;
 
   // 1. Safety (35%): start at 100, subtract explicit error penalties
   const totalPenalty = params.errors.reduce((sum, e) => sum + e.penaltyPoints, 0);
@@ -185,19 +196,21 @@ export function evaluateRun(params: {
   const timeScore = timeRatio <= 1.25 ? 100 : Math.max(30, 100 - (timeRatio - 1.25) * 45);
   const pathRatio = params.motion.pathLengthM / Math.max(0.5, bench.pathLengthM);
   const pathScore = pathRatio <= 1.5 ? 100 : Math.max(40, 100 - (pathRatio - 1.5) * 25);
-  const efficiency = clamp100(timeScore * 0.65 + pathScore * 0.35);
+  const efficiency = clamp100(motionMeasured ? timeScore * 0.65 + pathScore * 0.35 : timeScore);
 
-  // 4. Dexterity (10%): formative path smoothness
-  const dexterity = clamp100(params.motion.smoothnessScore);
+  // 4. Dexterity (10%): formative path smoothness — not measured without movement
+  const dexterity = motionMeasured ? clamp100(params.motion.smoothnessScore ?? 0) : null;
 
   // 5. Outcome (15%): simulated blood loss and haemodynamic stability
   const lossPenalty = Math.max(0, (params.bloodLossMl - bench.maxBloodLossMl) * 0.06);
   const classPenalty = (params.peakAtlsClass - 1) * 18;
   const outcome = clamp100(100 - lossPenalty - classPenalty - (params.activeBleedCount > 0 ? 30 : 0));
 
-  const overallScore = clamp100(
-    safety * 0.35 + procedure * 0.25 + efficiency * 0.15 + dexterity * 0.1 + outcome * 0.15,
-  );
+  const weighted =
+    safety * 0.35 + procedure * 0.25 + efficiency * 0.15 + outcome * 0.15 + (dexterity ?? 0) * 0.1;
+  const rawScore = dexterity === null ? weighted / 0.9 : weighted;
+  // Credit only for steps the trainee performed: each assisted step removes 1/totalSteps.
+  const overallScore = clamp100(rawScore * (1 - assistedSteps / Math.max(1, totalSteps)));
 
   // Categorical Scenario Outcome + complication flags (never a %)
   const complicationFlags: string[] = [];
@@ -245,5 +258,6 @@ export function evaluateRun(params: {
     scenarioOutcome,
     outcomeSummary,
     complicationFlags,
+    assistedSteps,
   };
 }

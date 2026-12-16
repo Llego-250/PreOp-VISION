@@ -546,7 +546,7 @@ export const SimulationSubscoresSchema = z.object({
   safety: z.number().min(0).max(100),
   procedure: z.number().min(0).max(100),
   efficiency: z.number().min(0).max(100),
-  dexterity: z.number().min(0).max(100),
+  dexterity: z.number().min(0).max(100).nullable(),
   outcome: z.number().min(0).max(100),
 });
 
@@ -559,6 +559,7 @@ export const SimulationRunSchema = z.object({
   durationSeconds: z.number(),
   completedSteps: z.number(),
   totalSteps: z.number(),
+  assistedSteps: z.number(),
   stepsInOrder: z.boolean(),
   antibioticGiven: z.boolean(),
   estimatedBloodLossMl: z.number(),

@@ -1,4 +1,5 @@
 import anchorsRaw from './appendectomyAnchors.json';
+import type { OrganId } from './procedureRules';
 
 export type CaseSeverity = 'uncomplicated' | 'gangrenous' | 'perforated';
 export type InputMode = 'mouse' | 'webcam';
@@ -214,6 +215,28 @@ export const PROCEDURE_STEPS: readonly ProcedureStepSpec[] = [
     actionLabel: 'Place closure sutures',
   },
 ] as const;
+
+/** Abdominal wall layers from superficial (index 0) to deep, as named in the field asset. */
+export const WALL_LAYER_LABELS: readonly string[] = [
+  'Skin',
+  'Subcutaneous fat',
+  'External oblique aponeurosis',
+  'Internal oblique & transversus',
+  'Peritoneum',
+];
+
+/** Deep structures a trainee can operate on (keyboard targets and webcam proximity). */
+export const ORGAN_TARGETS = [
+  { organ: 'appendix', label: 'Appendix', anchor: 'appendixTip' },
+  { organ: 'mesoappendix', label: 'Mesoappendix', anchor: 'mesoappendixClamp' },
+  { organ: 'appendicular_artery', label: 'Appendicular artery', anchor: 'arteryLigation' },
+  { organ: 'cecum', label: 'Cecum', anchor: 'cecumCenter' },
+  { organ: 'terminal_ileum', label: 'Terminal ileum', anchor: 'ileumCenter' },
+] as const satisfies readonly {
+  organ: OrganId;
+  label: string;
+  anchor: keyof AppendectomyAnchors['anchors'];
+}[];
 
 export const WSES_2020_CONTEXT = {
   citation: 'WSES Jerusalem Guidelines 2020 Update (Di Saverio et al., World J Emerg Surg 2020;15:27)',

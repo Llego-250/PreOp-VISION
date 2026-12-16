@@ -1,8 +1,29 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Canvas, useFrame, useLoader, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Camera, Check, Flag, MousePointer, Play, RotateCcw } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Crosshair,
+  Eye,
+  Flag,
+  Maximize,
+  Maximize2,
+  Minimize,
+  Minimize2,
+  MousePointer,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
+import {
+  ACESFilmicToneMapping,
+  PMREMGenerator,
+  Vector3,
+  type Scene,
+  type WebGLRenderer,
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -17,6 +38,7 @@ import {
   Card,
   Checkbox,
   Eyebrow,
+  IconButton,
   Notice,
   PageTitle,
   ProgressBar,
@@ -45,26 +67,69 @@ import { DebriefModal } from './DebriefModal';
 import { WebcamHandTracker } from './WebcamHandTracker';
 import styles from './Simulator.module.css';
 
+type CameraViewPreset = 'wound' | 'room';
+
+const CAMERA_PRESETS: Record<
+  CameraViewPreset,
+  { pos: [number, number, number]; target: [number, number, number] }
+> = {
+  wound: { pos: [0.02, 0.25, 0.16], target: [0, 0.025, 0] },
+  room: { pos: [1.14, 0.78, 1.32], target: [-0.08, 0.04, -0.22] },
+};
+
 function configureMeshopt(loader: GLTFLoader) {
   loader.setMeshoptDecoder(MeshoptDecoder);
 }
 
-/** R3F scene wrapper mounting the imperative SimulatorSceneAdapter + MIT WebXR hand rig (ADR 0001). */
+/** Bakes a procedural RoomEnvironment PMREM cubemap once for crisp steel & wet-organ reflections. */
+function mountOrEnvironment(gl: WebGLRenderer, scene: Scene): () => void {
+  const pmrem = new PMREMGenerator(gl);
+  const roomEnv = new RoomEnvironment();
+  const target = pmrem.fromScene(roomEnv, 0.04);
+  const prevEnv = scene.environment;
+  const prevIntensity = scene.environmentIntensity;
+  scene.environment = target.texture;
+  scene.environmentIntensity = 0.72;
+  roomEnv.dispose();
+  pmrem.dispose();
+  return () => {
+    scene.environment = prevEnv;
+    scene.environmentIntensity = prevIntensity;
+    target.dispose();
+  };
+}
+
+function OrStudioEnvironment() {
+  const { gl, scene } = useThree();
+  useEffect(() => mountOrEnvironment(gl, scene), [gl, scene]);
+  return null;
+}
+
+/** R3F scene wrapper mounting the imperative SimulatorSceneAdapter (ADR 0001). */
 function AppendectomyFieldScene({
   preset,
   caseSeverity,
+  cameraView,
+  cameraRequestId,
   adapterRef,
 }: {
   preset: GpuQualityPreset;
   caseSeverity: CaseSeverity;
+  cameraView: CameraViewPreset;
+  cameraRequestId: number;
   adapterRef: React.MutableRefObject<SimulatorSceneAdapter | null>;
 }) {
   const gltf = useLoader(GLTFLoader, APPENDECTOMY_ANCHORS.assetUri, configureMeshopt);
-  const handGltf = useLoader(GLTFLoader, '/models/hands/right.glb');
+  const { camera } = useThree();
   const draggingRef = useRef(false);
   const controlsRef = useRef<OrbitControlsImpl>(null);
+  const camTransitionRef = useRef<{ pos: Vector3; target: Vector3; active: boolean }>({
+    pos: new Vector3(...CAMERA_PRESETS.wound.pos),
+    target: new Vector3(...CAMERA_PRESETS.wound.target),
+    active: false,
+  });
   const [adapter] = useState(
-    () => new SimulatorSceneAdapter(gltf.scene, preset, caseSeverity, handGltf.scene),
+    () => new SimulatorSceneAdapter(gltf.scene, preset, caseSeverity),
   );
 
   useEffect(() => {
@@ -79,8 +144,33 @@ function AppendectomyFieldScene({
     adapter.applyCaseSeverity(caseSeverity);
   }, [adapter, caseSeverity]);
 
+  useEffect(() => {
+    if (cameraRequestId === 0) return;
+    const goal = CAMERA_PRESETS[cameraView];
+    camTransitionRef.current.pos.set(...goal.pos);
+    camTransitionRef.current.target.set(...goal.target);
+    camTransitionRef.current.active = true;
+  }, [cameraView, cameraRequestId]);
+
   useFrame((_, delta) => {
     adapter.stepFrame(delta);
+
+    const tr = camTransitionRef.current;
+    if (tr.active && controlsRef.current) {
+      const alpha = Math.min(1, delta * 5.5);
+      camera.position.lerp(tr.pos, alpha);
+      controlsRef.current.target.lerp(tr.target, alpha);
+      controlsRef.current.update();
+      if (
+        camera.position.distanceTo(tr.pos) < 0.005 &&
+        controlsRef.current.target.distanceTo(tr.target) < 0.005
+      ) {
+        camera.position.copy(tr.pos);
+        controlsRef.current.target.copy(tr.target);
+        controlsRef.current.update();
+        tr.active = false;
+      }
+    }
   });
 
   const onPointerInteract = (e: ThreeEvent<PointerEvent>, isMove: boolean) => {
@@ -101,16 +191,20 @@ function AppendectomyFieldScene({
 
   return (
     <>
-      <ambientLight intensity={0.62} />
-      <hemisphereLight args={['#fff8f7', '#d8cfd1', 0.65]} />
+      <color attach="background" args={['#dfe5e8']} />
+      <OrStudioEnvironment />
+      <ambientLight intensity={0.35} />
+      <hemisphereLight args={['#f4f9ff', '#c9bfc2', 0.55]} />
       <directionalLight
-        position={[0.18, 0.55, 0.22]}
-        intensity={1.9}
+        position={[0.14, 0.78, 0.12]}
+        intensity={2.2}
+        color="#fffcf7"
         castShadow={preset.enableShadows}
         shadow-mapSize-width={preset.shadowMapSize}
         shadow-mapSize-height={preset.shadowMapSize}
+        shadow-bias={-0.0004}
       />
-      <directionalLight position={[-0.3, 0.35, -0.25]} intensity={0.45} />
+      <directionalLight position={[-0.45, 0.72, -0.35]} intensity={0.7} color="#e6f2ff" />
 
       <primitive
         object={adapter.root}
@@ -136,10 +230,13 @@ function AppendectomyFieldScene({
         makeDefault
         enableDamping
         dampingFactor={0.08}
-        minDistance={0.14}
-        maxDistance={0.48}
-        maxPolarAngle={Math.PI * 0.48}
+        minDistance={0.13}
+        maxDistance={2.35}
+        maxPolarAngle={Math.PI * 0.485}
         target={[0, 0.025, 0]}
+        onStart={() => {
+          camTransitionRef.current.active = false;
+        }}
       />
     </>
   );
@@ -153,8 +250,41 @@ export function SimulatorPage() {
   const [gpuProfile] = useState(detectGpuProfile);
   const [webgl] = useState(supportsWebGL2);
   const adapterRef = useRef<SimulatorSceneAdapter | null>(null);
+  const stageCardRef = useRef<HTMLDivElement>(null);
   const [webcamStatus, setWebcamStatus] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [expandedRoom, setExpandedRoom] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [cameraView, setCameraView] = useState<CameraViewPreset>('wound');
+  const [cameraRequestId, setCameraRequestId] = useState(0);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(document.fullscreenElement === stageCardRef.current);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const switchCameraView = useCallback((view: CameraViewPreset) => {
+    setCameraView(view);
+    setCameraRequestId((n) => n + 1);
+  }, []);
+
+  const toggleExpandRoom = useCallback(() => {
+    setExpandedRoom((prev) => {
+      const next = !prev;
+      setCameraView(next ? 'room' : 'wound');
+      setCameraRequestId((n) => n + 1);
+      return next;
+    });
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else {
+      void stageCardRef.current?.requestFullscreen?.();
+    }
+  }, []);
 
   const phase = useSimulatorStore((s) => s.phase);
   const caseSeverity = useSimulatorStore((s) => s.caseSeverity);
@@ -163,7 +293,7 @@ export function SimulatorPage() {
   const activeTool = useSimulatorStore((s) => s.activeTool);
   const currentStepIndex = useSimulatorStore((s) => s.currentStepIndex);
   const completedStepIds = useSimulatorStore((s) => s.completedStepIds);
-  const arteryBleeding = useSimulatorStore((s) => s.arteryBleeding);
+  const arteryBleeding = useSimulatorStore((s) => s.procedure.arteryBleeding);
 
   const benchmarksQuery = useSimulationBenchmarks('open-appendectomy');
   const runsQuery = useSimulationRuns('open-appendectomy');
@@ -213,9 +343,9 @@ export function SimulatorPage() {
     if (recommended) handleSelectTool(recommended);
 
     if (adapterRef.current) {
-      adapterRef.current.performStepAction(step.id);
+      adapterRef.current.performStepAction();
     } else {
-      useSimulatorStore.getState().completeStep(step.id);
+      useSimulatorStore.getState().assistCurrentStep();
     }
   };
 
@@ -236,6 +366,7 @@ export function SimulatorPage() {
         durationSeconds: +Math.max(1, s.elapsedSec).toFixed(1),
         completedSteps: s.completedStepIds.length,
         totalSteps: PROCEDURE_STEPS.length,
+        assistedSteps: s.debrief.assistedSteps,
         stepsInOrder: s.stepsInOrder,
         antibioticGiven: s.antibioticGiven,
         estimatedBloodLossMl: s.vitals.bloodLossMl,
@@ -263,7 +394,7 @@ export function SimulatorPage() {
 
   return (
     <div className="pv-container">
-      <div className={styles.workspace}>
+      <div className={clsx(styles.workspace, expandedRoom && styles.workspaceExpanded)}>
         {/* Top Status Notch — mirrors Explorer's StatusNotch */}
         <div className={styles.notchArea}>
           <div className={styles.notch} aria-label="Simulator status">
@@ -385,31 +516,34 @@ export function SimulatorPage() {
           </ol>
         </Card>
 
-        {/* Center Stage: Sunken Neumorphic 3D Viewport + Soft-Neumorphic Instrument Tray */}
-        <Card
-          as="section"
-          variant="raised"
-          padding="none"
+        {/* Center Stage: Sunken Neumorphic 3D Operating Room + Soft-Neumorphic Instrument Tray */}
+        <div
+          ref={stageCardRef}
           className={styles.stageArea}
+          role="region"
           aria-label="3D surgical field"
         >
-          <div className={styles.stageFrame}>
+          <div className={clsx(styles.stageFrame, expandedRoom && styles.stageFrameExpanded)}>
             <div className={styles.stageCanvas}>
               {webgl ? (
                 <Canvas
                   shadows={gpuProfile.preset.enableShadows}
                   dpr={[1, gpuProfile.preset.maxDpr]}
                   gl={{
-                    alpha: true,
+                    alpha: false,
                     antialias: gpuProfile.preset.simulatorAntialias,
                     powerPreference: 'high-performance',
+                    toneMapping: ACESFilmicToneMapping,
+                    toneMappingExposure: 1.04,
                   }}
-                  camera={{ position: [0.02, 0.25, 0.16], fov: 38, near: 0.005, far: 10 }}
+                  camera={{ position: [0.02, 0.25, 0.16], fov: 40, near: 0.005, far: 15 }}
                 >
                   <Suspense fallback={null}>
                     <AppendectomyFieldScene
                       preset={gpuProfile.preset}
                       caseSeverity={caseSeverity}
+                      cameraView={cameraView}
+                      cameraRequestId={cameraRequestId}
                       adapterRef={adapterRef}
                     />
                   </Suspense>
@@ -422,11 +556,17 @@ export function SimulatorPage() {
               )}
             </div>
 
-            <div className={styles.stageOverlayTop}>
+            <div className={styles.stageOverlayTopLeft}>
               <span className={styles.stagePill}>
                 Active tool:{' '}
                 <strong>{INSTRUMENTS.find((i) => i.id === activeTool)?.name}</strong>
               </span>
+              {(expandedRoom || isFullscreen) && phase === 'active' && (
+                <span className={styles.stagePill}>
+                  Step {activeStep.index + 1}/{PROCEDURE_STEPS.length}:{' '}
+                  <strong>{activeStep.shortTitle}</strong>
+                </span>
+              )}
               {arteryBleeding && (
                 <span className={clsx(styles.stagePill, styles.stageAlertPill)}>
                   Arterial bleed! Press 4 (Clamp) or 6 (Ligature)
@@ -434,10 +574,64 @@ export function SimulatorPage() {
               )}
             </div>
 
+            <div
+              className={styles.stageToolbar}
+              role="toolbar"
+              aria-label="Operating room view controls"
+            >
+              <button
+                type="button"
+                className={clsx(
+                  styles.stageViewBtn,
+                  cameraView === 'room' && styles.stageViewBtnActive,
+                )}
+                aria-pressed={cameraView === 'room'}
+                onClick={() => switchCameraView(cameraView === 'room' ? 'wound' : 'room')}
+                title={
+                  cameraView === 'room'
+                    ? 'Focus close-up on the McBurney surgical wound'
+                    : 'Zoom out to inspect the full Operating Room'
+                }
+              >
+                {cameraView === 'room' ? (
+                  <>
+                    <Crosshair size={14} aria-hidden="true" /> Wound View
+                  </>
+                ) : (
+                  <>
+                    <Eye size={14} aria-hidden="true" /> Full OR
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                className={clsx(styles.stageViewBtn, expandedRoom && styles.stageViewBtnActive)}
+                aria-pressed={expandedRoom}
+                onClick={toggleExpandRoom}
+                title={expandedRoom ? 'Return to 3-column workspace' : 'Expand Operating Room'}
+              >
+                {expandedRoom ? (
+                  <>
+                    <Minimize2 size={14} aria-hidden="true" /> Collapse Room
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 size={14} aria-hidden="true" /> Expand Room
+                  </>
+                )}
+              </button>
+              <IconButton
+                size="sm"
+                label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen operating room'}
+                icon={isFullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
+                onClick={toggleFullscreen}
+              />
+            </div>
+
             <span className={styles.stageHintBottom}>
               {inputMode === 'webcam'
-                ? 'Move hand to aim · Pinch thumb + index finger to cut / operate · Keys 1–8 switch tools'
-                : 'Drag on tissue to operate · Right-drag or scroll to adjust view · Keys 1–8 switch tools'}
+                ? 'Move hand to aim · Pinch thumb + index to operate · Scroll to zoom out to full OR · Keys 1–8 switch tools'
+                : 'Drag on tissue to operate · Right-drag or scroll to inspect OR · Keys 1–8 switch tools'}
             </span>
 
             {phase === 'active' && inputMode === 'webcam' && (
@@ -472,7 +666,7 @@ export function SimulatorPage() {
               );
             })}
           </div>
-        </Card>
+        </div>
 
         {/* Right Panel: Simulated Patient Bedside Vitals Monitor */}
         <VitalsMonitorPanel />

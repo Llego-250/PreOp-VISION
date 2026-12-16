@@ -755,6 +755,7 @@ export const handlers = [
       durationSeconds: Number(body.duration_seconds ?? 0),
       completedSteps: Number(body.completed_steps ?? 0),
       totalSteps: Number(body.total_steps ?? 8),
+      assistedSteps: Number(body.assisted_steps ?? 0),
       stepsInOrder: Boolean(body.steps_in_order ?? true),
       antibioticGiven: Boolean(body.antibiotic_given ?? true),
       estimatedBloodLossMl: Number(body.estimated_blood_loss_ml ?? 0),
@@ -762,7 +763,7 @@ export const handlers = [
       finalSimulatedStatus: String(body.final_simulated_status ?? 'stable'),
       scenarioOutcome: String(body.scenario_outcome ?? 'uncomplicated_completion'),
       overallScore: Number(body.overall_score ?? 0),
-      subscores: (body.subscores as Record<string, number>) ?? {
+      subscores: (body.subscores as Record<string, number | null>) ?? {
         safety: 0,
         procedure: 0,
         efficiency: 0,
@@ -799,6 +800,7 @@ const mockSimRuns: Array<{
   durationSeconds: number;
   completedSteps: number;
   totalSteps: number;
+  assistedSteps: number;
   stepsInOrder: boolean;
   antibioticGiven: boolean;
   estimatedBloodLossMl: number;
@@ -806,7 +808,7 @@ const mockSimRuns: Array<{
   finalSimulatedStatus: string;
   scenarioOutcome: string;
   overallScore: number;
-  subscores: Record<string, number>;
+  subscores: Record<string, number | null>;
   motionMetrics: Record<string, unknown>;
   criticalErrors: Record<string, unknown>[];
   vitalsSummary: Record<string, unknown>;
