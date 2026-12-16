@@ -407,7 +407,7 @@ def build_document_xml() -> bytes:
     )
     add_p(
         body,
-        "A factual record of automated unit, functional, integration, end-to-end, and regression testing run against PreOp Vision build d76940b.",
+        "A factual record of automated unit, functional, integration, end-to-end, and regression testing run against PreOp Vision v2.1.",
         space_before=100,
         space_after=360,
         size_pt=10.5,
@@ -446,7 +446,7 @@ def build_document_xml() -> bytes:
     add_h1(body, "Declaration", page_break=True)
     add_p(
         body,
-        "I declare that this report presents the testing activities performed on the stated software version (PreOp Vision, Git commit d76940b) and that all results, coverage metrics, and defects are reported accurately from actual test runs. External sources, open-source datasets, and testing tools have been acknowledged according to institutional requirements.",
+        "I declare that this report presents the testing activities performed on the stated software version (PreOp Vision v2.1) and that all results, coverage metrics, and defects are reported accurately from actual test runs. External sources, open-source datasets, and testing tools have been acknowledged according to institutional requirements.",
         space_after=240,
     )
     sig_cell = (
@@ -469,7 +469,7 @@ def build_document_xml() -> bytes:
     add_h1(body, "Abstract / Executive Summary", page_break=False)
     add_p(
         body,
-        "This report records the software testing carried out on PreOp Vision (build d76940b), a web-based 3D human anatomy study workspace with a proposed Open Appendectomy training simulator (SRS v2.0 and SRS v2.1 addendum). Built with Django 5.2 and Django REST Framework on the backend and React 19, TypeScript, and Three.js on the frontend, the software was tested to verify required features, check API and UI contracts, confirm zero regressions after simulator changes, and protect educational-use boundaries.",
+        "This report records the software testing carried out on PreOp Vision v2.1, a web-based 3D human anatomy study workspace with a proposed Open Appendectomy training simulator (SRS v2.0 and SRS v2.1 addendum). Built with Django 5.2 and Django REST Framework on the backend and React 19, TypeScript, and Three.js on the frontend, the software was tested to verify required features, check API and UI contracts, confirm zero regressions after simulator changes, and protect educational-use boundaries.",
     )
     add_p(
         body,
@@ -518,7 +518,7 @@ def build_document_xml() -> bytes:
     )
     add_p(
         body,
-        "In addition to the SRS v2.0 study workspace, commits 75c67e3 and d76940b (16 December 2026) introduced an optional lazy-loaded Open Appendectomy training simulator under a proposed SRS v2.1 addendum (SIM-001 to SIM-007). Both parts of the application follow one strict safety rule: only generic reference anatomy is used, no real patient data or medical scans are accepted, and no clinical diagnosis or patient survival prediction is ever produced.",
+        "In addition to the SRS v2.0 study workspace, recent updates on 16 December 2026 introduced an optional lazy-loaded Open Appendectomy training simulator under a proposed SRS v2.1 addendum (SIM-001 to SIM-007). Both parts of the application follow one strict safety rule: only generic reference anatomy is used, no real patient data or medical scans are accepted, and no clinical diagnosis or patient survival prediction is ever produced.",
     )
 
     add_h2(body, "1.2 Purpose of Testing")
@@ -584,7 +584,7 @@ def build_document_xml() -> bytes:
     add_h2(body, "2.1 Overall Testing Strategy")
     add_p(
         body,
-        "Testing followed a bottom-up sequence. First, isolated unit tests checked core rules, calculations, validators, and state stores without network dependencies. Next, black-box functional tests checked user-facing React screens and forms. Third, integration tests checked REST API endpoints, database rules, OpenAPI contracts, and manifest-to-GLB node parity. Fourth, full browser end-to-end tests exercised complete user journeys in Chromium. Finally, after recent simulator commits, all existing SRS v2.0 suites were re-run as a regression check to confirm that core features stayed intact.",
+        "Testing followed a bottom-up sequence. First, isolated unit tests checked core rules, calculations, validators, and state stores without network dependencies. Next, black-box functional tests checked user-facing React screens and forms. Third, integration tests checked REST API endpoints, database rules, OpenAPI contracts, and manifest-to-GLB node parity. Fourth, full browser end-to-end tests exercised complete user journeys in Chromium. Finally, after recent simulator updates, all existing SRS v2.0 suites were re-run as a regression check to confirm that core features stayed intact.",
     )
 
     add_h2(body, "2.2 Testing Levels and Techniques")
@@ -622,7 +622,7 @@ def build_document_xml() -> bytes:
             ],
             [
                 "Regression testing",
-                "Confirm that recent simulator and UI commits did not break previously working SRS v2.0 features.",
+                "Confirm that recent simulator and UI updates did not break previously working SRS v2.0 features.",
                 "Full re-execution of automated SRS v2.0 unit, functional, and integration suites.",
                 "Low cost to run automatically (~34s combined) and gives broad protection against side effects.",
             ],
@@ -640,7 +640,7 @@ def build_document_xml() -> bytes:
             ["Runtime / browser / frameworks", "Python 3.12.15, Django 5.2.18, DRF 3.18.3; Node.js v24.15.0, npm 11.12.1, React 19.3.1, TypeScript 6.0.3, Vite 8.3.7, Three.js 0.187.0; Google Chrome for Testing 156.0.8078.4"],
             ["Database / storage", "SQLite in-memory/test DB via Django config.settings.testing (production target: PostgreSQL 16); local static GLB assets"],
             ["Network / connectivity", "Local loopback (127.0.0.1:4179 for Vite mock E2E server); no external network dependencies"],
-            ["Application build / version", "PreOp Vision v2.1 — Git commit d76940b (branch: main)"],
+            ["Application build / version", "PreOp Vision v2.1 (main release baseline, 16 December 2026)"],
             ["Testing tools", "pytest 9.1.1, pytest-django 4.8.0, pytest-cov 5.0.0, ruff 0.17.2; Vitest 5.1.0, React Testing Library 16.3.3, MSW 3.0.4, jsdom 31.0.0, ESLint 9.39.5, Playwright 1.65.0"],
             ["Other configuration", "Backend coverage gate fail_under = 80; Playwright single worker (workers: 1) against Vite dev server with VITE_API_MOCKING=enabled"],
         ],
@@ -663,7 +663,7 @@ def build_document_xml() -> bytes:
         ["Entry Criteria", "Exit Criteria"],
         [
             [
-                "Code checked out at a fixed Git commit (d76940b) with Python 3.12 virtual environment and Node 24 dependencies installed.",
+                "Code checked out at the PreOp Vision v2.1 baseline with Python 3.12 virtual environment and Node 24 dependencies installed.",
                 "All planned automated unit, functional, and integration tests executed with pass rates and coverage recorded accurately.",
             ],
             [
@@ -891,7 +891,7 @@ def build_document_xml() -> bytes:
     add_h2(body, "6.3 Non-Functional Testing")
     add_p(
         body,
-        "Only quality checks actually measured on build d76940b are listed with observed metrics below; characteristics requiring staging or dedicated hardware are marked Not run.",
+        "Only quality checks actually measured on PreOp Vision v2.1 are listed with observed metrics below; characteristics requiring staging or dedicated hardware are marked Not run.",
     )
     add_table(
         body,
@@ -951,18 +951,18 @@ def build_document_xml() -> bytes:
     add_h2(body, "7.1 Changes That Triggered Regression Testing")
     add_p(
         body,
-        "Regression testing was triggered by a series of recent commits on branch main leading up to build d76940b:",
+        "Regression testing was triggered by five recent changes leading up to PreOp Vision v2.1:",
     )
-    add_bullet(body, "38c98ea & 7ea6561 (25 Nov 2026): Refactored anatomy study profiles, tours, and assets to use the Open Anatomy 3D male model (open-anatomy-3d-male v0.1.0-pv2).")
-    add_bullet(body, "6cf9a94 (16 Dec 2026): Updated application footer links and public /help and /terms pages.")
-    add_bullet(body, "94a2146 (16 Dec 2026): Code structure refactoring for readability and maintainability.")
-    add_bullet(body, "75c67e3 (16 Dec 2026): Added backend apps/simulation, frontend /simulator route, ATLS vitals engine, scoring engine, and updated TC-24 compliance boundaries under SRS v2.1 addendum.")
-    add_bullet(body, "d76940b (16 Dec 2026): Implemented 8-step Open Appendectomy procedure rules, assisted-step score deduction, updated API schemas, and removed unused WebXR hand GLB files.")
+    add_bullet(body, "CHG-01 (25 Nov 2026 — Open Anatomy 3D migration): Updated anatomy study profiles, tours, and assets to use the Open Anatomy 3D male model (open-anatomy-3d-male v0.1.0-pv2).")
+    add_bullet(body, "CHG-02 (16 Dec 2026 — Public info pages): Updated application footer links and public /help and /terms pages.")
+    add_bullet(body, "CHG-03 (16 Dec 2026 — Code structure cleanup): Refactored frontend and backend modules for readability and maintainability.")
+    add_bullet(body, "CHG-04 (16 Dec 2026 — Surgical simulator core): Added backend apps/simulation, frontend /simulator route, ATLS vitals engine, scoring engine, and updated TC-24 compliance checks under the SRS v2.1 addendum.")
+    add_bullet(body, "CHG-05 (16 Dec 2026 — Open Appendectomy rules): Added 8-step procedure rules, assisted-step score deduction, updated API schemas, and removed unused WebXR hand GLB files.")
 
     add_h2(body, "7.2 Regression Test Selection Strategy")
     add_p(
         body,
-        "Because the full automated SRS v2.0 baseline runs quickly (under 35 seconds total across backend and frontend), a 'retest-all' strategy was chosen for the automated core suites rather than picking only a tiny subset. All 62 pre-existing backend tests (covering accounts, anatomy, assets, governance, learning, study, compliance, and frontend contract) and all 92 pre-existing frontend core tests (covering landing, auth, explorer, 3D adapter, capabilities, stores, study profiles, library, bookmarks, settings, and info pages) were re-executed on commit d76940b — 154 regression tests in total.",
+        "Because the full automated SRS v2.0 baseline runs quickly (under 35 seconds total across backend and frontend), a 'retest-all' strategy was chosen for the automated core suites rather than picking only a tiny subset. All 62 pre-existing backend tests (covering accounts, anatomy, assets, governance, learning, study, compliance, and frontend contract) and all 92 pre-existing frontend core tests (covering landing, auth, explorer, 3D adapter, capabilities, stores, study profiles, library, bookmarks, settings, and info pages) were re-executed on PreOp Vision v2.1 — 154 regression tests in total.",
     )
 
     add_h2(body, "7.3 Regression Execution Results")
@@ -970,10 +970,10 @@ def build_document_xml() -> bytes:
         body,
         ["Reg. ID", "Change Ref", "Selected Test Suite", "Reason Selected", "Previous Result", "Current Result", "Status"],
         [
-            ["REG-01", "75c67e3; d76940b", "Backend core unit suite (27 tests)", "Verify shared auth, anatomy, asset, governance, and study models stayed intact after adding apps/simulation", "27/27 Pass", "27/27 Pass", "Pass"],
-            ["REG-02", "75c67e3; d76940b", "Backend core integration suite (35 tests)", "Check URL routing, OpenAPI 3.0 schema, TC-24 compliance, and seed idempotency", "35/35 Pass", "35/35 Pass", "Pass"],
-            ["REG-03", "38c98ea; d76940b", "Frontend 3D viewer & store suites (28 tests)", "Confirm ModelAssetAdapter, capability gating, gpuProfile, and Zustand stores were unaffected by SimulatorSceneAdapter", "28/28 Pass", "28/28 Pass", "Pass"],
-            ["REG-04", "6cf9a94; d76940b", "Frontend core UI & contract suites (64 tests)", "Confirm router, AppShell, auth, explorer, study, library, bookmarks, settings, and /help /terms pages still pass", "64/64 Pass", "64/64 Pass", "Pass"],
+            ["REG-01", "CHG-04; CHG-05", "Backend core unit suite (27 tests)", "Verify shared auth, anatomy, asset, governance, and study models stayed intact after adding apps/simulation", "27/27 Pass", "27/27 Pass", "Pass"],
+            ["REG-02", "CHG-04; CHG-05", "Backend core integration suite (35 tests)", "Check URL routing, OpenAPI 3.0 schema, TC-24 compliance, and seed idempotency", "35/35 Pass", "35/35 Pass", "Pass"],
+            ["REG-03", "CHG-01; CHG-05", "Frontend 3D viewer & store suites (28 tests)", "Confirm ModelAssetAdapter, capability gating, gpuProfile, and Zustand stores were unaffected by SimulatorSceneAdapter", "28/28 Pass", "28/28 Pass", "Pass"],
+            ["REG-04", "CHG-02; CHG-05", "Frontend core UI & contract suites (64 tests)", "Confirm router, AppShell, auth, explorer, study, library, bookmarks, settings, and /help /terms pages still pass", "64/64 Pass", "64/64 Pass", "Pass"],
         ],
         [9, 13, 21, 26, 11, 11, 9],
         font_pt=8.1,
@@ -993,7 +993,7 @@ def build_document_xml() -> bytes:
     add_h2(body, "8.1 Defect Recording and Classification")
     add_p(
         body,
-        "Every issue found during execution or code/configuration review was recorded with a unique ID, linked test case, reproduction steps, expected vs. actual result, and environment details. Severity reflects technical or operational impact (Critical = crash/data leak/security breach; High = broken core check or pipeline; Medium = workaround exists or non-blocking quality issue; Low = cosmetic or warning). Priority reflects fix urgency (P0 Immediate, P1 High, P2 Normal, P3 Low). Because this testing pass evaluated commit d76940b as a fixed build without modifying application code, all found defects remain Open or Deferred for the next development sprint.",
+        "Every issue found during execution or code/configuration review was recorded with a unique ID, linked test case, reproduction steps, expected vs. actual result, and environment details. Severity reflects technical or operational impact (Critical = crash/data leak/security breach; High = broken core check or pipeline; Medium = workaround exists or non-blocking quality issue; Low = cosmetic or warning). Priority reflects fix urgency (P0 Immediate, P1 High, P2 Normal, P3 Low). Because this testing pass evaluated PreOp Vision v2.1 as a fixed release snapshot without modifying application code, all found defects remain Open or Deferred for the next development sprint.",
     )
 
     add_h2(body, "8.2 Defect Summary")
@@ -1093,7 +1093,7 @@ def build_document_xml() -> bytes:
     add_h2(body, "9.3 Defect Analysis")
     add_p(
         body,
-        "Seven defects were recorded: 0 Critical, 2 High (28.6%), 4 Medium (57.1%), and 1 Low (14.3%). Two clear root-cause themes stood out: (1) Test infrastructure and CI drift (DEF-01, DEF-02, DEF-03) — automated test tooling fell slightly behind rapid feature work, and (2) Code hygiene and bundle warnings (DEF-04, DEF-05, DEF-06) — minor import and chunk-size warnings accumulated during the v2.1 simulator commits. Importantly, zero defects were found in security enforcement, access control, data isolation, or anatomical ID mapping.",
+        "Seven defects were recorded: 0 Critical, 2 High (28.6%), 4 Medium (57.1%), and 1 Low (14.3%). Two clear root-cause themes stood out: (1) Test infrastructure and CI drift (DEF-01, DEF-02, DEF-03) — automated test tooling fell slightly behind rapid feature work, and (2) Code hygiene and bundle warnings (DEF-04, DEF-05, DEF-06) — minor import and chunk-size warnings accumulated during the v2.1 simulator updates. Importantly, zero defects were found in security enforcement, access control, data isolation, or anatomical ID mapping.",
     )
 
     add_h2(body, "9.4 Coverage and Requirement Traceability")
@@ -1155,7 +1155,7 @@ def build_document_xml() -> bytes:
     )
     add_p(
         body,
-        "PreOp Vision (build d76940b) is recommended conditionally to advance to the staging and User Acceptance Testing stage once DEF-01 (Playwright TC-22 mock bug), DEF-02 (CI workflow), and DEF-05 (ruff errors) are fixed. Production release should wait until hardware-GPU Playwright E2E, cross-browser checks, OWASP/WCAG audits, and Clinical Reviewer / Product-Owner sign-offs (DEF-07) are completed.",
+        "PreOp Vision v2.1 is recommended conditionally to advance to the staging and User Acceptance Testing stage once DEF-01 (Playwright TC-22 mock bug), DEF-02 (CI workflow), and DEF-05 (ruff errors) are fixed. Production release should wait until hardware-GPU Playwright E2E, cross-browser checks, OWASP/WCAG audits, and Clinical Reviewer / Product-Owner sign-offs (DEF-07) are completed.",
     )
 
     # ======================================================================
@@ -1176,7 +1176,7 @@ def build_document_xml() -> bytes:
     add_h1(body, "Appendices", page_break=True)
 
     add_h2(body, "Appendix A – Detailed Test Suite Breakdown")
-    add_p(body, "Summary of all 43 automated test files executed on build d76940b (212 passed in pytest/Vitest; 8 failed in headless Playwright):")
+    add_p(body, "Summary of all 43 automated test files executed on PreOp Vision v2.1 (212 passed in pytest/Vitest; 8 failed in headless Playwright):")
     add_table(
         body,
         ["Layer / Location", "Test Files", "Count", "Outcome"],
@@ -1234,8 +1234,8 @@ def build_document_xml() -> bytes:
     add_bullet(body, "Frontend build command: npm run typecheck && npm run build -> tsc clean; Vite built production dist/ in 1.72s (largest chunk: three-Bje3dsbY.js 1,064.94 kB / 281.91 kB gzip).")
     add_bullet(body, "Playwright command: npx playwright test --project=chromium (Vite dev:mock on port 4179) -> 8 failed (3 deterministic DEF-01 SyntaxError, 5 software-WebGL timeouts DEF-03).")
 
-    add_h2(body, "Appendix E – Regression Commit Trace")
-    add_p(body, "Core SRS v2.0 regression suite (154 automated tests) re-verified cleanly on HEAD commit d76940b following commits 38c98ea, 6cf9a94, 94a2146, 75c67e3, and d76940b. Companion execution workbook and RTM files live in docs/testing/test-case-execution-sheet.csv and docs/testing/requirement-traceability-matrix.csv.")
+    add_h2(body, "Appendix E – Regression Change Trace")
+    add_p(body, "Core SRS v2.0 regression suite (154 automated tests) re-verified cleanly on PreOp Vision v2.1 following changes CHG-01 through CHG-05. Companion execution workbook and RTM files live in docs/testing/test-case-execution-sheet.csv and docs/testing/requirement-traceability-matrix.csv.")
 
     add_h2(body, "Appendix F – Detailed Defect Log Reference")
     add_p(body, "Full structured defect log schema and tracking file: docs/testing/defect-log-template.csv. Open defects for sprint backlog: DEF-01 (journey.spec.ts line 85), DEF-02 (.github/workflows/django.yml), DEF-03 (software-WebGL E2E timeouts), DEF-04 (Vite three chunk size & THREE_CJS_DEPRECATED), DEF-05 (ruff 4 import errors), DEF-06 (eslint 8 warnings), and DEF-07 (clinical & PO sign-offs).")
@@ -1243,8 +1243,8 @@ def build_document_xml() -> bytes:
     add_h2(body, "Appendix G – Redacted Log & Privacy Hygiene Check")
     add_p(body, "All logs and command outputs collected during testing were checked for sensitive data. No passwords, JWT tokens, email credentials, or private study note contents appear in this report. Unit test test_sensitive_data_log_filter_redacts_secrets_notes_and_search_input confirmed server-side redaction.")
 
-    add_h2(body, "Appendix H – Environment & Build Snapshot")
-    add_p(body, "Host: Arch Linux 7.3.6-arch1-1 x86_64 · CPU: Intel Core i7-8665U (8 threads) · RAM: 14 GiB · Python 3.12.15 · Django 5.2.18 · Node v24.15.0 · npm 11.12.1 · Chrome for Testing 156.0.8078.4 · Git commit: d76940b · Primary 3D model SHA-256: 80b210faf3dea960fbadb4ebac077357e9caac680e1734352f421cc2d988c100.")
+    add_h2(body, "Appendix H – Environment & Version Snapshot")
+    add_p(body, "Host: Arch Linux 7.3.6-arch1-1 x86_64 · CPU: Intel Core i7-8665U (8 threads) · RAM: 14 GiB · Python 3.12.15 · Django 5.2.18 · Node v24.15.0 · npm 11.12.1 · Chrome for Testing 156.0.8078.4 · Software version: PreOp Vision v2.1 · Primary 3D model: open-anatomy-3d-male v0.1.0-pv2 (CC BY 4.0, 8.55 MB).")
 
     # ======================================================================
     # Section properties (A4, 1" margins, header/footer refs, titlePg)
@@ -1414,7 +1414,7 @@ FOOTER_XML = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     </w:pPr>
     <w:r>
       <w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:color w:val="{INK_SUBTLE}"/><w:sz w:val="17"/></w:rPr>
-      <w:t xml:space="preserve">Build d76940b · Educational Use Only\tPage </w:t>
+      <w:t xml:space="preserve">PreOp Vision v2.1 · Educational Use Only\tPage </w:t>
     </w:r>
     <w:r><w:fldChar w:fldCharType="begin"/></w:r>
     <w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
