@@ -318,12 +318,22 @@
   touch-action: none;
 }
 
+.stageCanvasNav,
+.stageCanvasNav canvas {
+  cursor: grab;
+}
+
+.stageCanvasNav:active,
+.stageCanvasNav canvas:active {
+  cursor: grabbing;
+}
+
 .stageOverlayTopLeft {
   position: absolute;
   z-index: 6;
   top: var(--pv-space-3);
   left: var(--pv-space-3);
-  max-width: calc(100% - 280px);
+  max-width: clamp(160px, calc(100% - 380px), 340px);
   display: flex;
   align-items: center;
   gap: var(--pv-space-2);
@@ -336,8 +346,11 @@
   z-index: 7;
   top: var(--pv-space-3);
   right: var(--pv-space-3);
+  max-width: calc(100% - 24px);
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 5px;
   border-radius: var(--pv-radius-md);
@@ -384,6 +397,20 @@
   color: var(--pv-ink-inverse);
 }
 
+.stageViewBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.stageViewModeTag {
+  padding: 1px 6px;
+  border-radius: var(--pv-radius-pill);
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 .stagePill {
   display: inline-flex;
   align-items: center;
@@ -402,12 +429,269 @@
   color: var(--pv-ink);
 }
 
+.stageModePill {
+  font-weight: 600;
+  color: var(--pv-ink);
+  cursor: pointer;
+  transition:
+    box-shadow var(--pv-dur-fast) var(--pv-ease),
+    background var(--pv-dur-fast) var(--pv-ease);
+}
+
+.stageModePill:hover {
+  background: #ffffff;
+  box-shadow: var(--pv-shadow-raised);
+}
+
+.stageModePill:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.stageModePillFixed {
+  border-color: var(--pv-brand-soft);
+  color: var(--pv-brand-text);
+}
+
 .stageAlertPill {
   background: var(--pv-brand);
   border-color: var(--pv-brand);
   color: var(--pv-ink-inverse);
   font-weight: 600;
   box-shadow: var(--pv-shadow-brand);
+}
+
+/* ---------- Floating Camera & View Controls Popover ---------- */
+.controlsPanel {
+  position: absolute;
+  z-index: 8;
+  top: 58px;
+  right: var(--pv-space-3);
+  width: min(276px, calc(100% - 24px));
+  max-height: calc(100% - 82px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pv-space-3);
+  padding: var(--pv-space-3);
+  border-radius: var(--pv-radius-md);
+  background: rgba(242, 237, 238, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised);
+}
+
+.controlsPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pv-space-2);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--pv-divider);
+}
+
+.controlsPanelTitle {
+  font-size: var(--pv-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pv-ink);
+}
+
+.controlsCloseBtn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--pv-radius-xs);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink-2);
+  cursor: pointer;
+  transition:
+    color var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease);
+}
+
+.controlsCloseBtn:hover {
+  color: var(--pv-ink);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.controlsCloseBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.controlsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.controlsSectionLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pv-ink-3);
+  letter-spacing: 0.02em;
+}
+
+.controlsModeGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.controlsModeBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--pv-dur-fast) var(--pv-ease),
+    color var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease);
+}
+
+.controlsModeBtn:hover {
+  color: var(--pv-ink);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.controlsModeBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.controlsModeText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.controlsModePrimary {
+  font-size: var(--pv-text-xs);
+  font-weight: 700;
+  color: inherit;
+}
+
+.controlsModeCaption {
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.controlsStepGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.controlsPresetRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface-sunken);
+  box-shadow: var(--pv-shadow-inset-sm);
+}
+
+.controlsPresetBtn {
+  height: 26px;
+  padding: 0 4px;
+  border-radius: var(--pv-radius-xs);
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--pv-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--pv-dur-fast) var(--pv-ease),
+    color var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease);
+}
+
+.controlsPresetBtn:hover {
+  color: var(--pv-ink);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.controlsPresetBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.controlsUtilityRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.controlsActionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: var(--pv-radius-sm);
+  background: var(--pv-surface-raised);
+  border: 1px solid var(--pv-border-light);
+  box-shadow: var(--pv-shadow-raised-xs);
+  color: var(--pv-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--pv-dur-fast) var(--pv-ease),
+    color var(--pv-dur-fast) var(--pv-ease),
+    box-shadow var(--pv-dur-fast) var(--pv-ease);
+}
+
+.controlsActionBtn:hover {
+  color: var(--pv-ink);
+  box-shadow: var(--pv-shadow-raised-sm);
+}
+
+.controlsActionBtn:focus-visible {
+  outline: none;
+  box-shadow: var(--pv-focus-ring);
+}
+
+.controlsActionBtnActive {
+  background: var(--pv-brand);
+  border-color: var(--pv-brand);
+  color: var(--pv-ink-inverse);
+  box-shadow: var(--pv-shadow-brand);
+}
+
+.controlsActionBtnActive:hover {
+  background: var(--pv-brand-hover);
+  color: var(--pv-ink-inverse);
+}
+
+@media (max-width: 640px) {
+  .stageOverlayTopLeft {
+    top: 56px;
+    max-width: calc(100% - 24px);
+  }
+
+  .controlsPanel {
+    top: 92px;
+  }
 }
 
 .stageHintBottom {

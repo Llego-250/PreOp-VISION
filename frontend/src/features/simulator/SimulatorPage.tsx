@@ -11,17 +11,24 @@ import {
   Crosshair,
   Eye,
   Flag,
+  Lock,
   Maximize,
   Maximize2,
   Minimize,
   Minimize2,
   MousePointer,
+  Move,
   Play,
   RotateCcw,
+  RotateCw,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   ACESFilmicToneMapping,
+  MOUSE,
   PMREMGenerator,
+  Spherical,
+  TOUCH,
   Vector3,
   type Scene,
   type WebGLRenderer,
@@ -73,9 +80,15 @@ import { VitalsMonitorPanel } from './VitalsMonitorPanel';
 import { DebriefModal } from './DebriefModal';
 import { SimulationOverview } from './SimulationOverview';
 import { WebcamHandTracker } from './WebcamHandTracker';
+import { CameraControlsPanel } from './CameraControlsPanel';
+import {
+  CAMERA_MODE_META,
+  type CameraCommand,
+  type CameraControlMode,
+  type CameraStepAction,
+  type CameraViewPreset,
+} from './cameraControls';
 import styles from './Simulator.module.css';
-
-type CameraViewPreset = 'wound' | 'room';
 
 const CAMERA_PRESETS: Record<
   CameraViewPreset,
@@ -83,6 +96,9 @@ const CAMERA_PRESETS: Record<
 > = {
   wound: { pos: [0.02, 0.25, 0.16], target: [0, 0.025, 0] },
   room: { pos: [1.14, 0.78, 1.32], target: [-0.08, 0.04, -0.22] },
+  top: { pos: [0.005, 0.3, 0.03], target: [0, 0.025, 0] },
+  sideLeft: { pos: [-0.24, 0.17, 0.08], target: [0, 0.025, 0] },
+  sideRight: { pos: [0.24, 0.17, 0.08], target: [0, 0.025, 0] },
 };
 
 function configureMeshopt(loader: GLTFLoader) {
@@ -117,20 +133,21 @@ function OrStudioEnvironment() {
 function AppendectomyFieldScene({
   preset,
   caseSeverity,
-  cameraView,
-  cameraRequestId,
+  cameraControlMode,
+  cameraCommand,
   adapterRef,
 }: {
   preset: GpuQualityPreset;
   caseSeverity: CaseSeverity;
-  cameraView: CameraViewPreset;
-  cameraRequestId: number;
+  cameraControlMode: CameraControlMode;
+  cameraCommand: CameraCommand | null;
   adapterRef: React.MutableRefObject<SimulatorSceneAdapter | null>;
 }) {
   const gltf = useLoader(GLTFLoader, APPENDECTOMY_ANCHORS.assetUri, configureMeshopt);
   const { camera } = useThree();
   const draggingRef = useRef(false);
   const controlsRef = useRef<OrbitControlsImpl>(null);
+  const cameraControlModeRef = useRef<CameraControlMode>(cameraControlMode);
   const camTransitionRef = useRef<{ pos: Vector3; target: Vector3; active: boolean }>({
     pos: new Vector3(...CAMERA_PRESETS.wound.pos),
     target: new Vector3(...CAMERA_PRESETS.wound.target),
@@ -158,28 +175,94 @@ function AppendectomyFieldScene({
   }, [adapter, caseSeverity]);
 
   useEffect(() => {
-    if (cameraRequestId === 0) return;
-    const goal = CAMERA_PRESETS[cameraView];
-    camTransitionRef.current.pos.set(...goal.pos);
-    camTransitionRef.current.target.set(...goal.target);
-    camTransitionRef.current.active = true;
-  }, [cameraView, cameraRequestId]);
+    cameraControlModeRef.current = cameraControlMode;
+    draggingRef.current = false;
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const locked = cameraControlMode === 'fix';
+    controls.enabled = !locked;
+    controls.enableRotate = !locked;
+    controls.enablePan = !locked;
+    controls.enableZoom = !locked;
+    controls.enableDamping = !locked;
+    controls.mouseButtons =
+      cameraControlMode === 'move'
+        ? { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }
+        : { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN };
+    controls.touches =
+      cameraControlMode === 'move'
+        ? { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE }
+        : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN };
+  }, [cameraControlMode]);
+
+  useEffect(() => {
+    if (!cameraCommand) return;
+    const tr = camTransitionRef.current;
+    if (cameraCommand.kind === 'preset') {
+      const goal = CAMERA_PRESETS[cameraCommand.preset];
+      tr.pos.set(...goal.pos);
+      tr.target.set(...goal.target);
+      tr.active = true;
+      return;
+    }
+
+    const controls = controlsRef.current;
+    const baseTarget = tr.active
+      ? tr.target.clone()
+      : controls
+        ? controls.target.clone()
+        : new Vector3(...CAMERA_PRESETS.wound.target);
+    const basePos = tr.active ? tr.pos.clone() : camera.position.clone();
+    const offset = basePos.sub(baseTarget);
+    const spherical = new Spherical().setFromVector3(offset);
+    const YAW_STEP = Math.PI / 6; // 30 deg
+    const PITCH_STEP = Math.PI / 12; // 15 deg
+
+    switch (cameraCommand.action) {
+      case 'rotateLeft':
+        spherical.theta -= YAW_STEP;
+        break;
+      case 'rotateRight':
+        spherical.theta += YAW_STEP;
+        break;
+      case 'tiltUp':
+        spherical.phi = Math.max(0.12, spherical.phi - PITCH_STEP);
+        break;
+      case 'tiltDown':
+        spherical.phi = Math.min(Math.PI * 0.47, spherical.phi + PITCH_STEP);
+        break;
+      case 'zoomIn':
+        spherical.radius = Math.max(0.13, spherical.radius * 0.8);
+        break;
+      case 'zoomOut':
+        spherical.radius = Math.min(2.35, spherical.radius * 1.25);
+        break;
+    }
+
+    spherical.makeSafe();
+    offset.setFromSpherical(spherical);
+    tr.target.copy(baseTarget);
+    tr.pos.copy(baseTarget).add(offset);
+    tr.active = true;
+  }, [cameraCommand, camera]);
 
   useFrame((_, delta) => {
     adapter?.stepFrame(delta);
 
     const tr = camTransitionRef.current;
     if (tr.active && controlsRef.current) {
-      const alpha = Math.min(1, delta * 5.5);
+      const alpha = Math.min(1, delta * 6.5);
       camera.position.lerp(tr.pos, alpha);
       controlsRef.current.target.lerp(tr.target, alpha);
+      camera.lookAt(controlsRef.current.target);
       controlsRef.current.update();
       if (
-        camera.position.distanceTo(tr.pos) < 0.005 &&
-        controlsRef.current.target.distanceTo(tr.target) < 0.005
+        camera.position.distanceTo(tr.pos) < 0.004 &&
+        controlsRef.current.target.distanceTo(tr.target) < 0.004
       ) {
         camera.position.copy(tr.pos);
         controlsRef.current.target.copy(tr.target);
+        camera.lookAt(controlsRef.current.target);
         controlsRef.current.update();
         tr.active = false;
       }
@@ -190,11 +273,15 @@ function AppendectomyFieldScene({
     const releaseDrag = () => {
       if (!draggingRef.current) return;
       draggingRef.current = false;
-      if (controlsRef.current) controlsRef.current.enabled = true;
+      if (controlsRef.current) {
+        controlsRef.current.enabled = cameraControlModeRef.current !== 'fix';
+      }
     };
     window.addEventListener('pointerup', releaseDrag);
     return () => window.removeEventListener('pointerup', releaseDrag);
   }, []);
+
+  const cameraLocked = cameraControlMode === 'fix';
 
   return (
     <>
@@ -218,22 +305,38 @@ function AppendectomyFieldScene({
           object={adapter.root}
           onPointerDown={(e: ThreeEvent<PointerEvent>) => {
             if (e.button !== 0) return;
+            if (
+              cameraControlModeRef.current === 'move' ||
+              cameraControlModeRef.current === 'rotate'
+            ) {
+              return;
+            }
             e.stopPropagation();
             draggingRef.current = true;
             if (controlsRef.current) controlsRef.current.enabled = false;
             adapter.handlePointerRay(e.ray, 'press');
           }}
           onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+            if (
+              cameraControlModeRef.current === 'move' ||
+              cameraControlModeRef.current === 'rotate'
+            ) {
+              return;
+            }
             e.stopPropagation();
             adapter.handlePointerRay(e.ray, draggingRef.current ? 'drag' : 'hover');
           }}
           onPointerUp={() => {
             draggingRef.current = false;
-            if (controlsRef.current) controlsRef.current.enabled = true;
+            if (controlsRef.current) {
+              controlsRef.current.enabled = cameraControlModeRef.current !== 'fix';
+            }
           }}
           onPointerLeave={() => {
             draggingRef.current = false;
-            if (controlsRef.current) controlsRef.current.enabled = true;
+            if (controlsRef.current) {
+              controlsRef.current.enabled = cameraControlModeRef.current !== 'fix';
+            }
           }}
         />
       )}
@@ -241,7 +344,11 @@ function AppendectomyFieldScene({
       <OrbitControls
         ref={controlsRef}
         makeDefault
-        enableDamping
+        enabled={!cameraLocked}
+        enableRotate={!cameraLocked}
+        enablePan={!cameraLocked}
+        enableZoom={!cameraLocked}
+        enableDamping={!cameraLocked}
         dampingFactor={0.08}
         minDistance={0.13}
         maxDistance={2.35}
@@ -265,12 +372,16 @@ export function SimulatorPage() {
   const [webgl] = useState(supportsWebGL2);
   const adapterRef = useRef<SimulatorSceneAdapter | null>(null);
   const stageCardRef = useRef<HTMLDivElement>(null);
+  const controlsTriggerRef = useRef<HTMLButtonElement>(null);
+  const cameraCmdSeqRef = useRef(0);
   const [webcamStatus, setWebcamStatus] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [expandedRoom, setExpandedRoom] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [cameraView, setCameraView] = useState<CameraViewPreset>('wound');
-  const [cameraRequestId, setCameraRequestId] = useState(0);
+  const [cameraView, setCameraView] = useState<CameraViewPreset | null>('wound');
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
+  const [cameraControlMode, setCameraControlMode] = useState<CameraControlMode>('operate');
+  const [controlsOpen, setControlsOpen] = useState(false);
 
   useEffect(() => {
     if (searchParams.get('view') === 'overview') {
@@ -284,16 +395,41 @@ export function SimulatorPage() {
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  const switchCameraView = useCallback((view: CameraViewPreset) => {
-    setCameraView(view);
-    setCameraRequestId((n) => n + 1);
+  useEffect(() => {
+    if (!controlsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setControlsOpen(false);
+        controlsTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [controlsOpen]);
+
+  const switchCameraView = useCallback((preset: CameraViewPreset) => {
+    cameraCmdSeqRef.current += 1;
+    setCameraView(preset);
+    setCameraCommand({ id: cameraCmdSeqRef.current, kind: 'preset', preset });
   }, []);
+
+  const stepCamera = useCallback((action: CameraStepAction) => {
+    cameraCmdSeqRef.current += 1;
+    setCameraView(null);
+    setCameraCommand({ id: cameraCmdSeqRef.current, kind: 'step', action });
+  }, []);
+
+  const resetCameraView = useCallback(() => {
+    switchCameraView('wound');
+  }, [switchCameraView]);
 
   const toggleExpandRoom = useCallback(() => {
     setExpandedRoom((prev) => {
       const next = !prev;
-      setCameraView(next ? 'room' : 'wound');
-      setCameraRequestId((n) => n + 1);
+      const nextPreset: CameraViewPreset = next ? 'room' : 'wound';
+      cameraCmdSeqRef.current += 1;
+      setCameraView(nextPreset);
+      setCameraCommand({ id: cameraCmdSeqRef.current, kind: 'preset', preset: nextPreset });
       return next;
     });
   }, []);
@@ -370,6 +506,9 @@ export function SimulatorPage() {
 
   const handleStart = () => {
     setSaveError(null);
+    setControlsOpen(false);
+    setCameraControlMode('operate');
+    switchCameraView('wound');
     if (searchParams.has('view')) {
       const next = new URLSearchParams(searchParams);
       next.delete('view');
@@ -382,6 +521,9 @@ export function SimulatorPage() {
 
   const handleReset = () => {
     setSaveError(null);
+    setControlsOpen(false);
+    setCameraControlMode('operate');
+    switchCameraView('wound');
     if (searchParams.has('view')) {
       const next = new URLSearchParams(searchParams);
       next.delete('view');
@@ -393,6 +535,7 @@ export function SimulatorPage() {
 
   const handleOpenOverview = useCallback(() => {
     setSaveError(null);
+    setControlsOpen(false);
     setExpandedRoom(false);
     if (document.fullscreenElement) {
       void document.exitFullscreen();
@@ -631,7 +774,13 @@ export function SimulatorPage() {
           aria-label="3D surgical field"
         >
           <div className={clsx(styles.stageFrame, expandedRoom && styles.stageFrameExpanded)}>
-            <div className={styles.stageCanvas}>
+            <div
+              className={clsx(
+                styles.stageCanvas,
+                (cameraControlMode === 'move' || cameraControlMode === 'rotate') &&
+                  styles.stageCanvasNav,
+              )}
+            >
               {webgl ? (
                 <Canvas
                   shadows={gpuProfile.preset.enableShadows}
@@ -649,8 +798,8 @@ export function SimulatorPage() {
                     <AppendectomyFieldScene
                       preset={gpuProfile.preset}
                       caseSeverity={caseSeverity}
-                      cameraView={cameraView}
-                      cameraRequestId={cameraRequestId}
+                      cameraControlMode={cameraControlMode}
+                      cameraCommand={cameraCommand}
                       adapterRef={adapterRef}
                     />
                   </Suspense>
@@ -667,6 +816,27 @@ export function SimulatorPage() {
               <span className={styles.stagePill}>
                 Active tool: <strong>{INSTRUMENTS.find((i) => i.id === activeTool)?.name}</strong>
               </span>
+              {cameraControlMode !== 'operate' && (
+                <button
+                  type="button"
+                  className={clsx(
+                    styles.stagePill,
+                    styles.stageModePill,
+                    cameraControlMode === 'fix' && styles.stageModePillFixed,
+                  )}
+                  onClick={() => setControlsOpen(true)}
+                  title="Open camera controls to switch or unlock view mode"
+                >
+                  {cameraControlMode === 'fix' ? (
+                    <Lock size={12} aria-hidden="true" />
+                  ) : cameraControlMode === 'move' ? (
+                    <Move size={12} aria-hidden="true" />
+                  ) : (
+                    <RotateCw size={12} aria-hidden="true" />
+                  )}
+                  <span>{CAMERA_MODE_META[cameraControlMode].pillText}</span>
+                </button>
+              )}
               {(expandedRoom || isFullscreen) && phase === 'active' && (
                 <span className={styles.stagePill}>
                   Step {activeStep.index + 1}/{PROCEDURE_STEPS.length}:{' '}
@@ -685,6 +855,26 @@ export function SimulatorPage() {
               role="toolbar"
               aria-label="Operating room view controls"
             >
+              <button
+                ref={controlsTriggerRef}
+                type="button"
+                className={clsx(
+                  styles.stageViewBtn,
+                  (controlsOpen || cameraControlMode !== 'operate') && styles.stageViewBtnActive,
+                )}
+                aria-expanded={controlsOpen}
+                aria-controls="sim-camera-controls"
+                onClick={() => setControlsOpen((open) => !open)}
+                title="Open camera controls (Fix/Stable, Move, Rotate, Side rotation)"
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>Controls</span>
+                {cameraControlMode !== 'operate' && (
+                  <span className={styles.stageViewModeTag}>
+                    {CAMERA_MODE_META[cameraControlMode].shortBadge}
+                  </span>
+                )}
+              </button>
               <button
                 type="button"
                 className={clsx(
@@ -734,10 +924,27 @@ export function SimulatorPage() {
               />
             </div>
 
+            {controlsOpen && (
+              <CameraControlsPanel
+                cameraMode={cameraControlMode}
+                activePreset={cameraView}
+                onModeChange={setCameraControlMode}
+                onStepAction={stepCamera}
+                onPresetSelect={switchCameraView}
+                onResetView={resetCameraView}
+                onClose={() => {
+                  setControlsOpen(false);
+                  controlsTriggerRef.current?.focus();
+                }}
+              />
+            )}
+
             <span className={styles.stageHintBottom}>
               {inputMode === 'webcam'
-                ? 'Move hand to aim · Pinch thumb + index to operate · Scroll to zoom out to full OR · Keys 1–8 switch tools'
-                : 'Drag on tissue to operate · Right-drag or scroll to inspect OR · Keys 1–8 switch tools'}
+                ? cameraControlMode === 'fix'
+                  ? 'Camera fixed (stable) · Move hand to aim · Pinch thumb + index to operate · Keys 1–8 switch tools'
+                  : 'Move hand to aim · Pinch thumb + index to operate · Scroll to zoom out to full OR · Keys 1–8 switch tools'
+                : CAMERA_MODE_META[cameraControlMode].hint}
             </span>
 
             {phase === 'active' && inputMode === 'webcam' && (

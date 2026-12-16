@@ -235,4 +235,104 @@ describe('SimulatorPage (SRS v2.1 Open Appendectomy)', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /New Simulation/i }).length).toBeGreaterThan(0);
   });
+
+  it('opens Controls panel with Fix (Stable), Move, Rotate, and Operate modes', async () => {
+    await signInDemo();
+    const user = userEvent.setup();
+    renderWithProviders(<SimulatorPage />, { route: '/simulator', path: '/simulator' });
+
+    await user.click(await screen.findByRole('button', { name: /Begin Simulated Procedure/i }));
+
+    const controlsBtn = screen.getByRole('button', { name: /Controls/i });
+    expect(controlsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: /Camera and view controls/i })).not.toBeInTheDocument();
+
+    await user.click(controlsBtn);
+    expect(controlsBtn).toHaveAttribute('aria-expanded', 'true');
+    const panel = screen.getByRole('region', { name: /Camera and view controls/i });
+
+    const fixBtn = within(panel).getByRole('button', { name: /Fix\s*Stable/i });
+    const moveBtn = within(panel).getByRole('button', { name: /Move\s*Pan/i });
+    const rotateBtn = within(panel).getByRole('button', { name: /Rotate\s*Orbit/i });
+    const operateBtn = within(panel).getByRole('button', { name: /Operate\s*Surgical/i });
+
+    expect(operateBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Switch to Fix (Stable)
+    await user.click(fixBtn);
+    expect(fixBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(operateBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /Camera: Fixed \(Stable\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/Camera fixed \(stable\)/i)).toBeInTheDocument();
+
+    // Switch to Move (Pan)
+    await user.click(moveBtn);
+    expect(moveBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Camera: Move \(Pan\)/i })).toBeInTheDocument();
+    expect(screen.getByText(/Move \(pan\) mode/i)).toBeInTheDocument();
+
+    // Switch to Rotate (Orbit)
+    await user.click(rotateBtn);
+    expect(rotateBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Camera: Rotate/i })).toBeInTheDocument();
+    expect(screen.getByText(/Rotate mode · Left-drag to orbit view/i)).toBeInTheDocument();
+
+    // Return to default Operate mode
+    await user.click(operateBtn);
+    expect(operateBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /Camera:/i })).not.toBeInTheDocument();
+
+    // Escape closes the controls popover
+    await user.keyboard('{Escape}');
+    expect(controlsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: /Camera and view controls/i })).not.toBeInTheDocument();
+  });
+
+  it('supports side rotation steps, side angle presets, zoom, and reset inside Controls', async () => {
+    await signInDemo();
+    const user = userEvent.setup();
+    renderWithProviders(<SimulatorPage />, { route: '/simulator', path: '/simulator' });
+
+    await user.click(await screen.findByRole('button', { name: /Begin Simulated Procedure/i }));
+    await user.click(screen.getByRole('button', { name: /Controls/i }));
+
+    const panel = screen.getByRole('region', { name: /Camera and view controls/i });
+    const frontBtn = within(panel).getByRole('button', { name: /^Front$/i });
+    const leftSideBtn = within(panel).getByRole('button', { name: /^Left Side$/i });
+    const rightSideBtn = within(panel).getByRole('button', { name: /^Right Side$/i });
+    const topBtn = within(panel).getByRole('button', { name: /^Top$/i });
+
+    expect(frontBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(leftSideBtn);
+    expect(leftSideBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(frontBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(rightSideBtn);
+    expect(rightSideBtn).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(topBtn);
+    expect(topBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Incremental side rotation and tilt steps clear the fixed angle preset highlight
+    await user.click(within(panel).getByRole('button', { name: /Rotate left/i }));
+    await user.click(within(panel).getByRole('button', { name: /Rotate right/i }));
+    await user.click(within(panel).getByRole('button', { name: /Tilt up/i }));
+    await user.click(within(panel).getByRole('button', { name: /Tilt down/i }));
+    expect(topBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Zoom and Reset back to Front view
+    await user.click(within(panel).getByRole('button', { name: /Zoom In/i }));
+    await user.click(within(panel).getByRole('button', { name: /Zoom Out/i }));
+    await user.click(within(panel).getByRole('button', { name: /^Reset$/i }));
+    expect(frontBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Engage Fix mode, close panel via close button, then re-open via the top-left mode pill
+    await user.click(within(panel).getByRole('button', { name: /Fix\s*Stable/i }));
+    await user.click(within(panel).getByRole('button', { name: /Close camera controls/i }));
+    expect(screen.queryByRole('region', { name: /Camera and view controls/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Camera: Fixed \(Stable\)/i }));
+    expect(screen.getByRole('region', { name: /Camera and view controls/i })).toBeInTheDocument();
+  });
 });
